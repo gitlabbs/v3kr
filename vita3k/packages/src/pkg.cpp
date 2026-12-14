@@ -20,6 +20,9 @@
  * @brief PlayStation Vita software package (`.pkg`) handling
  */
 
+#include <iostream>
+#include <sstream>
+
 #include <F00DKeyEncryptorFactory.h>
 #include <PsvPfsParserConfig.h>
 #include <Utils.h>
@@ -68,7 +71,24 @@ bool decrypt_install_nonpdrm(EmuEnvState &emuenv, const fs::path &drmlicpath, co
     boost::system::error_code ec;
     boost::system::error_code size_ec;
     const auto lic_size = fs::file_size(drmlicpath, size_ec);
-    const int rc = execute(zRIF, title_id_src, title_id_dst, f00d_enc_type, f00d_arg);
+    // psvpfstools reports why it fails on std::cout only, which is invisible on Android: capture it for the log
+    std::ostringstream captured;
+    std::streambuf *old_cout = std::cout.rdbuf(captured.rdbuf());
+    int rc;
+    try {
+        rc = execute(zRIF, title_id_src, title_id_dst, f00d_enc_type, f00d_arg);
+    } catch (...) {
+        std::cout.rdbuf(old_cout);
+        throw;
+    }
+    std::cout.rdbuf(old_cout);
+    if (rc < 0) {
+        std::string out = captured.str();
+        constexpr size_t max_tail = 6000;
+        if (out.size() > max_tail)
+            out.erase(0, out.size() - max_tail);
+        LOG_ERROR("psvpfstools output (tail):\n{}", out);
+    }
     if (rc < 0 && !is_theme) {
         LOG_ERROR("NoNpDrm decryption failed: rc={} license={} ({} bytes, zrif {} chars) src={}", rc, drmlicpath, size_ec ? 0 : lic_size, zRIF.size(), title_path);
         fs::remove_all(title_id_dst, ec);

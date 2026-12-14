@@ -48,6 +48,12 @@ static int promote_pkg(EmuEnvState &emuenv, const char *path, const char *export
     }
 
     LOG_INFO("{}: installing '{}' from {}", export_name, path, host_path);
+    // diagnostics: sizes of the files that were downloaded (a truncated download would explain a failed decrypt)
+    for (fs::directory_iterator it(host_path, ec), end; !ec && it != end; it.increment(ec)) {
+        boost::system::error_code fec;
+        const bool is_file = fs::is_regular_file(it->path(), fec);
+        LOG_INFO("{}: package content {} {} bytes", export_name, it->path().filename(), is_file ? fs::file_size(it->path(), fec) : 0);
+    }
     background_activity::PromoteScope promoting;
 
     // the installer parses the package's param.sfo into emuenv.app_info, which belongs to the running app
