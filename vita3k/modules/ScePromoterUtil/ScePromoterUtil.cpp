@@ -48,11 +48,20 @@ static int promote_pkg(EmuEnvState &emuenv, const char *path, const char *export
     }
 
     LOG_INFO("{}: installing '{}' from {}", export_name, path, host_path);
-    // diagnostics: sizes of the files that were downloaded (a truncated download would explain a failed decrypt)
-    for (fs::directory_iterator it(host_path, ec), end; !ec && it != end; it.increment(ec)) {
-        boost::system::error_code fec;
-        const bool is_file = fs::is_regular_file(it->path(), fec);
-        LOG_INFO("{}: package content {} {} bytes", export_name, it->path().filename(), is_file ? fs::file_size(it->path(), fec) : 0);
+    // diagnostics: total size and the biggest files of the downloaded content (a truncated or damaged file
+    // would explain a failed decrypt)
+    {
+        uint64_t total = 0;
+        for (fs::recursive_directory_iterator it(host_path, ec), end; !ec && it != end; it.increment(ec)) {
+            boost::system::error_code fec;
+            if (!fs::is_regular_file(it->path(), fec))
+                continue;
+            const uint64_t size = fs::file_size(it->path(), fec);
+            total += size;
+            if (size >= 50ull * 1024 * 1024)
+                LOG_INFO("{}: package file {} {} bytes", export_name, it->path().lexically_relative(host_path), size);
+        }
+        LOG_INFO("{}: package content total {} bytes", export_name, total);
     }
     background_activity::PromoteScope promoting;
 

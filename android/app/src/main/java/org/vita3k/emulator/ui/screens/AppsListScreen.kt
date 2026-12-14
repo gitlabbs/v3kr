@@ -6,6 +6,7 @@ import android.net.Uri
 import android.view.Gravity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
@@ -112,6 +113,7 @@ fun AppsListScreen(
     onDismissUpdateCheckResult: () -> Unit,
     onRefresh: () -> Unit,
     onInstallClick: () -> Unit,
+    onExtensionClick: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenTrophyManager: () -> Unit = {},
     onOpenUserManagement: () -> Unit = {},
@@ -160,7 +162,7 @@ fun AppsListScreen(
                             if (selectionMode) {
                                 Text(pluralStringResource(R.plurals.apps_list_n_selected, selectedAppIds.size, selectedAppIds.size))
                             } else {
-                                AppsListTitle(appVersion = appVersion)
+                                AppsListTitle(onClick = onExtensionClick)
                             }
                         },
                         navigationIcon = {
@@ -634,32 +636,16 @@ private fun parseAppVersion(appVersion: String): ParsedAppVersion {
 }
 
 @Composable
-private fun AppsListTitle(appVersion: String) {
-    val parsedVersion = remember(appVersion) { parseAppVersion(appVersion) }
-    val subtitle = remember(parsedVersion) {
-        when {
-            parsedVersion.versionLabel.isBlank() -> ""
-            parsedVersion.buildNumber.isNullOrBlank() -> parsedVersion.versionLabel
-            else -> "${parsedVersion.versionLabel} (${parsedVersion.buildNumber})"
-        }
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = stringResource(R.string.apps_list_app_title),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (subtitle.isNotBlank()) {
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
+private fun AppsListTitle(onClick: () -> Unit) {
+    // the app logo replaces the title and version (they are in "About"); tapping it opens the extension installer
+    Image(
+        painter = painterResource(id = R.mipmap.ic_launcher_plus),
+        contentDescription = stringResource(R.string.install_extension_title),
+        modifier = Modifier
+            .size(44.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+    )
 }
 
 @Composable

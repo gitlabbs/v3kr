@@ -311,6 +311,7 @@ fun AppNavigation(
                 onDismissUpdateCheckResult = { appsListViewModel.dismissUpdateCheckResult() },
                 onRefresh = { appsListViewModel.refreshAppsList(syncCompatibility = true) },
                 onInstallClick = { installViewModel.showSheet() },
+                onExtensionClick = { requestInstallPicker(InstallType.EXTENSION) },
                 onOpenSettings = {
                     navController.navigate(ROUTE_SETTINGS) {
                         launchSingleTop = true
