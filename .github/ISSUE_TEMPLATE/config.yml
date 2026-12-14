@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Тема на 4pda
+    url: https://4pda.to/forum/index.php?showtopic=1130087
+    about: Вопросы по использованию, поддержка и обсуждение
+  - name: Vita3K (оригинал)
+    url: https://github.com/Vita3K/Vita3K
+    about: Vita3R это неофициальный форк. Ошибки, которые есть и в оригинальном Vita3K, лучше проверить там

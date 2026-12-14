@@ -1,0 +1,277 @@
+// Vita3K emulator project
+// Copyright (C) 2026 Vita3K team
+//
+// This program is free software; you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation; either version 2 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License along
+// with this program; if not, write to the Free Software Foundation, Inc.,
+// 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+
+#pragma once
+
+#include <renderer/state.h>
+#include <renderer/types.h>
+
+#include <renderer/vulkan/overlay_renderer.h>
+#include <renderer/vulkan/pipeline_cache.h>
+#include <renderer/vulkan/frame_generator.h>
+#include <renderer/vulkan/screen_renderer.h>
+#include <renderer/vulkan/surface_cache.h>
+#include <renderer/vulkan/types.h>
+
+#include <memory>
+#include <mutex>
+#include <unordered_map>
+
+struct Config;
+
+namespace renderer::vulkan {
+
+inline constexpr bool enable_depth_clamp = true; // Warning: also disables near clipping (Vulkan couples them)
+
+enum class LinuxSurfaceType {
+    Unknown,
+    Wayland,
+    Xlib,
+    Xcb
+};
+
+struct Viewport {
+    uint32_t offset_x;
+    uint32_t offset_y;
+    uint32_t width;
+    uint32_t height;
+    uint32_t texture_width;
+    uint32_t texture_height;
+};
+
+struct VKState : public renderer::State {
+    MemState *mem;
+
+    // 0 = automatic, > 0 = order in instance.enumeratePhysicalDevices
+    int gpu_idx;
+
+    VKSurfaceCache surface_cache;
+    PipelineCache pipeline_cache;
+    VKTextureCache texture_cache;
+
+    vk::Instance instance;
+    vk::Device device;
+
+    ScreenRenderer screen_renderer;
+
+    // Vita3R frame generation (render thread only)
+    std::unique_ptr<FrameGenerator> frame_gen;
+    bool vfg_pending = false; // the real frame still has to be shown after the generated one
+    Viewport vfg_viewport{};
+    int64_t vfg_last_frame_us = 0;
+    double vfg_period_us = 0.0; // smoothed time between two game frames
+    uint32_t vfg_generated_count = 0;
+    bool vfg_rebase_deadline = false; // set the present deadline again once the generated frame is submitted
+    uint32_t vfg_outlier_count = 0;
+    uint64_t vfg_last_serial = 0;
+    // thermal cap (Redux perf stage E): the start of the previous game frame and whether the cap was active
+    int64_t thermal_cap_last_us = 0;
+    bool thermal_cap_active = false;
+    // adaptive resolution (Redux): the user's scale, the current step down from it and the timers of the controller
+    bool last_frame_was_game = false;
+    float adapt_base = 0.0f;
+    int adapt_level = 0;
+    int64_t adapt_hot_since_us = 0;
+    int64_t adapt_cool_since_us = 0;
+    int64_t adapt_last_change_us = 0;
+    int64_t adapt_last_log_us = 0;
+    // frame-pace controller: windows of ~5 s of game frames compared with the best pace this game has shown
+    int64_t adapt_win_start_us = 0;
+    int adapt_win_frames = 0;
+    double adapt_best_period_us = 0.0;
+    int adapt_slow_windows = 0;
+    int adapt_fast_windows = 0;
+    int adapt_probe_failures = 0;
+    int64_t adapt_last_raise_us = 0;
+    int adapt_early_windows = 0;
+    double adapt_last_period_us = 0.0;
+    float vfg_gpu_ms = 0.0f;           // last VFG GPU time average, an early sign that the GPU is near its limit
+    bool adapt_session_disabled = false; // a failed change or a crash right after one switched the feature off
+    bool adapt_guard_checked = false;
+    bool adapt_marker_active = false;
+    float adapt_applied = 0.0f; // the scale this controller set last, to notice when the user changes it
+    void apply_adaptive_resolution() override;
+    bool change_resolution(float new_multiplier);
+
+    // every live render target, to resize them when the resolution changes
+    std::shared_ptr<RenderTargetRegistry> rt_registry = std::make_shared<RenderTargetRegistry>();
+    bool vfg_failed = false; // the generator could not be created, do not try again until the option is toggled
+    OverlayRenderer overlay_renderer;
+
+    // Used for memory allocation and general query later.
+    vk::PhysicalDevice physical_device;
+    vk::PhysicalDeviceProperties physical_device_properties;
+    vk::PhysicalDeviceFeatures physical_device_features;
+    vk::PhysicalDeviceMemoryProperties physical_device_memory;
+    std::vector<vk::QueueFamilyProperties> physical_device_queue_families;
+    vk::Format deep_stencil_use;
+
+    vma::Allocator allocator;
+
+    uint32_t general_family_index = 0;
+    uint32_t transfer_family_index = 0;
+    uint32_t general_queue_last = 0;
+    uint32_t transfer_queue_last = 0;
+    vk::Queue general_queue;
+    vk::Queue transfer_queue;
+
+    // These might be merged into one queue, but for now they are different.
+    vk::CommandPool general_command_pool;
+    // Transfer pool has transient bit set.
+    vk::CommandPool transfer_command_pool;
+    // command pool which can be used from multiple thread
+    vk::CommandPool multithread_command_pool;
+    std::mutex multithread_pool_mutex;
+
+    // objects for which one copy is needed for every frame being rendered at the same time
+    std::array<FrameObject, MAX_FRAMES_RENDERING> frames;
+    // start at 1 because last_frame_waited is set to 0
+    int current_frame_idx = 1;
+
+    // vector of descriptor pools used for the frame descriptor, they are not really used anywhere
+    // but it's better to keep a reference to them somewhere
+    std::deque<vk::DescriptorPool> frame_descriptor_pools;
+
+    // only used when memory mapping is enabled
+    std::map<Address, MappedMemory, std::greater<Address>> mapped_memories;
+    uint64_t submit_serial = 0;
+    std::atomic<uint64_t> completed_serial{ 0 };
+
+    // GPU busy time per scene, measured with timestamp queries (null when the queue cannot do it). Used by the adaptive
+    // resolution to tell a GPU-bound slowdown from a CPU-bound one.
+    static constexpr uint32_t gpu_time_slot_count = 512;
+    vk::QueryPool gpu_time_pool{};
+    float gpu_time_period_ns = 0.0f;
+    uint64_t gpu_time_mask = 0;
+    std::atomic<uint32_t> gpu_time_next_slot{ 0 };
+    std::atomic<uint64_t> gpu_busy_ns{ 0 };
+    uint64_t adapt_busy_ns_mark = 0;
+    float adapt_gpu_util = -1.0f; // GPU busy share of the last frame-pace window, -1 unknown
+
+#ifdef __ANDROID__
+    struct CachedNativeBuffer {
+        MappedMemory mapping;
+        void *mapped_location;
+    };
+    std::unordered_map<uint64_t, CachedNativeBuffer> native_buffer_cache;
+    uint64_t native_buffer_cache_bytes = 0;
+    void release_cached_native_buffer(CachedNativeBuffer &cached);
+    void trim_native_buffer_cache(uint64_t budget);
+#endif
+    struct DormantMapping {
+        MappedMemory mapping;
+        uint64_t stamp; // monotonically increasing; lowest = least recently made dormant (LRU eviction)
+    };
+    std::map<Address, DormantMapping> dormant_mappings;
+    uint64_t dormant_bytes = 0;
+    uint64_t dormant_stamp = 0;
+    bool dormant_trim_requested = false;
+    bool make_dormant(Address address);
+    bool promote_dormant(Address address, uint32_t size);
+    void teardown_dormant(MemState &mem, Address address);
+    Address oldest_dormant() const;
+    std::vector<Address> dormant_overlapping(Address start, Address end) const;
+
+    // used with double buffer memory trapping
+    BufferTrapping buffer_trapping;
+    // modify the behavior of trapping on vertex buffers if there are shader stores
+    bool has_shader_store = false;
+
+    // queue where we put requests that need to wait for the GPU
+    Queue<WaitThreadRequest> request_queue;
+    std::thread gpu_request_wait_thread;
+
+    vkutil::Image default_image;
+    vkutil::Image default_raw_image;
+    vkutil::Buffer default_buffer;
+
+    bool support_fsr = false;
+    // support for the VK_KHR_uniform_buffer_standard_layout extension, needed for memory mapping and texture viewport
+    bool support_standard_layout = false;
+    bool support_rasterized_order_access = false;
+    // VK_EXT_pipeline_creation_cache_control (a pipeline can be requested from the driver cache without compiling it)
+    bool support_pipeline_cache_control = false;
+    bool is_mesa_turnip = false;
+    // Turnip Adreno 6xx fix: a draw that switches pipeline waits for the draws before it
+    bool wait_on_pipeline_switch = false;
+    // bound guest write-backs to the render-target extent the surface was rendered with
+    bool surface_sync_clamp_rt = true;
+    LinuxSurfaceType linux_surface_type = LinuxSurfaceType::Unknown;
+
+#ifdef __ANDROID__
+    bool support_android_buffer_import = false;
+    bool support_unix_fd_import = false;
+    // set before create(): this session runs on the system driver whatever custom driver is selected
+    bool ignore_custom_driver = false;
+    // set by create() when the selected custom driver could not make the swapchain (its objects are already freed)
+    bool custom_driver_cannot_present = false;
+#endif
+
+    VKState(int gpu_idx);
+
+    bool init() override;
+    bool create(std::unique_ptr<renderer::State> &state, const Config &config);
+    void late_init(const Config &cfg, const std::string_view game_id, MemState &mem) override;
+    void cleanup() override;
+
+    TextureCache *get_texture_cache() override {
+        return &texture_cache;
+    }
+
+    void render_frame(DisplayState &display, const GxmState &gxm, MemState &mem) override;
+    void swap_window() override;
+    std::vector<uint32_t> dump_frame(DisplayState &display, uint32_t &width, uint32_t &height) override;
+
+    uint32_t get_features_mask() override;
+    int get_supported_filters() override;
+    void set_screen_filter(const std::string_view &filter) override;
+    int get_max_anisotropic_filtering() override;
+    void set_anisotropic_filtering(int anisotropic_filtering) override;
+    int get_max_2d_texture_width() override;
+    void set_async_compilation(bool enable) override;
+
+    bool map_memory(MemState &mem, Ptr<void> address, uint32_t size) override;
+    bool map_memory_page_table_fallback(MemState &mem, Ptr<void> address, uint32_t size);
+    void unmap_memory(MemState &mem, Ptr<void> address) override;
+    // return the matching buffer and offset for the memory location
+    std::tuple<vk::Buffer, uint32_t> get_matching_mapping(const Ptr<void> address);
+    // return the GPU buffer device address matching this one
+    uint64_t get_matching_device_address(const Address address);
+#ifdef __ANDROID__
+    bool support_custom_drivers() override;
+    void set_turbo_mode(bool set) override;
+    void cleanup_failed_create();
+#endif
+    std::string_view get_gpu_name() override;
+    uint32_t get_gpu_version() override;
+
+    void precompile_shader(const ShadersHash &hash) override;
+    void preclose_action() override;
+    void wait_gpu_idle() override;
+    void start_gpu_request_wait_thread(const MemState &mem);
+    void stop_gpu_request_wait_thread();
+    void wait_thread_function(const MemState &mem);
+    uint32_t diag_pipelines_created() const override { return pipeline_cache.pipelines_created.load(std::memory_order_relaxed); }
+
+    // dumps the resolved device/driver/feature configuration to the log, once, from late_init
+    void log_gpu_configuration(const Config &cfg);
+
+    inline FrameObject &frame() {
+        return frames[current_frame_idx];
+    }
+};
+} // namespace renderer::vulkan
