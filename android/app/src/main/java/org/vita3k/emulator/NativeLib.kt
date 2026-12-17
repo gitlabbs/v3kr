@@ -42,6 +42,8 @@ object NativeLib {
      * delete. The per-title equivalent is AppAction.DELETE_SHADER_CACHE.
      */
     external fun clearShaderCache(): Boolean
+    /** "<shaders folder>|<shader cache version>", empty when the emulator is not ready. */
+    external fun getShaderCacheInfo(): String
 
     // --- Firmware / Info ---
     external fun getAppVersion(): String

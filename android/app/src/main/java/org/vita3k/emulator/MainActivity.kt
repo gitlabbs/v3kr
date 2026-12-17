@@ -9,6 +9,18 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.vita3k.emulator.data.ShaderCacheVault
+import org.vita3k.emulator.ui.screens.ShaderPrepareDialog
+import java.util.concurrent.atomic.AtomicBoolean
 import androidx.appcompat.app.AppCompatActivity
 import org.vita3k.emulator.data.AppInfo
 import org.vita3k.emulator.data.AppStorage
@@ -35,6 +47,11 @@ class MainActivity : AppCompatActivity() {
             appsListViewModel.reloadAppsList()
         }
     }
+
+    // the backup shader cache (Download/Vita3R/ShaderCache), see ShaderCacheVault
+    private val vaultScope: CoroutineScope = MainScope()
+    private val vaultBackupRunning = AtomicBoolean(false)
+    private var prepareTarget by mutableStateOf<AppInfo?>(null)
 
     private var pendingFolderCallback: ((String?) -> Unit)? = null
     private var pendingFileCallback: ((String?) -> Unit)? = null
@@ -186,9 +203,20 @@ class MainActivity : AppCompatActivity() {
                     installViewModel = installViewModel,
                     settingsViewModel = settingsViewModel,
                     userManagementViewModel = userManagementViewModel,
-                    onAppLaunch = { app -> launchApp(app.titleId, app.title) },
-                    onCreateAppShortcut = { app -> createAppShortcut(app) }
+                    onAppLaunch = { app -> launchWithShaderBackup(app.titleId, app.title) },
+                    onCreateAppShortcut = { app -> createAppShortcut(app) },
+                    onPrepareGame = { app -> prepareTarget = app }
                 )
+                prepareTarget?.let { app ->
+                    ShaderPrepareDialog(
+                        app = app,
+                        onLaunch = {
+                            prepareTarget = null
+                            launchApp(app.titleId, app.title)
+                        },
+                        onDismiss = { prepareTarget = null }
+                    )
+                }
             }
         }
     }
@@ -246,6 +274,36 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         prepareFrontendRuntime()
+        backupShaderCache()
+    }
+
+    override fun onDestroy() {
+        vaultScope.cancel()
+        super.onDestroy()
+    }
+
+    // after a game (and on every return to the list) the new shaders go to the backup folder; only missing files are copied
+    private fun backupShaderCache() {
+        if (!vaultBackupRunning.compareAndSet(false, true)) return
+        vaultScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    runCatching { ShaderCacheVault.backupAll(applicationContext) }
+                }
+            } finally {
+                vaultBackupRunning.set(false)
+            }
+        }
+    }
+
+    // the backup cache is copied back before the game starts: the emulator reads its cache while launching
+    private fun launchWithShaderBackup(titleId: String, appTitle: String) {
+        vaultScope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching { ShaderCacheVault.restoreTitle(applicationContext, titleId) }
+            }
+            if (!isFinishing && !isDestroyed) launchApp(titleId, appTitle)
+        }
     }
 
     private fun ensureStorageAccess() {

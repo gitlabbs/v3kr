@@ -22,6 +22,7 @@
 #include <compat/functions.h>
 #include <config/settings.h>
 #include <io/state.h>
+#include <shader/spirv_recompiler.h>
 #include <util/log.h>
 
 extern "C" {
@@ -217,6 +218,17 @@ Java_org_vita3k_emulator_NativeLib_clearShaderCache(JNIEnv *, jclass) {
     if (removed)
         LOG_INFO("Shaders cache cleaned.");
     return removed ? JNI_TRUE : JNI_FALSE;
+}
+
+// "<shaders folder>|<shader cache version>" or an empty string when the emulator is not ready
+JNIEXPORT jstring JNICALL
+Java_org_vita3k_emulator_NativeLib_getShaderCacheInfo(JNIEnv *env, jclass) {
+    auto *emuenv = get_emuenv();
+    if (!emuenv)
+        return env->NewStringUTF("");
+
+    const std::string info = (emuenv->cache_path / "shaders").generic_string() + "|" + std::to_string(shader::CURRENT_VERSION);
+    return env->NewStringUTF(info.c_str());
 }
 
 } // extern "C"

@@ -77,7 +77,8 @@ fun AppNavigation(
     settingsViewModel: SettingsViewModel,
     userManagementViewModel: UserManagementViewModel,
     onAppLaunch: (AppInfo) -> Unit,
-    onCreateAppShortcut: (AppInfo) -> Unit
+    onCreateAppShortcut: (AppInfo) -> Unit,
+    onPrepareGame: (AppInfo) -> Unit = {}
 ) {
     val navController = rememberNavController()
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
@@ -342,7 +343,8 @@ fun AppNavigation(
                         launchSingleTop = true
                     }
                 },
-                onCreateAppShortcut = onCreateAppShortcut
+                onCreateAppShortcut = onCreateAppShortcut,
+                onPrepareGame = onPrepareGame
             )
         }
 

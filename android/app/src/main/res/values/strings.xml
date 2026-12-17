@@ -869,4 +869,21 @@
     <string name="extension_error_too_large">The archive is too large once unpacked.</string>
     <string name="extension_error_app">The app from the archive could not be installed. See the install log.</string>
     <string name="extension_error_io">The extension files could not be unpacked or copied. Check the free space.</string>
+    <string name="app_menu_prepare_game">Prepare game</string>
+    <string name="shader_prepare_title">Game preparation</string>
+    <string name="shader_prepare_checking">Checking the backup shader cache…</string>
+    <string name="shader_prepare_usable">Backup cache fits: %1$d shaders, %2$d files restored. The game will start without rebuilding them.</string>
+    <string name="shader_prepare_none">There is no backup cache yet. It is built during the first launch and saved to Download/Vita3R/ShaderCache.</string>
+    <string name="shader_prepare_stale_version">The backup was made by an older core. It will be rebuilt on launch and replaced.</string>
+    <string name="shader_prepare_stale_gpu">The backup was made for other GPU settings. It will be rebuilt on launch and replaced.</string>
+    <string name="shader_prepare_damaged">The backup is damaged. It will be rebuilt on launch and replaced.</string>
+    <string name="shader_prepare_no_access">No access to all files, so the backup in Download cannot be used. Allow it in the app settings.</string>
+    <string name="shader_prepare_launch">Launch</string>
+    <string name="shader_prepare_close">Close</string>
+    <string name="settings_gpu_vault_title">Shader cache backup</string>
+    <string name="settings_gpu_vault_summary">Download/Vita3R/ShaderCache · %1$s. Survives reinstalls and updates.</string>
+    <string name="settings_gpu_vault_desc">After a game the new shaders are copied to Download/Vita3R/ShaderCache. After a reinstall or an update they are copied back, so the game does not rebuild them. A backup made by another core version or for other GPU settings is replaced.</string>
+    <string name="settings_gpu_vault_confirm">Delete the backup shader cache from Download? The working cache is not touched.</string>
+    <string name="settings_gpu_vault_cleared">Backup cache deleted</string>
+    <string name="settings_gpu_vault_failed">Could not delete the backup (no access to all files?)</string>
 </resources>

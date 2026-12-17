@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import org.vita3k.emulator.data.CustomDriverLoadStatus
 import org.vita3k.emulator.data.EmulatorConfig
 import org.vita3k.emulator.data.LogExporter
+import org.vita3k.emulator.data.ShaderCacheVault
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
@@ -892,6 +893,70 @@ private fun GpuSettingsSection(
                         },
                         confirmButton = {
                             TextButton(onClick = { clearShaderCacheResult = null }) {
+                                Text(stringResource(R.string.action_ok))
+                            }
+                        }
+                    )
+                }
+
+                // backup copy in Download/Vita3R/ShaderCache, see ShaderCacheVault
+                val vaultContext = LocalContext.current
+                val vaultScope = rememberCoroutineScope()
+                var vaultSize by remember { mutableLongStateOf(0L) }
+                var confirmClearVault by remember { mutableStateOf(false) }
+                var vaultMessage by remember { mutableStateOf<Int?>(null) }
+                androidx.compose.runtime.LaunchedEffect(vaultMessage) {
+                    vaultSize = withContext(Dispatchers.IO) { runCatching { ShaderCacheVault.sizeBytes() }.getOrDefault(0L) }
+                }
+                val vaultTitle = stringResource(R.string.settings_gpu_vault_title)
+                SettingsActionRow(
+                    title = vaultTitle,
+                    value = stringResource(
+                        R.string.settings_gpu_vault_summary,
+                        android.text.format.Formatter.formatShortFileSize(vaultContext, vaultSize)
+                    ),
+                    onClick = { confirmClearVault = true },
+                    actionLabel = stringResource(R.string.settings_gpu_clear_shader_cache_action),
+                    onActionClick = { confirmClearVault = true },
+                    actionEnabled = vaultSize > 0,
+                    help = SettingsHelpEntry(
+                        title = vaultTitle,
+                        body = stringResource(R.string.settings_gpu_vault_desc),
+                        scope = SettingsScope.Global
+                    ),
+                    onShowHelp = onShowHelp
+                )
+                if (confirmClearVault) {
+                    AlertDialog(
+                        onDismissRequest = { confirmClearVault = false },
+                        title = { Text(vaultTitle) },
+                        text = { Text(stringResource(R.string.settings_gpu_vault_confirm)) },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                confirmClearVault = false
+                                vaultScope.launch {
+                                    val cleared = withContext(Dispatchers.IO) {
+                                        runCatching { ShaderCacheVault.clear(vaultContext) }.getOrDefault(false)
+                                    }
+                                    vaultMessage = if (cleared) R.string.settings_gpu_vault_cleared
+                                    else R.string.settings_gpu_vault_failed
+                                }
+                            }) { Text(stringResource(R.string.settings_gpu_clear_shader_cache_action)) }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { confirmClearVault = false }) {
+                                Text(stringResource(R.string.action_cancel))
+                            }
+                        }
+                    )
+                }
+                vaultMessage?.let { message ->
+                    AlertDialog(
+                        onDismissRequest = { vaultMessage = null },
+                        title = { Text(vaultTitle) },
+                        text = { Text(stringResource(message)) },
+                        confirmButton = {
+                            TextButton(onClick = { vaultMessage = null }) {
                                 Text(stringResource(R.string.action_ok))
                             }
                         }

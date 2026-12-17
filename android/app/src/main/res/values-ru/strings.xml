@@ -877,4 +877,21 @@
     <string name="extension_error_too_large">Архив слишком большой после распаковки.</string>
     <string name="extension_error_app">Не удалось установить приложение из архива. Подробности в журнале установки.</string>
     <string name="extension_error_io">Не удалось распаковать или скопировать файлы расширения. Проверьте свободное место.</string>
+    <string name="app_menu_prepare_game">Подготовка игры</string>
+    <string name="shader_prepare_title">Подготовка игры</string>
+    <string name="shader_prepare_checking">Проверяю резервный кэш шейдеров…</string>
+    <string name="shader_prepare_usable">Резервный кэш подходит: шейдеров %1$d, восстановлено файлов %2$d. Игра запустится без пересборки.</string>
+    <string name="shader_prepare_none">Резервного кэша пока нет. Он соберётся при первом запуске и сохранится в Download/Vita3R/ShaderCache.</string>
+    <string name="shader_prepare_stale_version">Резервный кэш создан более старым ядром. При запуске он будет собран заново и заменён.</string>
+    <string name="shader_prepare_stale_gpu">Резервный кэш создан для других настроек GPU. При запуске он будет собран заново и заменён.</string>
+    <string name="shader_prepare_damaged">Резервный кэш повреждён. При запуске он будет собран заново и заменён.</string>
+    <string name="shader_prepare_no_access">Нет доступа ко всем файлам, поэтому резервный кэш в Download недоступен. Разрешите доступ в настройках приложения.</string>
+    <string name="shader_prepare_launch">Запустить</string>
+    <string name="shader_prepare_close">Закрыть</string>
+    <string name="settings_gpu_vault_title">Резервный кэш шейдеров</string>
+    <string name="settings_gpu_vault_summary">Download/Vita3R/ShaderCache · %1$s. Переживает переустановку и обновление.</string>
+    <string name="settings_gpu_vault_desc">После игры новые шейдеры копируются в Download/Vita3R/ShaderCache. После переустановки или обновления они возвращаются обратно, и игра не пересобирает их заново. Копия от другой версии ядра или для других настроек GPU заменяется новой.</string>
+    <string name="settings_gpu_vault_confirm">Удалить резервный кэш шейдеров из Download? Рабочий кэш не затрагивается.</string>
+    <string name="settings_gpu_vault_cleared">Резервный кэш удалён</string>
+    <string name="settings_gpu_vault_failed">Не удалось удалить копию (нет доступа ко всем файлам?)</string>
 </resources>

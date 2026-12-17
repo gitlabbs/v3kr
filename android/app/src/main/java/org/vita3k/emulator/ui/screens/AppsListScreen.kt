@@ -120,7 +120,8 @@ fun AppsListScreen(
     onOpenSaveData: () -> Unit = {},
     onOpenWelcomeScreen: () -> Unit = {},
     onOpenCustomConfig: (AppInfo) -> Unit = {},
-    onCreateAppShortcut: (AppInfo) -> Unit = {}
+    onCreateAppShortcut: (AppInfo) -> Unit = {},
+    onPrepareGame: (AppInfo) -> Unit = {}
 ) {
     var showSearchBar by remember { mutableStateOf(false) }
     var showFilterSheet by remember { mutableStateOf(false) }
@@ -351,6 +352,10 @@ fun AppsListScreen(
             onCreateShortcut = {
                 selectedAppForActions = null
                 onCreateAppShortcut(app)
+            },
+            onPrepareGame = {
+                selectedAppForActions = null
+                onPrepareGame(app)
             }
         )
     }
@@ -1140,7 +1145,8 @@ private fun AppActionsDialog(
     onActionSelected: (AppAction) -> Unit,
     onShowInfo: () -> Unit,
     onCustomConfig: () -> Unit = {},
-    onCreateShortcut: () -> Unit = {}
+    onCreateShortcut: () -> Unit = {},
+    onPrepareGame: () -> Unit = {}
 ) {
     var showDeleteSubmenu by remember { mutableStateOf(false) }
 
@@ -1209,6 +1215,18 @@ private fun AppActionsDialog(
                 )
             },
             onClick = { onCustomConfig() }
+        )
+        AppMenuRow(
+            label = stringResource(R.string.app_menu_prepare_game),
+            icon = {
+                Icon(
+                    Icons.Default.History,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            },
+            onClick = { onPrepareGame() }
         )
         AppMenuRow(
             label = stringResource(R.string.app_menu_create_shortcut),
