@@ -20,6 +20,7 @@
 #include <ctrl/state.h>
 
 #include <config/state.h>
+#include <emuenv/pad_settings.h>
 #include <display/functions.h>
 #include <display/state.h>
 #include <kernel/state.h>
@@ -387,39 +388,39 @@ static void apply_keyboard(uint32_t *buttons, float axes[4], bool ext, EmuEnvSta
 
 static std::array<ControllerBinding, 13> get_controller_bindings(EmuEnvState &emuenv) {
     return { {
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_BACK]), SCE_CTRL_SELECT },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_START]), SCE_CTRL_START },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_DPAD_UP]), SCE_CTRL_UP },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_DPAD_RIGHT]), SCE_CTRL_RIGHT },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_DPAD_DOWN]), SCE_CTRL_DOWN },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_DPAD_LEFT]), SCE_CTRL_LEFT },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_LEFT_SHOULDER]), SCE_CTRL_L },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER]), SCE_CTRL_R },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_NORTH]), SCE_CTRL_TRIANGLE },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_EAST]), SCE_CTRL_CIRCLE },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_SOUTH]), SCE_CTRL_CROSS },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_WEST]), SCE_CTRL_SQUARE },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_GUIDE]), SCE_CTRL_PSBUTTON },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_BACK]), SCE_CTRL_SELECT },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_START]), SCE_CTRL_START },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_DPAD_UP]), SCE_CTRL_UP },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_DPAD_RIGHT]), SCE_CTRL_RIGHT },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_DPAD_DOWN]), SCE_CTRL_DOWN },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_DPAD_LEFT]), SCE_CTRL_LEFT },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_LEFT_SHOULDER]), SCE_CTRL_L },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER]), SCE_CTRL_R },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_NORTH]), SCE_CTRL_TRIANGLE },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_EAST]), SCE_CTRL_CIRCLE },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_SOUTH]), SCE_CTRL_CROSS },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_WEST]), SCE_CTRL_SQUARE },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_GUIDE]), SCE_CTRL_PSBUTTON },
     } };
 }
 
 std::array<ControllerBinding, 15> get_controller_bindings_ext(EmuEnvState &emuenv) {
     return { {
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_BACK]), SCE_CTRL_SELECT },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_LEFT_STICK]), SCE_CTRL_L3 },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_RIGHT_STICK]), SCE_CTRL_R3 },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_START]), SCE_CTRL_START },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_DPAD_UP]), SCE_CTRL_UP },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_DPAD_RIGHT]), SCE_CTRL_RIGHT },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_DPAD_DOWN]), SCE_CTRL_DOWN },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_DPAD_LEFT]), SCE_CTRL_LEFT },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_LEFT_SHOULDER]), SCE_CTRL_L1 },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER]), SCE_CTRL_R1 },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_NORTH]), SCE_CTRL_TRIANGLE },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_EAST]), SCE_CTRL_CIRCLE },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_SOUTH]), SCE_CTRL_CROSS },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_WEST]), SCE_CTRL_SQUARE },
-        { static_cast<SDL_GamepadButton>(emuenv.cfg.controller_binds[SDL_GAMEPAD_BUTTON_GUIDE]), SCE_CTRL_PSBUTTON },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_BACK]), SCE_CTRL_SELECT },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_LEFT_STICK]), SCE_CTRL_L3 },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_RIGHT_STICK]), SCE_CTRL_R3 },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_START]), SCE_CTRL_START },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_DPAD_UP]), SCE_CTRL_UP },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_DPAD_RIGHT]), SCE_CTRL_RIGHT },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_DPAD_DOWN]), SCE_CTRL_DOWN },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_DPAD_LEFT]), SCE_CTRL_LEFT },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_LEFT_SHOULDER]), SCE_CTRL_L1 },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER]), SCE_CTRL_R1 },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_NORTH]), SCE_CTRL_TRIANGLE },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_EAST]), SCE_CTRL_CIRCLE },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_SOUTH]), SCE_CTRL_CROSS },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_WEST]), SCE_CTRL_SQUARE },
+        { static_cast<SDL_GamepadButton>(pad_binds(emuenv)[SDL_GAMEPAD_BUTTON_GUIDE]), SCE_CTRL_PSBUTTON },
     } };
 }
 
@@ -462,7 +463,7 @@ static uint32_t swap_shoulders_and_triggers(uint32_t pressed, bool ext, bool lef
 }
 
 static void apply_controller(EmuEnvState &emuenv, uint32_t *buttons, float axes[4], SDL_Gamepad *controller, bool ext) {
-    const auto &axis_binds = emuenv.cfg.controller_axis_binds;
+    const auto &axis_binds = pad_axis_binds(emuenv);
     const bool left_trigger = SDL_GetGamepadAxis(controller, static_cast<SDL_GamepadAxis>(axis_binds[4])) > 0x3FFF;
     const bool right_trigger = SDL_GetGamepadAxis(controller, static_cast<SDL_GamepadAxis>(axis_binds[5])) > 0x3FFF;
 
@@ -487,13 +488,13 @@ static void apply_controller(EmuEnvState &emuenv, uint32_t *buttons, float axes[
             }
         }
     }
-    if (emuenv.cfg.controller_swap_triggers) {
+    if (pad_swap_triggers(emuenv)) {
         LOG_INFO_ONCE("[CTRL] L1/R1 and L2/R2 swapped: the controller's triggers press L1/R1 (the Vita's L and R) and its shoulder buttons L2/R2");
         pressed = swap_shoulders_and_triggers(pressed, ext, left_trigger, right_trigger);
     }
     *buttons |= pressed;
 
-    auto &analog_multiplier = emuenv.cfg.controller_analog_multiplier;
+    const float analog_multiplier = pad_analog_multiplier(emuenv);
     axes[0] += axis_to_axis(SDL_GetGamepadAxis(controller, static_cast<SDL_GamepadAxis>(axis_binds[0])), analog_multiplier);
     axes[1] += axis_to_axis(SDL_GetGamepadAxis(controller, static_cast<SDL_GamepadAxis>(axis_binds[1])), analog_multiplier);
     axes[2] += axis_to_axis(SDL_GetGamepadAxis(controller, static_cast<SDL_GamepadAxis>(axis_binds[2])), analog_multiplier);
@@ -518,7 +519,7 @@ static const Controller *sdl_pad_for(const CtrlState &state, const DirectPad &pa
 }
 
 static void apply_direct_pad(EmuEnvState &emuenv, uint32_t *buttons, float axes[4], const DirectPad &pad, bool ext) {
-    const auto &axis_binds = emuenv.cfg.controller_axis_binds;
+    const auto &axis_binds = pad_axis_binds(emuenv);
     const auto axis = [&](int index) { return (index >= 0 && index < 6) ? pad.axes[index] : 0.f; };
     const auto held = [&](SDL_GamepadButton button) { return button >= 0 && button < 30 && (pad.buttons & (1u << button)); };
     const bool left_trigger = (pad.buttons & DIRECT_PAD_LEFT_TRIGGER) || axis(axis_binds[4]) > 0.5f;
@@ -540,11 +541,11 @@ static void apply_direct_pad(EmuEnvState &emuenv, uint32_t *buttons, float axes[
                 pressed |= binding.button;
         }
     }
-    if (emuenv.cfg.controller_swap_triggers)
+    if (pad_swap_triggers(emuenv))
         pressed = swap_shoulders_and_triggers(pressed, ext, left_trigger, right_trigger);
     *buttons |= pressed;
 
-    const float multiplier = emuenv.cfg.controller_analog_multiplier;
+    const float multiplier = pad_analog_multiplier(emuenv);
     for (int i = 0; i < 4; i++)
         axes[i] += std::clamp(axis(axis_binds[i]) * multiplier, -1.0f, 1.0f);
 }
@@ -694,13 +695,13 @@ void ctrl_log_joystick_census(EmuEnvState &emuenv) {
     CtrlState &state = emuenv.ctrl;
     const std::lock_guard lock(state.mutex);
     std::string binds;
-    for (const short bind : emuenv.cfg.controller_binds)
+    for (const short bind : pad_binds(emuenv))
         binds += fmt::format("{}{}", binds.empty() ? "" : ",", bind);
     std::string axis_binds;
-    for (const short bind : emuenv.cfg.controller_axis_binds)
+    for (const short bind : pad_axis_binds(emuenv))
         axis_binds += fmt::format("{}{}", axis_binds.empty() ? "" : ",", bind);
-    LOG_INFO("[CTRL] pad settings: {} button binds [{}], {} axis binds [{}], swap triggers {}, analog multiplier {}", emuenv.cfg.controller_binds.size(), binds,
-        emuenv.cfg.controller_axis_binds.size(), axis_binds, emuenv.cfg.controller_swap_triggers, emuenv.cfg.controller_analog_multiplier);
+    LOG_INFO("[CTRL] pad settings: {} button binds [{}], {} axis binds [{}], swap triggers {}, analog multiplier {}", pad_binds(emuenv).size(), binds,
+        pad_axis_binds(emuenv).size(), axis_binds, pad_swap_triggers(emuenv), pad_analog_multiplier(emuenv));
 #ifdef __ANDROID__
     log_joystick_census(state, true);
 #endif

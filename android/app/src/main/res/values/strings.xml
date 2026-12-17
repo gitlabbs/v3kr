@@ -899,4 +899,10 @@
     <string name="profile_apply_failed">Could not apply the settings</string>
     <string name="profile_on">on</string>
     <string name="profile_off">off</string>
+    <string name="settings_pad_profile">Gamepad profile of the game</string>
+    <string name="settings_pad_profile_enable">Own gamepad profile</string>
+    <string name="settings_pad_profile_on">This game uses its own button and axis binds, analog multiplier and trigger swap. The global settings stay as they are.</string>
+    <string name="settings_pad_profile_off">The game uses the global gamepad settings.</string>
+    <string name="settings_pad_profile_desc">The gamepad profile applies only to this game: button and axis binds, analog stick multiplier and the L1/R1 and L2/R2 swap. It starts as a copy of the global settings and is stored separately, so the global layout never changes. Turning the profile off deletes it. Changes apply immediately, also in a running game.</string>
+    <string name="settings_pad_profile_failed">Could not save the gamepad profile</string>
 </resources>

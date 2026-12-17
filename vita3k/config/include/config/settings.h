@@ -19,6 +19,7 @@
 
 #include <config/state.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <utility>
@@ -50,6 +51,24 @@ bool save_custom_config(const Config::CurrentConfig &cc, const fs::path &config_
 bool delete_custom_config(const fs::path &config_path, const std::string &app_path);
 int delete_all_custom_configs(const fs::path &config_path);
 bool has_custom_config(const fs::path &config_path, const std::string &app_path);
+
+// Gamepad profile of one game: button and axis binds, analog multiplier and trigger swap, kept apart from the
+// custom config in config/pad_<app>.xml so that it can never end up in the global settings.
+struct PadProfile {
+    static constexpr size_t BIND_COUNT = 15;
+    static constexpr size_t AXIS_BIND_COUNT = 6;
+
+    std::vector<short> binds;
+    std::vector<short> axis_binds;
+    float analog_multiplier = 1.0f;
+    bool swap_triggers = false;
+};
+
+bool has_pad_profile(const fs::path &config_path, const std::string &app_path);
+// false when there is no profile or the file is not valid (nothing is changed in [out] then)
+bool load_pad_profile(PadProfile &out, const fs::path &config_path, const std::string &app_path);
+bool save_pad_profile(const PadProfile &profile, const fs::path &config_path, const std::string &app_path);
+bool delete_pad_profile(const fs::path &config_path, const std::string &app_path);
 void set_current_config(Config &cfg, const fs::path &config_path, const std::string &app_path);
 void copy_current_config_to_global(Config &cfg);
 void save_current_config(Config &cfg, const fs::path &config_path, const std::string &app_path, bool create_custom_if_missing = false);

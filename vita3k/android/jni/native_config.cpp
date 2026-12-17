@@ -759,6 +759,86 @@ Java_org_vita3k_emulator_NativeLib_getCustomConfig(JNIEnv *env, jclass, jstring 
     return config_object;
 }
 
+JNIEXPORT jboolean JNICALL
+Java_org_vita3k_emulator_NativeLib_hasPadProfile(JNIEnv *env, jclass, jstring title_id_str) {
+    auto *emuenv = get_emuenv();
+    if (!emuenv || !title_id_str)
+        return JNI_FALSE;
+
+    const std::string title_id = jstring_to_string(env, title_id_str);
+    return config::has_pad_profile(emuenv->config_path, title_id) ? JNI_TRUE : JNI_FALSE;
+}
+
+// The gamepad profile of a game, as a config object whose controller fields hold the profile (null when there is none).
+JNIEXPORT jobject JNICALL
+Java_org_vita3k_emulator_NativeLib_getPadProfile(JNIEnv *env, jclass, jstring title_id_str) {
+    auto *emuenv = get_emuenv();
+    if (!emuenv || !title_id_str)
+        return nullptr;
+
+    const std::string title_id = jstring_to_string(env, title_id_str);
+    config::PadProfile profile;
+    if (!config::load_pad_profile(profile, emuenv->config_path, title_id))
+        return nullptr;
+
+    Config cfg_copy;
+    cfg_copy = emuenv->cfg;
+    config::set_current_config(cfg_copy, emuenv->config_path, {});
+    app::ensure_camera_defaults(cfg_copy);
+    cfg_copy.controller_binds = profile.binds;
+    cfg_copy.controller_axis_binds = profile.axis_binds;
+    cfg_copy.controller_analog_multiplier = profile.analog_multiplier;
+    cfg_copy.controller_swap_triggers = profile.swap_triggers;
+
+    const auto &fields = get_config_fields(env);
+    if (!fields.cls || !fields.ctor)
+        return nullptr;
+
+    jobject config_object = env->NewObject(fields.cls, fields.ctor);
+    fill_config_object(env, config_object, fields, cfg_copy.current_config, cfg_copy, emuenv);
+    return config_object;
+}
+
+// Stores the controller fields of [config_obj] as the gamepad profile of the game; nothing else in it is used.
+JNIEXPORT jboolean JNICALL
+Java_org_vita3k_emulator_NativeLib_savePadProfile(JNIEnv *env, jclass, jstring title_id_str, jobject config_obj) {
+    auto *emuenv = get_emuenv();
+    if (!emuenv || !title_id_str || !config_obj)
+        return JNI_FALSE;
+
+    const auto &fields = get_config_fields(env);
+    if (!fields.cls)
+        return JNI_FALSE;
+
+    const std::string title_id = jstring_to_string(env, title_id_str);
+    Config desired_cfg;
+    desired_cfg = emuenv->cfg;
+    read_config_object(env, config_obj, fields, desired_cfg.current_config, desired_cfg);
+
+    config::PadProfile profile;
+    profile.binds = normalized_controller_binds(desired_cfg);
+    profile.axis_binds = normalized_controller_axis_binds(desired_cfg);
+    profile.analog_multiplier = desired_cfg.controller_analog_multiplier;
+    profile.swap_triggers = desired_cfg.controller_swap_triggers;
+    if (!config::save_pad_profile(profile, emuenv->config_path, title_id))
+        return JNI_FALSE;
+
+    app::refresh_pad_settings(*emuenv, emuenv->io.app_path);
+    return JNI_TRUE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_org_vita3k_emulator_NativeLib_deletePadProfile(JNIEnv *env, jclass, jstring title_id_str) {
+    auto *emuenv = get_emuenv();
+    if (!emuenv || !title_id_str)
+        return JNI_FALSE;
+
+    const std::string title_id = jstring_to_string(env, title_id_str);
+    const bool removed = config::delete_pad_profile(emuenv->config_path, title_id);
+    app::refresh_pad_settings(*emuenv, emuenv->io.app_path);
+    return removed ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT jintArray JNICALL
 Java_org_vita3k_emulator_NativeLib_deleteCustomConfig(JNIEnv *env, jclass, jstring title_id_str) {
     auto *emuenv = get_emuenv();

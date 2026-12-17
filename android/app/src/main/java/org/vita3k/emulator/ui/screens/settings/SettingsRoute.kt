@@ -666,6 +666,7 @@ private fun SettingsContentPane(
                 onPickCameraImage = onPickCameraImage,
                 onRequestRemoveCustomDriver = onRequestRemoveCustomDriver,
                 isPerApp = isPerApp,
+                titleId = titleId,
                 showCustomDriverManagement = viewModel.showCustomDriverOptions,
                 showTurboModeOption = viewModel.showTurboModeOption,
                 onClearAllCustomConfigs = onClearAllCustomConfigs,

@@ -32,7 +32,8 @@ internal fun OverlaySettingsSection(
     onShowHelp: (SettingsHelpEntry) -> Unit,
     controllerConnected: Boolean = false,
     onStartControlsEditor: (() -> Unit)? = null,
-    onResetControlsLayout: (() -> Unit)? = null
+    onResetControlsLayout: (() -> Unit)? = null,
+    titleId: String? = null
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SettingsSectionCard(
@@ -56,6 +57,12 @@ internal fun OverlaySettingsSection(
                 cfg = cfg,
                 connectedGamepads = connectedGamepads,
                 onUpdate = onUpdate,
+                onShowHelp = onShowHelp
+            )
+        } else if (titleId != null) {
+            GamePadProfileSection(
+                titleId = titleId,
+                connectedGamepads = connectedGamepads,
                 onShowHelp = onShowHelp
             )
         }

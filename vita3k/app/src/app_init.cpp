@@ -31,6 +31,7 @@
 #include <ctrl/state.h>
 #include <dialog/state.h>
 #include <display/state.h>
+#include <emuenv/pad_settings.h>
 #include <emuenv/state.h>
 #include <gxm/functions.h>
 #include <gxm/state.h>
@@ -122,7 +123,7 @@ static overlay::button_states poll_overlay_input(EmuEnvState &emuenv) {
                 buttons |= binding.button;
         }
 
-        const auto &axis_binds = emuenv.cfg.controller_axis_binds;
+        const auto &axis_binds = pad_axis_binds(emuenv);
         if (axis_binds.size() > 5) {
             if (SDL_GetGamepadAxis(gp, static_cast<SDL_GamepadAxis>(axis_binds[4])) > 0x3FFF)
                 buttons |= SCE_CTRL_L2;
@@ -131,7 +132,7 @@ static overlay::button_states poll_overlay_input(EmuEnvState &emuenv) {
         }
 
         if (axis_binds.size() > 3) {
-            const float mult = emuenv.cfg.controller_analog_multiplier;
+            const float mult = pad_analog_multiplier(emuenv);
             axes[0] += sdl_axis_to_float(SDL_GetGamepadAxis(gp, static_cast<SDL_GamepadAxis>(axis_binds[0])), mult);
             axes[1] += sdl_axis_to_float(SDL_GetGamepadAxis(gp, static_cast<SDL_GamepadAxis>(axis_binds[1])), mult);
             axes[2] += sdl_axis_to_float(SDL_GetGamepadAxis(gp, static_cast<SDL_GamepadAxis>(axis_binds[2])), mult);
@@ -258,8 +259,44 @@ static Config::CurrentConfig get_runtime_current_config_after_save(
     return runtime_current;
 }
 
+void refresh_pad_settings(EmuEnvState &emuenv, const std::string &app_path) {
+    const auto &cfg = emuenv.cfg;
+    std::vector<short> binds = cfg.controller_binds;
+    std::vector<short> axis_binds = cfg.controller_axis_binds;
+    float multiplier = cfg.controller_analog_multiplier;
+    bool swap_triggers = cfg.controller_swap_triggers;
+
+    config::PadProfile profile;
+    const bool has_profile = config::load_pad_profile(profile, emuenv.config_path, app_path);
+    if (has_profile) {
+        binds = profile.binds;
+        axis_binds = profile.axis_binds;
+        multiplier = profile.analog_multiplier;
+        swap_triggers = profile.swap_triggers;
+    }
+
+    auto &pad = emuenv.pad;
+    if (binds.size() != config::PadProfile::BIND_COUNT || axis_binds.size() != config::PadProfile::AXIS_BIND_COUNT) {
+        // the global binds are not normalized yet: the input code keeps reading them from cfg
+        pad.valid.store(false, std::memory_order_release);
+        return;
+    }
+
+    // the vectors keep their size and storage, so the input thread never reads freed memory
+    pad.binds.resize(binds.size());
+    pad.axis_binds.resize(axis_binds.size());
+    std::copy(binds.begin(), binds.end(), pad.binds.begin());
+    std::copy(axis_binds.begin(), axis_binds.end(), pad.axis_binds.begin());
+    pad.analog_multiplier.store(multiplier, std::memory_order_relaxed);
+    pad.swap_triggers.store(swap_triggers, std::memory_order_relaxed);
+    pad.valid.store(true, std::memory_order_release);
+    if (has_profile)
+        LOG_INFO("[CTRL] gamepad profile of {} is active", app_path);
+}
+
 void set_current_config(EmuEnvState &emuenv, const std::string &app_path) {
     config::set_current_config(emuenv.cfg, emuenv.config_path, app_path);
+    refresh_pad_settings(emuenv, app_path);
     set_backend_renderer(emuenv, emuenv.cfg.current_config.backend_renderer);
     emuenv.audio.set_global_volume(emuenv.cfg.current_config.audio_volume / 100.f);
     lang::set_locale(emuenv.cfg.current_config.sys_lang);
@@ -845,6 +882,7 @@ SettingsCommitResult commit_settings(EmuEnvState &emuenv, const Config &desired_
     persisted_cfg.current_config = desired_cfg.current_config;
     config::save_current_config(persisted_cfg, emuenv.config_path, {}, false);
     emuenv.cfg = persisted_cfg;
+    refresh_pad_settings(emuenv, active_app_path);
 
     if (!active_profile) {
         emuenv.cfg.current_config = previous_current;

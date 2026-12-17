@@ -20,6 +20,7 @@
 #include <emuenv/window.h>
 #include <util/fs.h>
 
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -126,6 +127,15 @@ public:
     // installs the contents found in a host folder; set by the app session, used by ScePromoterUtil (PKGj)
     std::function<uint32_t(const fs::path &)> install_content_hook;
     std::string app_path{};
+    // gamepad settings as the running game sees them: the global ones, or the profile of that game.
+    // Filled by app::refresh_pad_settings; until then (valid == false) the global ones in cfg are used (see pad_settings.h).
+    struct PadSettings {
+        std::atomic<bool> valid{ false };
+        std::vector<short> binds;
+        std::vector<short> axis_binds;
+        std::atomic<float> analog_multiplier{ 1.0f };
+        std::atomic<bool> swap_triggers{ false };
+    } pad;
     std::string license_content_id{};
     std::string license_title_id{};
     std::string current_app_title{};

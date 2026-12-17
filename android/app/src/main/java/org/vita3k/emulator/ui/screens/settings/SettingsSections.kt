@@ -227,6 +227,7 @@ internal fun SettingsCategoryBody(
     onPickCameraImage: (Boolean) -> Unit,
     onRequestRemoveCustomDriver: (String) -> Unit,
     isPerApp: Boolean,
+    titleId: String? = null,
     showCustomDriverManagement: Boolean = true,
     showCustomDriverSection: Boolean = showCustomDriverManagement,
     showTurboModeOption: Boolean = showCustomDriverManagement,
@@ -296,7 +297,8 @@ internal fun SettingsCategoryBody(
             onShowHelp = onShowHelp,
             controllerConnected = controllerConnected,
             onStartControlsEditor = onStartControlsEditor,
-            onResetControlsLayout = onResetControlsLayout
+            onResetControlsLayout = onResetControlsLayout,
+            titleId = titleId
         )
         SettingsCategory.Interface -> InterfaceSettingsSection(
             cfg = cfg,

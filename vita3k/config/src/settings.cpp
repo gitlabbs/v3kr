@@ -25,6 +25,8 @@
 #include <pugixml.hpp>
 
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
 
 namespace config {
 
@@ -395,6 +397,113 @@ bool has_custom_config(const fs::path &config_path, const std::string &app_path)
     if (app_path.empty())
         return false;
     return fs::exists(get_custom_config_path(config_path, app_path));
+}
+
+static fs::path get_pad_profile_path(const fs::path &config_path, const std::string &app_path) {
+    return config_path / "config" / fmt::format("pad_{}.xml", app_path);
+}
+
+static std::string join_numbers(const std::vector<short> &values) {
+    std::string out;
+    for (const short value : values) {
+        if (!out.empty())
+            out += ',';
+        out += std::to_string(value);
+    }
+    return out;
+}
+
+// parses "1,2,3"; false on anything but [0, 255] numbers or a wrong count
+static bool parse_numbers(const char *text, size_t expected, std::vector<short> &out) {
+    std::vector<short> values;
+    const char *p = text;
+    while (*p) {
+        char *end = nullptr;
+        const long value = std::strtol(p, &end, 10);
+        if (end == p || value < 0 || value > 255)
+            return false;
+        values.push_back(static_cast<short>(value));
+        p = end;
+        if (*p == ',')
+            ++p;
+        else if (*p)
+            return false;
+    }
+    if (values.size() != expected)
+        return false;
+    out = std::move(values);
+    return true;
+}
+
+bool has_pad_profile(const fs::path &config_path, const std::string &app_path) {
+    if (app_path.empty())
+        return false;
+    return fs::exists(get_pad_profile_path(config_path, app_path));
+}
+
+bool load_pad_profile(PadProfile &out, const fs::path &config_path, const std::string &app_path) {
+    if (app_path.empty())
+        return false;
+    const auto path = get_pad_profile_path(config_path, app_path);
+    if (!fs::exists(path))
+        return false;
+
+    pugi::xml_document doc;
+    if (!doc.load_file(path.c_str()))
+        return false;
+    const auto node = doc.child("pad");
+    if (node.empty())
+        return false;
+
+    PadProfile loaded;
+    if (!parse_numbers(node.attribute("binds").as_string(), PadProfile::BIND_COUNT, loaded.binds)
+        || !parse_numbers(node.attribute("axis-binds").as_string(), PadProfile::AXIS_BIND_COUNT, loaded.axis_binds)) {
+        LOG_ERROR("Gamepad profile at {} is not valid, it is ignored.", path);
+        return false;
+    }
+    const float multiplier = node.attribute("analog-multiplier").as_float(1.0f);
+    loaded.analog_multiplier = std::isfinite(multiplier) ? std::clamp(multiplier, 0.1f, 2.0f) : 1.0f;
+    loaded.swap_triggers = node.attribute("swap-triggers").as_bool(false);
+    out = std::move(loaded);
+    return true;
+}
+
+bool save_pad_profile(const PadProfile &profile, const fs::path &config_path, const std::string &app_path) {
+    if (app_path.empty() || profile.binds.size() != PadProfile::BIND_COUNT || profile.axis_binds.size() != PadProfile::AXIS_BIND_COUNT)
+        return false;
+
+    fs::create_directories(config_path / "config");
+    pugi::xml_document doc;
+    auto decl = doc.append_child(pugi::node_declaration);
+    decl.append_attribute("version") = "1.0";
+    decl.append_attribute("encoding") = "utf-8";
+    auto node = doc.append_child("pad");
+    node.append_attribute("binds") = join_numbers(profile.binds).c_str();
+    node.append_attribute("axis-binds") = join_numbers(profile.axis_binds).c_str();
+    node.append_attribute("analog-multiplier") = std::clamp(profile.analog_multiplier, 0.1f, 2.0f);
+    node.append_attribute("swap-triggers") = profile.swap_triggers;
+
+    // written to a temporary file first, so a failed write cannot leave half a profile behind
+    const auto path = get_pad_profile_path(config_path, app_path);
+    auto temp = path;
+    temp += ".tmp";
+    if (!doc.save_file(temp.c_str()))
+        return false;
+    boost::system::error_code error;
+    fs::rename(temp, path, error);
+    if (error) {
+        fs::remove(temp, error);
+        return false;
+    }
+    return true;
+}
+
+bool delete_pad_profile(const fs::path &config_path, const std::string &app_path) {
+    if (app_path.empty())
+        return false;
+    boost::system::error_code error;
+    const bool removed = fs::remove(get_pad_profile_path(config_path, app_path), error);
+    return removed && !error;
 }
 
 void set_current_config(Config &cfg, const fs::path &config_path, const std::string &app_path) {

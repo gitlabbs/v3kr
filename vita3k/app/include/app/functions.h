@@ -76,6 +76,8 @@ void apply_runtime_settings(EmuEnvState &emuenv);
 SettingsCommitResult commit_settings(EmuEnvState &emuenv, const Config &desired_cfg, const std::string &scope_app_path = {});
 SettingsCommitResult delete_custom_settings(EmuEnvState &emuenv, const std::string &scope_app_path);
 void set_current_config(EmuEnvState &emuenv, const std::string &app_path);
+// Recomputes the gamepad settings the input code uses: the profile of [app_path] when it has one, the global ones otherwise.
+void refresh_pad_settings(EmuEnvState &emuenv, const std::string &app_path);
 void destroy(EmuEnvState &emuenv);
 
 bool init_apps_list(EmuEnvState &emuenv);

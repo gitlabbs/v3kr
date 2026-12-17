@@ -97,6 +97,12 @@ object NativeLib {
     external fun getDefaultConfig(): EmulatorConfig?
     /** Returns true when a per-app custom config file exists for [titleId]. */
     external fun hasCustomConfig(titleId: String): Boolean
+
+    // gamepad profile of one game (kept apart from the custom config and from the global settings)
+    external fun hasPadProfile(titleId: String): Boolean
+    external fun getPadProfile(titleId: String): EmulatorConfig?
+    external fun savePadProfile(titleId: String, config: EmulatorConfig): Boolean
+    external fun deletePadProfile(titleId: String): Boolean
     /** Returns the saved custom config for [titleId], or null when none exists. */
     external fun getCustomConfig(titleId: String): EmulatorConfig?
     /**
