@@ -165,6 +165,7 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(bool, "disable-surface-sync", false, disable_surface_sync)                                      \
     code(bool, "surface-sync-clamp-rt", true, surface_sync_clamp_rt)                               \
     code(std::string, "screen-filter", "VSS", screen_filter)                                            \
+    code(float, "fsr-sharpness", 0.9f, fsr_sharpness)                                                   \
     code(bool, "v-sync", true, v_sync)                                                                  \
     code(int, "anisotropic-filtering", 1, anisotropic_filtering)                                        \
     code(bool, "texture-cache", true, texture_cache)                                                    \

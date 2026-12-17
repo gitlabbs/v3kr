@@ -886,4 +886,7 @@
     <string name="settings_gpu_vault_confirm">Delete the backup shader cache from Download? The working cache is not touched.</string>
     <string name="settings_gpu_vault_cleared">Backup cache deleted</string>
     <string name="settings_gpu_vault_failed">Could not delete the backup (no access to all files?)</string>
+    <string name="settings_gpu_fsr_sharpness">FSR sharpness</string>
+    <string name="settings_gpu_fsr_sharpness_val">Sharpness: %1$d%%</string>
+    <string name="settings_gpu_fsr_sharpness_desc">Strength of the sharpening pass after FSR upscaling. 90% is the previous fixed value; lower it if the picture looks over-sharpened (halos, grain), raise it for a crisper image. Applies immediately.</string>
 </resources>

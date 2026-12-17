@@ -76,6 +76,8 @@ struct Config {
         float resolution_multiplier = 1.0f;
         bool disable_surface_sync = false;
         std::string screen_filter = "VSS";
+        // FSR sharpening, 0 = softest, 1 = sharpest (0.9 is the value that used to be built in)
+        float fsr_sharpness = 0.9f;
         std::string memory_mapping = VITA3K_DEFAULT_MEMORY_MAPPING;
         bool v_sync = true;
         int anisotropic_filtering = 1;

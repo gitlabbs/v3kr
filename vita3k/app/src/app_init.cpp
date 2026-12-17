@@ -686,6 +686,7 @@ void apply_renderer_config(EmuEnvState &emuenv) {
     r.set_vsync_state(cc.v_sync);
     r.set_surface_sync_state(cc.disable_surface_sync);
     r.set_screen_filter(cc.screen_filter);
+    r.fsr_sharpening = 2.0f * (1.0f - std::clamp(cc.fsr_sharpness, 0.0f, 1.0f));
     r.set_anisotropic_filtering(cc.anisotropic_filtering);
     r.set_stretch_display(cc.stretch_the_display_area);
     r.stretch_hd_pixel_perfect(cc.fullscreen_hd_res_pixel_perfect);
@@ -779,6 +780,7 @@ void apply_runtime_settings(EmuEnvState &emuenv) {
     r.set_vsync_state(cc.v_sync);
     r.set_surface_sync_state(cc.disable_surface_sync);
     r.set_screen_filter(cc.screen_filter);
+    r.fsr_sharpening = 2.0f * (1.0f - std::clamp(cc.fsr_sharpness, 0.0f, 1.0f));
     r.set_anisotropic_filtering(cc.anisotropic_filtering);
     r.set_stretch_display(cc.stretch_the_display_area);
     r.stretch_hd_pixel_perfect(cc.fullscreen_hd_res_pixel_perfect);

@@ -894,4 +894,7 @@
     <string name="settings_gpu_vault_confirm">Удалить резервный кэш шейдеров из Download? Рабочий кэш не затрагивается.</string>
     <string name="settings_gpu_vault_cleared">Резервный кэш удалён</string>
     <string name="settings_gpu_vault_failed">Не удалось удалить копию (нет доступа ко всем файлам?)</string>
+    <string name="settings_gpu_fsr_sharpness">Резкость FSR</string>
+    <string name="settings_gpu_fsr_sharpness_val">Резкость: %1$d%%</string>
+    <string name="settings_gpu_fsr_sharpness_desc">Сила прохода резкости после апскейла FSR. 90% — прежнее фиксированное значение; уменьшите, если картинка пересвечена (ореолы, зернистость), увеличьте для большей чёткости. Применяется сразу.</string>
 </resources>

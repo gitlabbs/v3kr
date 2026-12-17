@@ -96,6 +96,8 @@ struct State {
     Backend current_backend;
     FeatureState features;
     float res_multiplier;
+    // RCAS attenuation in stops (0 = sharpest, 2 = softest), set from the config, read by the render thread
+    std::atomic<float> fsr_sharpening{ 0.2f };
     bool disable_surface_sync;
     bool stretch_the_display_area;
     bool fullscreen_hd_res_pixel_perfect;

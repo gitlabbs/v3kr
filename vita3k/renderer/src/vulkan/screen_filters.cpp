@@ -689,8 +689,7 @@ void FSRScreenFilter::render(bool is_pre_renderpass, vk::ImageView src_img, vk::
     cmd_buffer.bindDescriptorSets(vk::PipelineBindPoint::eCompute, pipeline_layout_rcas, 0, descriptor_sets[2 * screen.swapchain_image_idx + 1], {});
     RcasConstant rcas_constant{
         .offset = screen.swapchain_has_storage ? output_offset : vk::Extent2D{},
-        // some default value for sharpening
-        .sharpening = 0.2f
+        .sharpening = screen.state.fsr_sharpening.load(std::memory_order_relaxed)
     };
     cmd_buffer.pushConstants(pipeline_layout_rcas, vk::ShaderStageFlagBits::eCompute, 0, sizeof(RcasConstant), &rcas_constant);
     cmd_buffer.dispatch(dispatch_x, dispatch_y, 1);

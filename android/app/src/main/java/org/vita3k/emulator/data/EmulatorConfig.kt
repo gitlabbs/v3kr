@@ -19,6 +19,7 @@ class EmulatorConfig {
     @JvmField var resolutionMultiplier: Float = 1.0f
     @JvmField var disableSurfaceSync: Boolean = false
     @JvmField var screenFilter: String = "VSS"
+    @JvmField var fsrSharpness: Float = 0.9f
     @JvmField var memoryMapping: String = "page-table"
     @JvmField var vSync: Boolean = true
     @JvmField var anisotropicFiltering: Int = 1
@@ -111,6 +112,7 @@ class EmulatorConfig {
         config.resolutionMultiplier = resolutionMultiplier
         config.disableSurfaceSync = disableSurfaceSync
         config.screenFilter = screenFilter
+        config.fsrSharpness = fsrSharpness
         config.memoryMapping = memoryMapping
         config.vSync = vSync
         config.anisotropicFiltering = anisotropicFiltering
@@ -195,6 +197,7 @@ class EmulatorConfig {
             resolutionMultiplier == other.resolutionMultiplier &&
             disableSurfaceSync == other.disableSurfaceSync &&
             screenFilter == other.screenFilter &&
+            fsrSharpness == other.fsrSharpness &&
             memoryMapping == other.memoryMapping &&
             vSync == other.vSync &&
             anisotropicFiltering == other.anisotropicFiltering &&
@@ -276,6 +279,7 @@ class EmulatorConfig {
         result = 31 * result + resolutionMultiplier.hashCode()
         result = 31 * result + disableSurfaceSync.hashCode()
         result = 31 * result + screenFilter.hashCode()
+        result = 31 * result + fsrSharpness.hashCode()
         result = 31 * result + memoryMapping.hashCode()
         result = 31 * result + vSync.hashCode()
         result = 31 * result + anisotropicFiltering
