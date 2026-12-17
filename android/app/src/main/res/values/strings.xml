@@ -889,4 +889,14 @@
     <string name="settings_gpu_fsr_sharpness">FSR sharpness</string>
     <string name="settings_gpu_fsr_sharpness_val">Sharpness: %1$d%%</string>
     <string name="settings_gpu_fsr_sharpness_desc">Strength of the sharpening pass after FSR upscaling. 90% is the previous fixed value; lower it if the picture looks over-sharpened (halos, grain), raise it for a crisper image. Applies immediately.</string>
+    <string name="profile_header">Game profile</string>
+    <string name="profile_notes">Notes</string>
+    <string name="profile_issues">Known issues</string>
+    <string name="profile_settings">Recommended settings</string>
+    <string name="profile_tested">Tested on: %1$s</string>
+    <string name="profile_apply">Apply settings to this game</string>
+    <string name="profile_applied">Applied %1$d settings. They affect only this game.</string>
+    <string name="profile_apply_failed">Could not apply the settings</string>
+    <string name="profile_on">on</string>
+    <string name="profile_off">off</string>
 </resources>

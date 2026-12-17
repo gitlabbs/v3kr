@@ -897,4 +897,14 @@
     <string name="settings_gpu_fsr_sharpness">Резкость FSR</string>
     <string name="settings_gpu_fsr_sharpness_val">Резкость: %1$d%%</string>
     <string name="settings_gpu_fsr_sharpness_desc">Сила прохода резкости после апскейла FSR. 90% — прежнее фиксированное значение; уменьшите, если картинка пересвечена (ореолы, зернистость), увеличьте для большей чёткости. Применяется сразу.</string>
+    <string name="profile_header">Профиль игры</string>
+    <string name="profile_notes">Заметки</string>
+    <string name="profile_issues">Известные проблемы</string>
+    <string name="profile_settings">Рекомендуемые настройки</string>
+    <string name="profile_tested">Проверено: %1$s</string>
+    <string name="profile_apply">Применить настройки к этой игре</string>
+    <string name="profile_applied">Применено настроек: %1$d. Они действуют только для этой игры.</string>
+    <string name="profile_apply_failed">Не удалось применить настройки</string>
+    <string name="profile_on">вкл</string>
+    <string name="profile_off">выкл</string>
 </resources>
