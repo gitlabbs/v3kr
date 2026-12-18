@@ -61,6 +61,13 @@ struct VirtualKeyboardState {
 };
 
 struct CtrlState {
+    // Gyro-to-stick: the input code says whether it wants the device gyroscope, the motion code
+    // opens it and publishes the rates (rad/s, landscape frame, steady-clock microseconds of the last sample)
+    std::atomic<bool> stick_gyro_wanted{ false };
+    std::atomic<float> stick_rate_yaw{ 0.0f };
+    std::atomic<float> stick_rate_pitch{ 0.0f };
+    std::atomic<int64_t> stick_rate_time_us{ 0 };
+
     std::mutex mutex;
     ControllerList controllers;
     int controllers_num = 0;

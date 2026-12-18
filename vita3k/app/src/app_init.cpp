@@ -260,6 +260,8 @@ static Config::CurrentConfig get_runtime_current_config_after_save(
 }
 
 void refresh_pad_settings(EmuEnvState &emuenv, const std::string &app_path) {
+    // gyro-to-stick re-asserts itself on the next input read; this lets the gyroscope close once no game runs
+    emuenv.ctrl.stick_gyro_wanted = false;
     const auto &cfg = emuenv.cfg;
     std::vector<short> binds = cfg.controller_binds;
     std::vector<short> axis_binds = cfg.controller_axis_binds;

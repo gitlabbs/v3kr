@@ -115,8 +115,6 @@ void MotionState::set_stick_gyro_wanted(bool wanted) {
         return;
     stick_gyro_wanted = wanted;
     if (wanted) {
-        stick_rate_yaw = 0.0f;
-        stick_rate_pitch = 0.0f;
         if (!device_gyro && has_device_motion_support && device_gyro_id != 0) {
             SDL_Sensor *raw_sensor = SDL_OpenSensor(device_gyro_id);
             if (raw_sensor)
@@ -125,8 +123,6 @@ void MotionState::set_stick_gyro_wanted(bool wanted) {
                 LOG_ERROR("Failed to open the gyroscope for gyro-to-stick: {}", SDL_GetError());
         }
     } else {
-        stick_rate_yaw = 0.0f;
-        stick_rate_pitch = 0.0f;
         if (!is_sampling)
             device_gyro.reset();
     }
@@ -297,9 +293,9 @@ static void handle_motion_event(EmuEnvState &emuenv, int32_t sensor_type, const 
 
     // Gyro-to-stick only needs the built-in gyroscope, whether the game samples motion or not
     if (sensor_type == SDL_SENSOR_GYRO && sensor.type != SDL_EVENT_GAMEPAD_SENSOR_UPDATE && emuenv.motion.stick_gyro_wanted) {
-        emuenv.motion.stick_rate_yaw = sensor_data.y;
-        emuenv.motion.stick_rate_pitch = sensor_data.x;
-        emuenv.motion.stick_rate_time_us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        emuenv.ctrl.stick_rate_yaw = sensor_data.y;
+        emuenv.ctrl.stick_rate_pitch = sensor_data.x;
+        emuenv.ctrl.stick_rate_time_us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
     }
 
     if (!emuenv.motion.is_sampling)
@@ -317,6 +313,10 @@ static void handle_motion_event(EmuEnvState &emuenv, int32_t sensor_type, const 
         emuenv.motion.motion_data.SetGyroscope(sensor_data);
         emuenv.motion.last_updated_gyro_timestamp = sensor_timestamp;
     }
+}
+
+void update_stick_gyro(EmuEnvState &emuenv) {
+    emuenv.motion.set_stick_gyro_wanted(emuenv.ctrl.stick_gyro_wanted);
 }
 
 void handle_motion_event(EmuEnvState &emuenv, int32_t sensor_type, const SDL_SensorEvent &sensor) {

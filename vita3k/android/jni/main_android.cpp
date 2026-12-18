@@ -534,6 +534,8 @@ SDLMAIN_DECLSPEC int SDL_main(int argc, char *argv[]) {
                 }
             }
 
+            update_stick_gyro(*emuenv);
+
             if (!pending_launch_request) {
                 if (auto request = emuenv->take_app_launch_request()) {
                     pending_launch_request = std::move(request);

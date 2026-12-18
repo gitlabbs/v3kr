@@ -56,13 +56,9 @@ struct MotionState {
 
     bool has_device_motion_support = false;
     bool is_sampling = false;
-    // Gyro-to-stick: the device gyroscope is kept open while the option is on, even if the game
-    // never calls sceMotionStartSampling. The rates (rad/s, already turned to the landscape frame)
-    // are written by the SDL event handler and read by the input code.
+    // Gyro-to-stick: the device gyroscope is kept open while the input code wants it, even if the
+    // game never calls sceMotionStartSampling (see CtrlState::stick_gyro_wanted)
     std::atomic<bool> stick_gyro_wanted{ false };
-    std::atomic<float> stick_rate_yaw{ 0.0f };
-    std::atomic<float> stick_rate_pitch{ 0.0f };
-    std::atomic<int64_t> stick_rate_time_us{ 0 };
     bool synthetic_tilt = false;
     Util::Vec3f synthetic_rotation;
     Util::Vec3f synthetic_rotation_rate;

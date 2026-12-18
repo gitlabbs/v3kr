@@ -24,7 +24,6 @@
 #include <display/functions.h>
 #include <display/state.h>
 #include <kernel/state.h>
-#include <motion/state.h>
 #include <util/log.h>
 
 #ifdef __ANDROID__
@@ -557,13 +556,13 @@ static void apply_direct_pad(EmuEnvState &emuenv, uint32_t *buttons, float axes[
 // sensitivity 1.0 reaches full deflection at 180 deg/s
 static void apply_gyro_stick(EmuEnvState &emuenv, float *axes) {
     const auto &cc = emuenv.cfg.current_config;
-    emuenv.motion.set_stick_gyro_wanted(cc.gyro_stick);
+    emuenv.ctrl.stick_gyro_wanted = cc.gyro_stick;
     if (!cc.gyro_stick)
         return;
 
     const int64_t now_us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
     // no fresh sample (sensor stopped or not delivering): the stick must not stay stuck
-    if (now_us - emuenv.motion.stick_rate_time_us.load() > 100000)
+    if (now_us - emuenv.ctrl.stick_rate_time_us.load() > 100000)
         return;
 
     constexpr float DEADZONE = 0.05f; // rad/s, sensor noise
@@ -574,8 +573,8 @@ static void apply_gyro_stick(EmuEnvState &emuenv, float *axes) {
         return std::copysign(magnitude, rate) / std::numbers::pi_v<float> * cc.gyro_stick_sensitivity;
     };
 
-    float x = -to_stick(emuenv.motion.stick_rate_yaw.load());
-    float y = to_stick(emuenv.motion.stick_rate_pitch.load());
+    float x = -to_stick(emuenv.ctrl.stick_rate_yaw.load());
+    float y = to_stick(emuenv.ctrl.stick_rate_pitch.load());
     if (cc.gyro_stick_invert_x)
         x = -x;
     if (cc.gyro_stick_invert_y)
