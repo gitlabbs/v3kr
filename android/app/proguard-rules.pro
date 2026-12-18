@@ -14,3 +14,10 @@
 -keep class org.vita3k.emulator.data.NativeTrophyCollection { *; }
 -keep class org.vita3k.emulator.data.NativeUser { *; }
 -keep interface org.vita3k.emulator.data.InstallCallback { *; }
+
+# rar / 7z unpacking: optional logging and codec back-ends that are not bundled
+-dontwarn org.slf4j.**
+-dontwarn com.github.luben.zstd.**
+-dontwarn org.brotli.dec.**
+-dontwarn org.objectweb.asm.**
+-dontwarn javax.annotation.**
