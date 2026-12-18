@@ -12,11 +12,12 @@ import kotlinx.coroutines.launch
 import org.vita3k.emulator.InstallServiceController
 import org.vita3k.emulator.R
 import org.vita3k.emulator.data.ExtensionInstaller
+import org.vita3k.emulator.data.TranslationInstaller
 import org.vita3k.emulator.data.InstallRepository
 import java.io.File
 
 enum class InstallType {
-    FIRMWARE, PKG, ARCHIVE, LICENSE, EXTENSION
+    FIRMWARE, PKG, ARCHIVE, LICENSE, EXTENSION, TRANSLATION
 }
 
 enum class InstallResultStatus {
@@ -231,6 +232,35 @@ class InstallViewModel(application: Application) : AndroidViewModel(application)
                             ExtensionInstaller.Reason.IO_ERROR -> R.string.extension_error_io
                         }
                     )
+                )
+            }
+            completedInstallToken = System.nanoTime()
+        }
+    }
+
+    fun installTranslation(path: String) {
+        InstallServiceController.clearResult()
+        beginInstall(R.string.translation_status_unpacking)
+        viewModelScope.launch {
+            val result = TranslationInstaller.install(getApplication(), path) { percent, status ->
+                progress = percent
+                if (status.isNotEmpty()) statusMessage = status
+            }
+            installing = false
+            installResult = when (result) {
+                is TranslationInstaller.Result.Success -> InstallResult(
+                    status = InstallResultStatus.SUCCESS,
+                    message = str(R.string.translation_result_success, result.titles.joinToString(", "), result.files)
+                )
+                is TranslationInstaller.Result.Failure -> InstallResult(
+                    status = InstallResultStatus.ERROR,
+                    message = when (result.reason) {
+                        TranslationInstaller.Reason.NO_TRANSLATION_FOUND -> str(R.string.translation_error_not_found)
+                        TranslationInstaller.Reason.GAME_NOT_INSTALLED -> str(R.string.translation_error_no_game, result.detail)
+                        TranslationInstaller.Reason.UNSAFE_PATH -> str(R.string.extension_error_unsafe)
+                        TranslationInstaller.Reason.TOO_LARGE -> str(R.string.extension_error_too_large)
+                        TranslationInstaller.Reason.IO_ERROR -> str(R.string.translation_error_io)
+                    }
                 )
             }
             completedInstallToken = System.nanoTime()

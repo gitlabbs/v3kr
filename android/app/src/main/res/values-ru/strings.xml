@@ -910,4 +910,12 @@
     <string name="settings_gyro_stick_sensitivity_val">%1$d%%</string>
     <string name="settings_gyro_stick_invert_x">Инвертировать по горизонтали</string>
     <string name="settings_gyro_stick_invert_y">Инвертировать по вертикали</string>
+    <string name="install_translation_title">Русификатор</string>
+    <string name="install_translation_desc">Установить перевод игры из zip-архива (папка rePatch или patch). Оригинальные файлы сохраняются</string>
+    <string name="translation_status_unpacking">Распаковка русификатора…</string>
+    <string name="translation_status_copying">Копирование файлов перевода…</string>
+    <string name="translation_result_success">Русификатор установлен для: %1$s (файлов: %2$d). Оригинальные файлы сохранены.</string>
+    <string name="translation_error_not_found">В архиве не найдена папка с кодом игры вида ABCD12345 (внутри rePatch или patch).</string>
+    <string name="translation_error_no_game">Игра %1$s не установлена. Сначала установите игру нужного региона и версии.</string>
+    <string name="translation_error_io">Не удалось распаковать архив или скопировать файлы. Проверьте свободное место.</string>
 </resources>

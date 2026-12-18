@@ -62,6 +62,7 @@ private val FIRMWARE_EXTENSIONS = setOf(".pup")
 private val PKG_EXTENSIONS = setOf(".pkg")
 private val ARCHIVE_EXTENSIONS = setOf(".zip", ".vpk")
 private val EXTENSION_EXTENSIONS = setOf(".zip")
+private val TRANSLATION_EXTENSIONS = setOf(".zip")
 private val LICENSE_EXTENSIONS = setOf(".bin", ".rif")
 
 private fun customConfigRoute(titleId: String, appName: String): String {
@@ -134,6 +135,9 @@ fun AppNavigation(
             }
             InstallType.LICENSE -> hostActivity.requestInstallFilePath(LICENSE_EXTENSIONS) { path ->
                 path?.let { installViewModel.installLicense(it) }
+            }
+            InstallType.TRANSLATION -> hostActivity.requestInstallFilePath(TRANSLATION_EXTENSIONS) { path ->
+                path?.let { installViewModel.installTranslation(it) }
             }
             InstallType.EXTENSION -> hostActivity.requestInstallFilePath(EXTENSION_EXTENSIONS) { path ->
                 path?.let { installViewModel.installExtension(it) }

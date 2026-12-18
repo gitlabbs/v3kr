@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -73,6 +74,13 @@ fun InstallBottomSheet(
             leadingContent = { Icon(Icons.Default.Key, contentDescription = null) },
             colors = itemColors,
             modifier = Modifier.clickable { onSelectType(InstallType.LICENSE) }
+        )
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.install_translation_title)) },
+            supportingContent = { Text(stringResource(R.string.install_translation_desc)) },
+            leadingContent = { Icon(Icons.Default.Translate, contentDescription = null) },
+            colors = itemColors,
+            modifier = Modifier.clickable { onSelectType(InstallType.TRANSLATION) }
         )
         Spacer(modifier = Modifier.height(24.dp))
     }

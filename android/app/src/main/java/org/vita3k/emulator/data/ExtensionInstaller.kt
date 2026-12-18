@@ -30,7 +30,7 @@ object ExtensionInstaller {
 
     enum class Reason { NOT_AN_EXTENSION, BAD_MANIFEST, UNSAFE_PATH, TOO_LARGE, APP_INSTALL_FAILED, IO_ERROR }
 
-    private const val MAX_UNPACKED_BYTES = 3L shl 30
+    internal const val MAX_UNPACKED_BYTES = 3L shl 30
     private val idRegex = Regex("^[A-Za-z0-9._-]{1,64}$")
 
     suspend fun install(context: Context, zipPath: String, onProgress: (Int, String) -> Unit): Result =
@@ -94,14 +94,14 @@ object ExtensionInstaller {
         }
 
     /** Resolves [relative] under [root]; null when the result would leave [root]. */
-    private fun inside(root: File, relative: String): File? {
+    internal fun inside(root: File, relative: String): File? {
         val target = File(root, relative)
         val base = root.canonicalPath + File.separator
         return if (target.canonicalPath.startsWith(base)) target else null
     }
 
     /** Returns null on success or the reason of the failure. */
-    private fun unpack(zip: File, into: File): Reason? {
+    internal fun unpack(zip: File, into: File): Reason? {
         var total = 0L
         ZipInputStream(FileInputStream(zip).buffered()).use { stream ->
             while (true) {
