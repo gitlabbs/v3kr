@@ -31,6 +31,9 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Translate
+import kotlinx.coroutines.launch
+import org.vita3k.emulator.data.TranslationInstaller
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
@@ -1149,6 +1152,29 @@ private fun AppActionsDialog(
     onPrepareGame: () -> Unit = {}
 ) {
     var showDeleteSubmenu by remember { mutableStateOf(false) }
+    var showRemoveTranslation by remember { mutableStateOf(false) }
+    val hasTranslation = remember(app.titleId) { TranslationInstaller.hasTranslation(app.titleId) }
+    val translationScope = rememberCoroutineScope()
+
+    if (showRemoveTranslation) {
+        AlertDialog(
+            onDismissRequest = { showRemoveTranslation = false },
+            title = { Text(stringResource(R.string.translation_remove_title)) },
+            text = { Text(stringResource(R.string.translation_remove_confirm, app.title)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showRemoveTranslation = false
+                    translationScope.launch {
+                        TranslationInstaller.remove(app.titleId)
+                        onDismiss()
+                    }
+                }) { Text(stringResource(R.string.translation_remove_title)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRemoveTranslation = false }) { Text(stringResource(android.R.string.cancel)) }
+            }
+        )
+    }
 
     if (showDeleteSubmenu) {
         val availableDeletes = AppAction.entries
@@ -1228,6 +1254,20 @@ private fun AppActionsDialog(
             },
             onClick = { onPrepareGame() }
         )
+        if (hasTranslation) {
+            AppMenuRow(
+                label = stringResource(R.string.translation_remove_title),
+                icon = {
+                    Icon(
+                        Icons.Default.Translate,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                },
+                onClick = { showRemoveTranslation = true }
+            )
+        }
         AppMenuRow(
             label = stringResource(R.string.app_menu_create_shortcut),
             icon = {

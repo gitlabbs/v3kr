@@ -36,6 +36,9 @@ object TranslationInstaller {
 
     private fun backupRoot(titleId: String) = File(ux0(), "data/vita3r/translations/$titleId")
 
+    fun hasTranslation(titleId: String): Boolean =
+        titleIdRegex.matches(titleId) && File(backupRoot(titleId), "manifest.json").isFile
+
     /** Title ids that carry a translation installed by this app. */
     fun installedTitles(): List<String> =
         File(ux0(), "data/vita3r/translations").listFiles()
@@ -47,7 +50,7 @@ object TranslationInstaller {
             try {
                 onProgress(0, context.getString(R.string.translation_status_unpacking))
                 work.mkdirs()
-                ExtensionInstaller.unpack(File(zipPath), work)?.let {
+                unpackArchive(File(zipPath), work)?.let {
                     return@withContext Result.Failure(
                         when (it) {
                             ExtensionInstaller.Reason.TOO_LARGE -> Reason.TOO_LARGE
@@ -128,6 +131,90 @@ object TranslationInstaller {
         } catch (_: Exception) {
             false
         }
+    }
+
+    /** Unpacks a .zip, .rar or .7z (told by the first bytes, not the name); null on success. */
+    private fun unpackArchive(archive: File, into: File): ExtensionInstaller.Reason? {
+        val magic = ByteArray(6)
+        val read = archive.inputStream().use { it.read(magic) }
+        val isRar = read >= 4 && magic[0] == 'R'.code.toByte() && magic[1] == 'a'.code.toByte() &&
+            magic[2] == 'r'.code.toByte() && magic[3] == '!'.code.toByte()
+        val isSevenZ = read >= 6 && magic[0] == '7'.code.toByte() && magic[1] == 'z'.code.toByte() &&
+            magic[2] == 0xBC.toByte() && magic[3] == 0xAF.toByte() && magic[4] == 0x27.toByte() && magic[5] == 0x1C.toByte()
+        return when {
+            isRar -> unpackRar(archive, into)
+            isSevenZ -> unpackSevenZ(archive, into)
+            else -> ExtensionInstaller.unpack(archive, into)
+        }
+    }
+
+    private fun copyLimited(input: java.io.InputStream, target: File, total: LongArray): Boolean {
+        target.parentFile?.mkdirs()
+        target.outputStream().buffered().use { out ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                total[0] += n
+                if (total[0] > ExtensionInstaller.MAX_UNPACKED_BYTES) return false
+                out.write(buffer, 0, n)
+            }
+        }
+        return true
+    }
+
+    private fun unpackRar(archive: File, into: File): ExtensionInstaller.Reason? {
+        val total = LongArray(1)
+        com.github.junrar.Archive(archive).use { rar ->
+            if (rar.isEncrypted) return ExtensionInstaller.Reason.IO_ERROR
+            for (header in rar.fileHeaders) {
+                val name = header.fileName.replace('\\', '/')
+                val target = ExtensionInstaller.inside(into, name) ?: return ExtensionInstaller.Reason.UNSAFE_PATH
+                if (header.isDirectory) {
+                    target.mkdirs()
+                    continue
+                }
+                target.parentFile?.mkdirs()
+                // junrar writes to a stream; the size is counted on the way
+                var tooLarge = false
+                target.outputStream().buffered().use { out ->
+                    rar.extractFile(header, object : java.io.OutputStream() {
+                        override fun write(b: Int) {
+                            total[0]++
+                            if (total[0] > ExtensionInstaller.MAX_UNPACKED_BYTES) { tooLarge = true; throw java.io.IOException("too large") }
+                            out.write(b)
+                        }
+                        override fun write(b: ByteArray, off: Int, len: Int) {
+                            total[0] += len
+                            if (total[0] > ExtensionInstaller.MAX_UNPACKED_BYTES) { tooLarge = true; throw java.io.IOException("too large") }
+                            out.write(b, off, len)
+                        }
+                    })
+                }
+                if (tooLarge) return ExtensionInstaller.Reason.TOO_LARGE
+            }
+        }
+        return null
+    }
+
+    private fun unpackSevenZ(archive: File, into: File): ExtensionInstaller.Reason? {
+        val total = LongArray(1)
+        org.apache.commons.compress.archivers.sevenz.SevenZFile(archive).use { sevenZ ->
+            while (true) {
+                val entry = sevenZ.nextEntry ?: break
+                val target = ExtensionInstaller.inside(into, entry.name) ?: return ExtensionInstaller.Reason.UNSAFE_PATH
+                if (entry.isDirectory) {
+                    target.mkdirs()
+                    continue
+                }
+                val stream = object : java.io.InputStream() {
+                    override fun read(): Int = sevenZ.read()
+                    override fun read(b: ByteArray, off: Int, len: Int): Int = sevenZ.read(b, off, len)
+                }
+                if (!copyLimited(stream, target, total)) return ExtensionInstaller.Reason.TOO_LARGE
+            }
+        }
+        return null
     }
 
     /** Folders named like a title id (ABCD12345), searched anywhere in the archive; not searched inside one. */
