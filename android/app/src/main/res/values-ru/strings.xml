@@ -920,4 +920,6 @@
     <string name="translation_error_io">Не удалось распаковать архив или скопировать файлы. Проверьте свободное место.</string>
     <string name="translation_remove_title">Удалить русификатор</string>
     <string name="translation_remove_confirm">Вернуть оригинальные файлы игры «%1$s»? Русификатор будет удалён.</string>
+    <string name="translation_result_replaced">Заменены файлы игры:</string>
+    <string name="translation_result_added">Добавлены новые файлы (в игре таких не было; если игра их не читает, перевод не заработает):</string>
 </resources>

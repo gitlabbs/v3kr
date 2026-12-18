@@ -250,7 +250,15 @@ class InstallViewModel(application: Application) : AndroidViewModel(application)
             installResult = when (result) {
                 is TranslationInstaller.Result.Success -> InstallResult(
                     status = InstallResultStatus.SUCCESS,
-                    message = str(R.string.translation_result_success, result.titles.joinToString(", "), result.files)
+                    message = buildString {
+                        append(str(R.string.translation_result_success, result.titles.joinToString(", "), result.files))
+                        fun list(items: List<String>) = items.take(6).joinToString("\n") { "• $it" } +
+                            if (items.size > 6) "\n…" else ""
+                        if (result.replacedNow.isNotEmpty())
+                            append("\n\n").append(str(R.string.translation_result_replaced)).append("\n").append(list(result.replacedNow))
+                        if (result.addedNow.isNotEmpty())
+                            append("\n\n").append(str(R.string.translation_result_added)).append("\n").append(list(result.addedNow))
+                    }
                 )
                 is TranslationInstaller.Result.Failure -> InstallResult(
                     status = InstallResultStatus.ERROR,

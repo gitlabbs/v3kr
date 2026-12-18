@@ -912,4 +912,6 @@
     <string name="translation_error_io">Could not unpack the archive or copy the files. Check free space.</string>
     <string name="translation_remove_title">Remove translation</string>
     <string name="translation_remove_confirm">Restore the original files of “%1$s”? The translation will be removed.</string>
+    <string name="translation_result_replaced">Replaced game files:</string>
+    <string name="translation_result_added">Added new files (the game had none like them; if the game does not read them, the translation will not work):</string>
 </resources>

@@ -24,7 +24,12 @@ import java.io.File
 object TranslationInstaller {
 
     sealed class Result {
-        data class Success(val titles: List<String>, val files: Int) : Result()
+        data class Success(
+            val titles: List<String>,
+            val files: Int,
+            val replacedNow: List<String>,
+            val addedNow: List<String>
+        ) : Result()
         data class Failure(val reason: Reason, val detail: String = "") : Result()
     }
 
@@ -69,6 +74,8 @@ object TranslationInstaller {
 
                 onProgress(20, context.getString(R.string.translation_status_copying))
                 var copied = 0
+                val replacedNow = ArrayList<String>()
+                val addedNow = ArrayList<String>()
                 for ((index, source) in sources.withIndex()) {
                     val titleId = source.name
                     val skipSceSys = source.parentFile?.name.equals("patch", ignoreCase = true)
@@ -82,6 +89,7 @@ object TranslationInstaller {
                         if (skipSceSys && (relative == "sce_sys" || relative.startsWith("sce_sys/"))) continue
                         val target = ExtensionInstaller.inside(gameDir, relative)
                             ?: return@withContext Result.Failure(Reason.UNSAFE_PATH)
+                        if (target.exists()) replacedNow.add(relative) else addedNow.add(relative)
                         if (target.exists()) {
                             // only the very first original is kept, so a second translation cannot overwrite it
                             if (relative !in replaced && relative !in added) {
@@ -102,7 +110,7 @@ object TranslationInstaller {
                     onProgress(20 + (index + 1) * 80 / sources.size, "")
                 }
                 onProgress(100, "")
-                Result.Success(sources.map { it.name }, copied)
+                Result.Success(sources.map { it.name }, copied, replacedNow, addedNow)
             } catch (e: Exception) {
                 Result.Failure(Reason.IO_ERROR)
             } finally {
