@@ -82,6 +82,13 @@ fun InstallBottomSheet(
             colors = itemColors,
             modifier = Modifier.clickable { onSelectType(InstallType.TRANSLATION) }
         )
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.translation_remove_title)) },
+            supportingContent = { Text(stringResource(R.string.translation_remove_item_desc)) },
+            leadingContent = { Icon(Icons.Default.Translate, contentDescription = null) },
+            colors = itemColors,
+            modifier = Modifier.clickable { onSelectType(InstallType.REMOVE_TRANSLATION) }
+        )
         Spacer(modifier = Modifier.height(24.dp))
     }
 }

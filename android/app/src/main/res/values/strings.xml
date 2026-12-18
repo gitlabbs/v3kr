@@ -910,4 +910,10 @@
     <string name="translation_error_not_found">No folder named like a title id (ABCD12345) found in the archive (inside rePatch or patch).</string>
     <string name="translation_error_no_game">Game %1$s is not installed. Install the game of the right region and version first.</string>
     <string name="translation_error_io">Could not unpack the archive or copy the files. Check free space.</string>
+    <string name="translation_remove_title">Remove translation</string>
+    <string name="translation_remove_item_desc">Restore the original game files if the translation causes problems</string>
+    <string name="translation_remove_desc">Pick a game to restore its original files. Files added by the translation are deleted.</string>
+    <string name="translation_remove_none">No translations installed through the app were found.</string>
+    <string name="translation_removed">original files restored</string>
+    <string name="translation_remove_failed">could not restore the files</string>
 </resources>

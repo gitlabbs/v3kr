@@ -17,7 +17,7 @@ import org.vita3k.emulator.data.InstallRepository
 import java.io.File
 
 enum class InstallType {
-    FIRMWARE, PKG, ARCHIVE, LICENSE, EXTENSION, TRANSLATION
+    FIRMWARE, PKG, ARCHIVE, LICENSE, EXTENSION, TRANSLATION, REMOVE_TRANSLATION
 }
 
 enum class InstallResultStatus {

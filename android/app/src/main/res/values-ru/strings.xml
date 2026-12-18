@@ -918,4 +918,10 @@
     <string name="translation_error_not_found">В архиве не найдена папка с кодом игры вида ABCD12345 (внутри rePatch или patch).</string>
     <string name="translation_error_no_game">Игра %1$s не установлена. Сначала установите игру нужного региона и версии.</string>
     <string name="translation_error_io">Не удалось распаковать архив или скопировать файлы. Проверьте свободное место.</string>
+    <string name="translation_remove_title">Удалить русификатор</string>
+    <string name="translation_remove_item_desc">Вернуть оригинальные файлы игры, если перевод мешает</string>
+    <string name="translation_remove_desc">Выберите игру, чтобы вернуть её оригинальные файлы. Файлы, которые добавил русификатор, будут удалены.</string>
+    <string name="translation_remove_none">Русификаторы, установленные через приложение, не найдены.</string>
+    <string name="translation_removed">оригинальные файлы возвращены</string>
+    <string name="translation_remove_failed">не удалось вернуть файлы</string>
 </resources>

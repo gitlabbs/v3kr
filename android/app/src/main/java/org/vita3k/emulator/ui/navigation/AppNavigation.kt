@@ -88,6 +88,7 @@ fun AppNavigation(
     val trophyRouteActive = isTrophyRoute(currentBackStackEntry?.destination?.route)
     var showArchiveSourceDialog by remember { mutableStateOf(false) }
     var showStandaloneLicenseDialog by remember { mutableStateOf(false) }
+    var showTranslationRemoveDialog by remember { mutableStateOf(false) }
     val startDestination by produceState<String?>(initialValue = null, key1 = context) {
         value = if (AppStorage.isInitialSetupCompleted(context)) ROUTE_APPS_LIST else ROUTE_INITIAL_SETUP
     }
@@ -142,6 +143,7 @@ fun AppNavigation(
             InstallType.EXTENSION -> hostActivity.requestInstallFilePath(EXTENSION_EXTENSIONS) { path ->
                 path?.let { installViewModel.installExtension(it) }
             }
+            InstallType.REMOVE_TRANSLATION -> Unit
         }
     }
 
@@ -181,6 +183,10 @@ fun AppNavigation(
         )
     }
 
+    if (showTranslationRemoveDialog) {
+        org.vita3k.emulator.ui.screens.TranslationRemoveDialog(onDismiss = { showTranslationRemoveDialog = false })
+    }
+
     if (showStandaloneLicenseDialog) {
         LicenseSourceDialog(
             title = stringResource(org.vita3k.emulator.R.string.install_license_source_title),
@@ -207,6 +213,7 @@ fun AppNavigation(
                 when (it) {
                     InstallType.ARCHIVE -> showArchiveSourceDialog = true
                     InstallType.LICENSE -> showStandaloneLicenseDialog = true
+                    InstallType.REMOVE_TRANSLATION -> showTranslationRemoveDialog = true
                     else -> requestInstallPicker(it)
                 }
             }
