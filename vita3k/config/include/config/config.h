@@ -145,6 +145,10 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(bool, "log-compat-warn", false, log_compat_warn)                                               \
     code(bool, "validation-layer", false, validation_layer)                                              \
     code(bool, "pstv-mode", false, pstv_mode)                                                           \
+    code(bool, "gyro-stick", false, gyro_stick)                                                         \
+    code(float, "gyro-stick-sensitivity", 1.0f, gyro_stick_sensitivity)                                 \
+    code(bool, "gyro-stick-invert-x", false, gyro_stick_invert_x)                                       \
+    code(bool, "gyro-stick-invert-y", false, gyro_stick_invert_y)                                       \
     code(bool, "show-mode", false, show_mode)                                                           \
     code(bool, "demo-mode", false, demo_mode)                                                           \
     code(bool, "apps-list-grid", false, apps_list_grid)                                                 \

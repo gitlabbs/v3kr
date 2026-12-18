@@ -82,6 +82,10 @@ struct EmulatorConfigFields {
     jfieldID backCameraImage = nullptr;
     jfieldID backCameraColor = nullptr;
     jfieldID pstvMode = nullptr;
+    jfieldID gyroStick = nullptr;
+    jfieldID gyroStickSensitivity = nullptr;
+    jfieldID gyroStickInvertX = nullptr;
+    jfieldID gyroStickInvertY = nullptr;
     jfieldID showMode = nullptr;
     jfieldID demoMode = nullptr;
     jfieldID sysButton = nullptr;
@@ -173,6 +177,10 @@ EmulatorConfigFields resolve_config_fields(JNIEnv *env) {
     fields.backCameraImage = env->GetFieldID(fields.cls, "backCameraImage", "Ljava/lang/String;");
     fields.backCameraColor = env->GetFieldID(fields.cls, "backCameraColor", "J");
     fields.pstvMode = env->GetFieldID(fields.cls, "pstvMode", "Z");
+    fields.gyroStick = env->GetFieldID(fields.cls, "gyroStick", "Z");
+    fields.gyroStickSensitivity = env->GetFieldID(fields.cls, "gyroStickSensitivity", "F");
+    fields.gyroStickInvertX = env->GetFieldID(fields.cls, "gyroStickInvertX", "Z");
+    fields.gyroStickInvertY = env->GetFieldID(fields.cls, "gyroStickInvertY", "Z");
     fields.showMode = env->GetFieldID(fields.cls, "showMode", "Z");
     fields.demoMode = env->GetFieldID(fields.cls, "demoMode", "Z");
     fields.sysButton = env->GetFieldID(fields.cls, "sysButton", "I");
@@ -383,6 +391,10 @@ void fill_config_object(JNIEnv *env, jobject obj, const EmulatorConfigFields &fi
     }
     env->SetLongField(obj, fields.backCameraColor, static_cast<jlong>(config.back_camera_color));
     env->SetBooleanField(obj, fields.pstvMode, current_config.pstv_mode);
+    env->SetBooleanField(obj, fields.gyroStick, current_config.gyro_stick);
+    env->SetFloatField(obj, fields.gyroStickSensitivity, current_config.gyro_stick_sensitivity);
+    env->SetBooleanField(obj, fields.gyroStickInvertX, current_config.gyro_stick_invert_x);
+    env->SetBooleanField(obj, fields.gyroStickInvertY, current_config.gyro_stick_invert_y);
     env->SetBooleanField(obj, fields.showMode, config.show_mode);
     env->SetBooleanField(obj, fields.demoMode, config.demo_mode);
     env->SetIntField(obj, fields.sysButton, static_cast<jint>(current_config.sys_button));
@@ -543,6 +555,10 @@ void read_config_object(JNIEnv *env, jobject obj, const EmulatorConfigFields &fi
     }
     config.back_camera_color = static_cast<uint32_t>(env->GetLongField(obj, fields.backCameraColor));
     current_config.pstv_mode = env->GetBooleanField(obj, fields.pstvMode) != JNI_FALSE;
+    current_config.gyro_stick = env->GetBooleanField(obj, fields.gyroStick) != JNI_FALSE;
+    current_config.gyro_stick_sensitivity = std::clamp(env->GetFloatField(obj, fields.gyroStickSensitivity), 0.1f, 5.0f);
+    current_config.gyro_stick_invert_x = env->GetBooleanField(obj, fields.gyroStickInvertX) != JNI_FALSE;
+    current_config.gyro_stick_invert_y = env->GetBooleanField(obj, fields.gyroStickInvertY) != JNI_FALSE;
     config.show_mode = env->GetBooleanField(obj, fields.showMode) != JNI_FALSE;
     config.demo_mode = env->GetBooleanField(obj, fields.demoMode) != JNI_FALSE;
     current_config.sys_button = static_cast<int>(env->GetIntField(obj, fields.sysButton));

@@ -67,6 +67,11 @@ struct Config {
         int audio_volume = 100;
         bool ngs_enable = true;
         bool pstv_mode = false;
+        // Gyroscope drives the right stick (on top of the real stick); sensitivity 1.0 = full deflection at 180 deg/s
+        bool gyro_stick = false;
+        float gyro_stick_sensitivity = 1.0f;
+        bool gyro_stick_invert_x = false;
+        bool gyro_stick_invert_y = false;
         std::string backend_renderer = "Vulkan";
         int gpu_idx = 0;
 #ifdef __ANDROID__

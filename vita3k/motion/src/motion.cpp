@@ -106,7 +106,30 @@ void MotionState::refresh_device_motion_support() {
 void MotionState::stop_sensor_sampling() {
     is_sampling = false;
     device_accel.reset();
-    device_gyro.reset();
+    if (!stick_gyro_wanted)
+        device_gyro.reset();
+}
+
+void MotionState::set_stick_gyro_wanted(bool wanted) {
+    if (wanted == stick_gyro_wanted)
+        return;
+    stick_gyro_wanted = wanted;
+    if (wanted) {
+        stick_rate_yaw = 0.0f;
+        stick_rate_pitch = 0.0f;
+        if (!device_gyro && has_device_motion_support && device_gyro_id != 0) {
+            SDL_Sensor *raw_sensor = SDL_OpenSensor(device_gyro_id);
+            if (raw_sensor)
+                device_gyro.reset(raw_sensor);
+            else
+                LOG_ERROR("Failed to open the gyroscope for gyro-to-stick: {}", SDL_GetError());
+        }
+    } else {
+        stick_rate_yaw = 0.0f;
+        stick_rate_pitch = 0.0f;
+        if (!is_sampling)
+            device_gyro.reset();
+    }
 }
 
 void MotionState::start_sensor_sampling() {
@@ -242,12 +265,6 @@ constexpr uint64_t to_microseconds(uint64_t ns) {
 
 template <typename SensorEvent>
 static void handle_motion_event(EmuEnvState &emuenv, int32_t sensor_type, const SensorEvent &sensor) {
-    if (!emuenv.motion.is_sampling)
-        return;
-
-    if (!emuenv.ctrl.has_motion_support && !emuenv.motion.has_device_motion_support)
-        return;
-
     const auto get_processed_sensor_data = [&]() {
         Util::Vec3f data = { sensor.data[0], sensor.data[1], sensor.data[2] };
         const auto from_gamepad = sensor.type == SDL_EVENT_GAMEPAD_SENSOR_UPDATE;
@@ -277,6 +294,19 @@ static void handle_motion_event(EmuEnvState &emuenv, int32_t sensor_type, const 
         : std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 
     auto sensor_data = get_processed_sensor_data();
+
+    // Gyro-to-stick only needs the built-in gyroscope, whether the game samples motion or not
+    if (sensor_type == SDL_SENSOR_GYRO && sensor.type != SDL_EVENT_GAMEPAD_SENSOR_UPDATE && emuenv.motion.stick_gyro_wanted) {
+        emuenv.motion.stick_rate_yaw = sensor_data.y;
+        emuenv.motion.stick_rate_pitch = sensor_data.x;
+        emuenv.motion.stick_rate_time_us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+
+    if (!emuenv.motion.is_sampling)
+        return;
+
+    if (!emuenv.ctrl.has_motion_support && !emuenv.motion.has_device_motion_support)
+        return;
 
     if (sensor_type == SDL_SENSOR_ACCEL) {
         sensor_data /= -SDL_STANDARD_GRAVITY;

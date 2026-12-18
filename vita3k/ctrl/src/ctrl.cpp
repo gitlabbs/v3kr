@@ -24,6 +24,7 @@
 #include <display/functions.h>
 #include <display/state.h>
 #include <kernel/state.h>
+#include <motion/state.h>
 #include <util/log.h>
 
 #ifdef __ANDROID__
@@ -31,7 +32,9 @@
 #endif
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <numbers>
 #include <map>
 #include <set>
 #include <string>
@@ -550,6 +553,37 @@ static void apply_direct_pad(EmuEnvState &emuenv, uint32_t *buttons, float axes[
         axes[i] += std::clamp(axis(axis_binds[i]) * multiplier, -1.0f, 1.0f);
 }
 
+// Adds the built-in gyroscope to the right stick: turning the device moves the stick,
+// sensitivity 1.0 reaches full deflection at 180 deg/s
+static void apply_gyro_stick(EmuEnvState &emuenv, float *axes) {
+    const auto &cc = emuenv.cfg.current_config;
+    emuenv.motion.set_stick_gyro_wanted(cc.gyro_stick);
+    if (!cc.gyro_stick)
+        return;
+
+    const int64_t now_us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    // no fresh sample (sensor stopped or not delivering): the stick must not stay stuck
+    if (now_us - emuenv.motion.stick_rate_time_us.load() > 100000)
+        return;
+
+    constexpr float DEADZONE = 0.05f; // rad/s, sensor noise
+    const auto to_stick = [&](float rate) {
+        const float magnitude = std::fabs(rate) - DEADZONE;
+        if (magnitude <= 0.0f)
+            return 0.0f;
+        return std::copysign(magnitude, rate) / std::numbers::pi_v<float> * cc.gyro_stick_sensitivity;
+    };
+
+    float x = -to_stick(emuenv.motion.stick_rate_yaw.load());
+    float y = to_stick(emuenv.motion.stick_rate_pitch.load());
+    if (cc.gyro_stick_invert_x)
+        x = -x;
+    if (cc.gyro_stick_invert_y)
+        y = -y;
+    axes[2] = std::clamp(axes[2] + x, -1.0f, 1.0f);
+    axes[3] = std::clamp(axes[3] + y, -1.0f, 1.0f);
+}
+
 static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool negative, bool from_ext_function, SceUInt32 &buttons, SceUInt8 &lx, SceUInt8 &ly, SceUInt8 &rx, SceUInt8 &ry) {
     std::lock_guard<std::mutex> guard(emuenv.ctrl.mutex);
 
@@ -624,6 +658,8 @@ static void retrieve_ctrl_data(EmuEnvState &emuenv, int port, bool is_v2, bool n
             }
         }
     }
+
+    apply_gyro_stick(emuenv, axes.data());
 
     reset_axes();
 }

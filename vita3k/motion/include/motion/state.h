@@ -21,6 +21,8 @@
 
 #include <SDL3/SDL_sensor.h>
 
+#include <atomic>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 
@@ -54,6 +56,13 @@ struct MotionState {
 
     bool has_device_motion_support = false;
     bool is_sampling = false;
+    // Gyro-to-stick: the device gyroscope is kept open while the option is on, even if the game
+    // never calls sceMotionStartSampling. The rates (rad/s, already turned to the landscape frame)
+    // are written by the SDL event handler and read by the input code.
+    std::atomic<bool> stick_gyro_wanted{ false };
+    std::atomic<float> stick_rate_yaw{ 0.0f };
+    std::atomic<float> stick_rate_pitch{ 0.0f };
+    std::atomic<int64_t> stick_rate_time_us{ 0 };
     bool synthetic_tilt = false;
     Util::Vec3f synthetic_rotation;
     Util::Vec3f synthetic_rotation_rate;
@@ -69,4 +78,6 @@ struct MotionState {
     void stop_sensor_sampling();
     void start_sensor_sampling();
     void reset_runtime();
+    // Opens or closes the gyroscope for gyro-to-stick; cheap when nothing changes
+    void set_stick_gyro_wanted(bool wanted);
 };

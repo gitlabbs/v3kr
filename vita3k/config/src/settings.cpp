@@ -66,6 +66,10 @@ void copy_global_to_current(Config::CurrentConfig &current, const Config &cfg) {
     current.audio_volume = cfg.audio_volume;
     current.ngs_enable = cfg.ngs_enable;
     current.pstv_mode = cfg.pstv_mode;
+    current.gyro_stick = cfg.gyro_stick;
+    current.gyro_stick_sensitivity = cfg.gyro_stick_sensitivity;
+    current.gyro_stick_invert_x = cfg.gyro_stick_invert_x;
+    current.gyro_stick_invert_y = cfg.gyro_stick_invert_y;
     current.stretch_the_display_area = cfg.stretch_the_display_area;
     current.fullscreen_hd_res_pixel_perfect = cfg.fullscreen_hd_res_pixel_perfect;
     current.file_loading_delay = cfg.file_loading_delay;
@@ -117,6 +121,10 @@ void copy_current_to_global(Config &cfg, const Config::CurrentConfig &current) {
     cfg.audio_volume = current.audio_volume;
     cfg.ngs_enable = current.ngs_enable;
     cfg.pstv_mode = current.pstv_mode;
+    cfg.gyro_stick = current.gyro_stick;
+    cfg.gyro_stick_sensitivity = current.gyro_stick_sensitivity;
+    cfg.gyro_stick_invert_x = current.gyro_stick_invert_x;
+    cfg.gyro_stick_invert_y = current.gyro_stick_invert_y;
     cfg.stretch_the_display_area = current.stretch_the_display_area;
     cfg.fullscreen_hd_res_pixel_perfect = current.fullscreen_hd_res_pixel_perfect;
     cfg.file_loading_delay = current.file_loading_delay;
@@ -236,6 +244,10 @@ bool load_custom_config(Config::CurrentConfig &out, const fs::path &config_path,
     if (!config_child.child("system").empty()) {
         const auto sys = config_child.child("system");
         out.pstv_mode = sys.attribute("pstv-mode").as_bool();
+        out.gyro_stick = sys.attribute("gyro-stick").as_bool(false);
+        out.gyro_stick_sensitivity = sys.attribute("gyro-stick-sensitivity").as_float(1.0f);
+        out.gyro_stick_invert_x = sys.attribute("gyro-stick-invert-x").as_bool(false);
+        out.gyro_stick_invert_y = sys.attribute("gyro-stick-invert-y").as_bool(false);
         out.sys_button = sys.attribute("sys-button").as_int(static_cast<int>(SCE_SYSTEM_PARAM_ENTER_BUTTON_CROSS));
         out.sys_lang = sys.attribute("sys-lang").as_int(static_cast<int>(SCE_SYSTEM_PARAM_LANG_ENGLISH_US));
         out.sys_date_format = sys.attribute("sys-date-format").as_int(static_cast<int>(SCE_SYSTEM_PARAM_DATE_FORMAT_MMDDYYYY));
@@ -326,6 +338,10 @@ bool save_custom_config(const Config::CurrentConfig &cc, const fs::path &config_
 
     auto system_child = config_child.append_child("system");
     system_child.append_attribute("pstv-mode") = cc.pstv_mode;
+    system_child.append_attribute("gyro-stick") = cc.gyro_stick;
+    system_child.append_attribute("gyro-stick-sensitivity") = cc.gyro_stick_sensitivity;
+    system_child.append_attribute("gyro-stick-invert-x") = cc.gyro_stick_invert_x;
+    system_child.append_attribute("gyro-stick-invert-y") = cc.gyro_stick_invert_y;
     system_child.append_attribute("sys-button") = cc.sys_button;
     system_child.append_attribute("sys-lang") = cc.sys_lang;
     system_child.append_attribute("sys-date-format") = cc.sys_date_format;

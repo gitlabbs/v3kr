@@ -913,4 +913,11 @@
     <string name="settings_pad_profile_off">Игра использует глобальные настройки геймпада.</string>
     <string name="settings_pad_profile_desc">Профиль геймпада действует только в этой игре: назначение кнопок и осей, множитель аналоговых стиков и обмен L1/R1 с L2/R2. Он создаётся копией глобальных настроек и хранится отдельно, поэтому глобальная раскладка не меняется. Если выключить профиль, он удаляется. Изменения применяются сразу, в том числе в запущенной игре.</string>
     <string name="settings_pad_profile_failed">Не удалось сохранить профиль геймпада</string>
+    <string name="settings_gyro_stick">Гироскоп как правый стик</string>
+    <string name="settings_gyro_stick_desc">Повороты устройства двигают правый стик, удобно для прицеливания. Складывается с настоящим стиком. Работает только со встроенным гироскопом, можно задать для каждой игры отдельно.</string>
+    <string name="settings_gyro_stick_enable">Гироскоп двигает правый стик</string>
+    <string name="settings_gyro_stick_sensitivity">Чувствительность</string>
+    <string name="settings_gyro_stick_sensitivity_val">%1$d%%</string>
+    <string name="settings_gyro_stick_invert_x">Инвертировать по горизонтали</string>
+    <string name="settings_gyro_stick_invert_y">Инвертировать по вертикали</string>
 </resources>

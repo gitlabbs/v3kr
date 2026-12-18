@@ -905,4 +905,11 @@
     <string name="settings_pad_profile_off">The game uses the global gamepad settings.</string>
     <string name="settings_pad_profile_desc">The gamepad profile applies only to this game: button and axis binds, analog stick multiplier and the L1/R1 and L2/R2 swap. It starts as a copy of the global settings and is stored separately, so the global layout never changes. Turning the profile off deletes it. Changes apply immediately, also in a running game.</string>
     <string name="settings_pad_profile_failed">Could not save the gamepad profile</string>
+    <string name="settings_gyro_stick">Gyroscope as right stick</string>
+    <string name="settings_gyro_stick_desc">Turning the device moves the right stick, for aiming. It adds to the real stick. Works with the built-in gyroscope only and can be set for each game.</string>
+    <string name="settings_gyro_stick_enable">Gyroscope moves the right stick</string>
+    <string name="settings_gyro_stick_sensitivity">Sensitivity</string>
+    <string name="settings_gyro_stick_sensitivity_val">%1$d%%</string>
+    <string name="settings_gyro_stick_invert_x">Invert horizontal</string>
+    <string name="settings_gyro_stick_invert_y">Invert vertical</string>
 </resources>

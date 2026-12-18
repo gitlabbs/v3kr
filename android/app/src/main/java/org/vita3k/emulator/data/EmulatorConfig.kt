@@ -59,6 +59,10 @@ class EmulatorConfig {
 
     // System
     @JvmField var pstvMode: Boolean = false
+    @JvmField var gyroStick: Boolean = false
+    @JvmField var gyroStickSensitivity: Float = 1.0f
+    @JvmField var gyroStickInvertX: Boolean = false
+    @JvmField var gyroStickInvertY: Boolean = false
     @JvmField var showMode: Boolean = false
     @JvmField var demoMode: Boolean = false
     @JvmField var sysButton: Int = 1
@@ -146,6 +150,10 @@ class EmulatorConfig {
         config.backCameraImage = backCameraImage
         config.backCameraColor = backCameraColor
         config.pstvMode = pstvMode
+        config.gyroStick = gyroStick
+        config.gyroStickSensitivity = gyroStickSensitivity
+        config.gyroStickInvertX = gyroStickInvertX
+        config.gyroStickInvertY = gyroStickInvertY
         config.showMode = showMode
         config.demoMode = demoMode
         config.sysButton = sysButton
@@ -231,6 +239,10 @@ class EmulatorConfig {
             backCameraImage == other.backCameraImage &&
             backCameraColor == other.backCameraColor &&
             pstvMode == other.pstvMode &&
+            gyroStick == other.gyroStick &&
+            gyroStickSensitivity == other.gyroStickSensitivity &&
+            gyroStickInvertX == other.gyroStickInvertX &&
+            gyroStickInvertY == other.gyroStickInvertY &&
             showMode == other.showMode &&
             demoMode == other.demoMode &&
             sysButton == other.sysButton &&
@@ -313,6 +325,10 @@ class EmulatorConfig {
         result = 31 * result + backCameraImage.hashCode()
         result = 31 * result + backCameraColor.hashCode()
         result = 31 * result + pstvMode.hashCode()
+        result = 31 * result + gyroStick.hashCode()
+        result = 31 * result + gyroStickSensitivity.hashCode()
+        result = 31 * result + gyroStickInvertX.hashCode()
+        result = 31 * result + gyroStickInvertY.hashCode()
         result = 31 * result + showMode.hashCode()
         result = 31 * result + demoMode.hashCode()
         result = 31 * result + sysButton
