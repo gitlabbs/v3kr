@@ -17,6 +17,8 @@ data class LiveTheme(
     val name: String = "",
     /** Lock screen picture of the theme (StartScreenProperty). */
     val lockImage: File? = null,
+    /** Colour of the date and time on the lock screen (m_dateColor). */
+    val dateColor: Color? = null,
     /** Wallpaper of the home screen; when null the gradient is drawn. */
     val backgroundImage: File? = null,
     val gradientTop: Color = Color(0xFF0B1030),

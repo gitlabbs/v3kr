@@ -68,8 +68,9 @@ fun LiveLockScreen(theme: LiveTheme, onUnlock: () -> Unit) {
             modifier = Modifier.fillMaxSize().padding(top = 96.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(time, color = theme.textColor, fontSize = 72.sp, fontWeight = FontWeight.Light)
-            Text(date, color = theme.textColor.copy(alpha = 0.9f), fontSize = 18.sp)
+            val dateTint = theme.dateColor ?: theme.textColor
+            Text(time, color = dateTint, fontSize = 72.sp, fontWeight = FontWeight.Light)
+            Text(date, color = dateTint.copy(alpha = 0.9f), fontSize = 18.sp)
         }
         Text(
             stringResource(R.string.live_unlock_hint),

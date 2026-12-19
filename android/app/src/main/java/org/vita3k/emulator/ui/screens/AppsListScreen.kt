@@ -306,6 +306,17 @@ fun AppsListScreen(
                     }
                 }
                 else -> {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        val wallpaper = liveTheme.backgroundImage
+                        if (viewMode != ViewMode.LIVE && wallpaper != null && wallpaper.isFile) {
+                            coil.compose.AsyncImage(
+                                model = wallpaper,
+                                contentDescription = null,
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            Box(Modifier.fillMaxSize().background(Color(0x99000000)))
+                        }
                     when (viewMode) {
                         ViewMode.LIST -> AppsListView(
                             apps = apps,
@@ -347,6 +358,7 @@ fun AppsListScreen(
                             },
                             modifier = Modifier.padding(padding)
                         )
+                    }
                     }
                 }
             }

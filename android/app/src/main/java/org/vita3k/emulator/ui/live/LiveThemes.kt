@@ -125,6 +125,7 @@ object LiveThemes {
             name = name,
             backgroundImage = bg ?: resolve(dir, tag(xml, "m_previewFilePath")),
             lockImage = lock ?: bg,
+            dateColor = color(tag(xml, "m_dateColor")),
             textColor = font ?: d.textColor,
             accent = indicator ?: d.accent,
             barColor = bar?.copy(alpha = 0.55f) ?: d.barColor
