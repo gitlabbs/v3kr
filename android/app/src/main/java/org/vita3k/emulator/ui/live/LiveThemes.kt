@@ -53,7 +53,9 @@ object LiveThemes {
         val id = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
             ?: return LiveTheme.Default
         val dir = File(themeRoot(), id)
-        return if (dir.isDirectory) runCatching { load(dir) }.getOrNull() ?: LiveTheme.Default else LiveTheme.Default
+        val theme = if (dir.isDirectory) runCatching { load(dir) }.getOrNull() ?: LiveTheme.Default else LiveTheme.Default
+        writeShared(theme)
+        return theme
     }
 
     /**
@@ -83,6 +85,15 @@ object LiveThemes {
         writeShared(theme)
     }
 
+    /**
+     * The picture PKGj shows. A theme with a single picture gives it to both the app and the store; with several
+     * distinct pictures (home pages and lock screen) the store gets another one than the first home page.
+     */
+    fun pkgjImage(theme: LiveTheme): File? {
+        val all = (theme.pages.mapNotNull { it.image } + listOfNotNull(theme.lockImage)).distinct()
+        return all.getOrNull(1) ?: all.firstOrNull() ?: theme.backgroundImage
+    }
+
     /** Small key=value file for PKGj: wallpaper path (Vita style) and colours as 0xAARRGGBB. */
     private fun writeShared(theme: LiveTheme) {
         runCatching {
@@ -94,7 +105,7 @@ object LiveThemes {
                 return
             }
             fun hex(c: Color) = "0x%08X".format(c.toArgb())
-            val bg = theme.backgroundImage?.let { "ux0:theme/${theme.id}/${it.name}" }.orEmpty()
+            val bg = pkgjImage(theme)?.let { "ux0:theme/${theme.id}/${it.relativeTo(File(themeRoot(), theme.id)).path}" }.orEmpty()
             val tmp = File(dir, "current.txt.tmp")
             tmp.writeText(
                 "id=${theme.id}\nbackground=$bg\nbar=${hex(theme.barColor)}\n" +
