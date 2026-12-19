@@ -85,6 +85,7 @@ import androidx.compose.ui.res.stringResource
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppsListScreen(
+    lockBlocked: Boolean = false,
     apps: List<AppInfo>,
     initialized: Boolean,
     loading: Boolean,
@@ -333,7 +334,7 @@ fun AppsListScreen(
                         ViewMode.LIVE -> org.vita3k.emulator.ui.live.LiveHomeView(
                             apps = apps,
                             theme = liveTheme,
-                            lockBlocked = installViewModel.installing,
+                            lockBlocked = lockBlocked,
                             onThemeSelected = {
                                 org.vita3k.emulator.ui.live.LiveThemes.select(liveContext, it)
                                 liveTheme = it

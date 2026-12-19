@@ -315,6 +315,7 @@ fun AppNavigation(
                 onCheckForUpdates = { appsListViewModel.checkForUpdates() },
                 onDismissUpdateCheckResult = { appsListViewModel.dismissUpdateCheckResult() },
                 onRefresh = { appsListViewModel.refreshAppsList(syncCompatibility = true) },
+                lockBlocked = installViewModel.installing,
                 onInstallClick = { installViewModel.showSheet() },
                 onExtensionClick = { requestInstallPicker(InstallType.EXTENSION) },
                 onOpenSettings = {
