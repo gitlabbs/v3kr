@@ -133,6 +133,9 @@ fun AppsListScreen(
     var selectedAppForActions by remember { mutableStateOf<AppInfo?>(null) }
     val liveContext = androidx.compose.ui.platform.LocalContext.current
     var liveTheme by remember { mutableStateOf(org.vita3k.emulator.ui.live.LiveThemes.selected(liveContext)) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        org.vita3k.emulator.ui.theme.AppThemeState.theme = liveTheme
+    }
     var actionTargetApp by remember { mutableStateOf<AppInfo?>(null) }
     var pendingAction by remember { mutableStateOf<AppAction?>(null) }
     var showBatchDeleteConfirm by remember { mutableStateOf(false) }
@@ -307,6 +310,7 @@ fun AppsListScreen(
                             onThemeSelected = {
                                 org.vita3k.emulator.ui.live.LiveThemes.select(liveContext, it)
                                 liveTheme = it
+                                org.vita3k.emulator.ui.theme.AppThemeState.theme = it
                             },
                             onLaunch = onAppSelected,
                             onMenu = {

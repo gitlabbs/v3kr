@@ -6,7 +6,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
+import org.vita3k.emulator.ui.live.LiveTheme
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
@@ -40,6 +46,43 @@ private val AppColorScheme = darkColorScheme(
     onError = Color(0xFF1A0000)
 )
 
+/** The Vita theme that restyles the whole app; [LiveTheme.Default] keeps the built-in look. */
+object AppThemeState {
+    var theme by mutableStateOf(LiveTheme.Default)
+}
+
+private fun colorSchemeFor(t: LiveTheme): ColorScheme {
+    if (t.id.isEmpty()) return AppColorScheme
+    val bar = t.barColor.copy(alpha = 1f)
+    val bg = lerp(bar, Color.Black, 0.75f)
+    val surface = lerp(bar, Color.Black, 0.6f)
+    val variant = lerp(bar, Color.Black, 0.45f)
+    val accent = t.accent.copy(alpha = 1f)
+    val onAccent = if (accent.luminance() > 0.45f) Color(0xFF101010) else Color.White
+    val text = if (t.textColor.luminance() > 0.5f) t.textColor.copy(alpha = 1f) else Color(0xFFE6E8F5)
+    val secondary = lerp(accent, Color.White, 0.3f)
+    return AppColorScheme.copy(
+        primary = accent,
+        onPrimary = onAccent,
+        primaryContainer = lerp(accent, Color.Black, 0.6f),
+        onPrimaryContainer = lerp(accent, Color.White, 0.75f),
+        secondary = secondary,
+        onSecondary = if (secondary.luminance() > 0.45f) Color(0xFF101010) else Color.White,
+        secondaryContainer = lerp(secondary, Color.Black, 0.65f),
+        onSecondaryContainer = lerp(secondary, Color.White, 0.75f),
+        tertiary = lerp(accent, Color.White, 0.5f),
+        background = bg,
+        onBackground = text,
+        surface = surface,
+        onSurface = text,
+        surfaceVariant = variant,
+        onSurfaceVariant = text.copy(alpha = 0.75f),
+        surfaceContainerHigh = lerp(bar, Color.Black, 0.5f),
+        surfaceContainerHighest = variant,
+        outline = lerp(bar, Color.White, 0.3f)
+    )
+}
+
 @Composable
 @Suppress("DEPRECATION")
 fun Vita3KTheme(
@@ -64,7 +107,7 @@ fun Vita3KTheme(
     }
 
     MaterialTheme(
-        colorScheme = AppColorScheme,
+        colorScheme = colorSchemeFor(AppThemeState.theme),
         content = content
     )
 }
