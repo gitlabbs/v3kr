@@ -136,6 +136,21 @@ fun AppsListScreen(
     androidx.compose.runtime.LaunchedEffect(Unit) {
         org.vita3k.emulator.ui.theme.AppThemeState.theme = liveTheme
     }
+    // a theme that was just installed from the store becomes the current one by itself
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                org.vita3k.emulator.ui.live.LiveThemes.detectNew(liveContext)
+            }
+            if (fresh != null) {
+                org.vita3k.emulator.ui.live.LiveThemes.select(liveContext, fresh)
+                liveTheme = fresh
+                org.vita3k.emulator.ui.theme.AppThemeState.theme = fresh
+                android.widget.Toast.makeText(liveContext, liveContext.getString(R.string.live_theme_applied, fresh.name), android.widget.Toast.LENGTH_LONG).show()
+            }
+            kotlinx.coroutines.delay(2500)
+        }
+    }
     var actionTargetApp by remember { mutableStateOf<AppInfo?>(null) }
     var pendingAction by remember { mutableStateOf<AppAction?>(null) }
     var showBatchDeleteConfirm by remember { mutableStateOf(false) }

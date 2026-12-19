@@ -28,6 +28,26 @@ object LiveThemes {
         return if (dir.isDirectory) runCatching { load(dir) }.getOrNull() ?: LiveTheme.Default else LiveTheme.Default
     }
 
+    /**
+     * A theme that appeared since the last call (e.g. just installed from the store), or null. The first call only
+     * remembers what is installed. A theme is taken once its folder has been quiet for a couple of seconds so that
+     * a half-copied one is not applied.
+     */
+    fun detectNew(context: Context): LiveTheme? {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val known = prefs.getStringSet("known", null)
+        val dirs = (themeRoot().listFiles { f -> f.isDirectory && File(f, "theme.xml").isFile } ?: emptyArray())
+        val now = System.currentTimeMillis()
+        val settled = dirs.filter { now - it.lastModified() > 2500 }
+        if (known == null) {
+            prefs.edit().putStringSet("known", settled.map { it.name }.toSet()).apply()
+            return null
+        }
+        val fresh = settled.filter { it.name !in known }.maxByOrNull { it.lastModified() } ?: return null
+        prefs.edit().putStringSet("known", known + settled.map { it.name }).apply()
+        return runCatching { load(fresh) }.getOrNull()
+    }
+
     fun select(context: Context, theme: LiveTheme) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
             if (theme.id.isEmpty()) remove(KEY) else putString(KEY, theme.id)
