@@ -17,6 +17,14 @@ data class LiveTheme(
     val name: String = "",
     /** Lock screen picture of the theme (StartScreenProperty). */
     val lockImage: File? = null,
+    /** Background music of the theme (m_bgmFilePath, ATRAC9). */
+    val bgm: File? = null,
+    /** Optional page indicator picture. */
+    val indicatorImage: File? = null,
+    /** Notification panel colours of the lock screen. */
+    val notifyBg: Color? = null,
+    val notifyBorder: Color? = null,
+    val notifyFont: Color? = null,
     /** Colour of the date and time on the lock screen (m_dateColor). */
     val dateColor: Color? = null,
     /** Wallpaper of the home screen; when null the gradient is drawn. */

@@ -1,6 +1,7 @@
 package org.vita3k.emulator.ui.live
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -42,7 +43,7 @@ import java.util.Date
 
 /** Lock screen in the manner of the Vita: the picture of the theme, large time and date; tap or swipe up opens. */
 @Composable
-fun LiveLockScreen(theme: LiveTheme, onUnlock: () -> Unit) {
+fun LiveLockScreen(theme: LiveTheme, apps: List<org.vita3k.emulator.data.AppInfo>, onUnlock: () -> Unit) {
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -71,6 +72,25 @@ fun LiveLockScreen(theme: LiveTheme, onUnlock: () -> Unit) {
             val dateTint = theme.dateColor ?: theme.textColor
             Text(time, color = dateTint, fontSize = 72.sp, fontWeight = FontWeight.Light)
             Text(date, color = dateTint.copy(alpha = 0.9f), fontSize = 18.sp)
+        }
+        // the notification panel in the colours of the theme: library size and the game played last
+        val last = apps.filter { it.lastPlayed > 0 }.maxByOrNull { it.lastPlayed }
+        val panelShape = RoundedCornerShape(14.dp)
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(start = 24.dp, end = 24.dp, bottom = 96.dp)
+                .fillMaxWidth()
+                .clip(panelShape)
+                .background((theme.notifyBg ?: theme.barColor).copy(alpha = 0.8f))
+                .border(1.5.dp, theme.notifyBorder ?: theme.accent, panelShape)
+                .padding(14.dp)
+        ) {
+            val font = theme.notifyFont ?: theme.textColor
+            Text(stringResource(R.string.live_notify_games, apps.size), color = font, fontWeight = FontWeight.SemiBold)
+            if (last != null) {
+                Text(stringResource(R.string.live_notify_last, last.title), color = font.copy(alpha = 0.85f), fontSize = 13.sp)
+            }
         }
         Text(
             stringResource(R.string.live_unlock_hint),

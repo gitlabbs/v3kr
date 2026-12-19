@@ -171,6 +171,7 @@ if(ANDROID)
 		android/jni/native_trophies.cpp
 		android/jni/native_install.cpp
 		android/jni/native_session.cpp
+		android/jni/native_theme_audio.cpp
 		android/jni/input_overlay.cpp
 		android/jni/ime.cpp
 		interface.cpp

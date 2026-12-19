@@ -20,6 +20,7 @@ object NativeLib {
     external fun prepareFrontend(): Boolean
     external fun onTrimMemory(level: Int)
     external fun logDiagnostics(text: String)
+    external fun decodeAt9(path: String): ShortArray?
     external fun init(storagePath: String): Boolean
     external fun isInitialized(): Boolean
     external fun isOfficialBuild(): Boolean

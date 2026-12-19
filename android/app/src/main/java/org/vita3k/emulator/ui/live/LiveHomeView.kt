@@ -7,6 +7,8 @@ import android.os.BatteryManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +28,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
@@ -82,6 +85,8 @@ fun LiveHomeView(
     var showThemes by remember { mutableStateOf(false) }
     var locked by remember { mutableStateOf(false) }
     val homeContext = LocalContext.current
+    var musicOn by remember { mutableStateOf(LiveMusic.enabled(homeContext)) }
+    LiveMusicEffect(theme.bgm, musicOn)
     var autoLock by remember { mutableStateOf(LiveThemes.autoLock(homeContext)) }
     val blockedNow by androidx.compose.runtime.rememberUpdatedState(lockBlocked)
     val autoLockNow by androidx.compose.runtime.rememberUpdatedState(autoLock)
@@ -102,7 +107,13 @@ fun LiveHomeView(
     Box(modifier = modifier.fillMaxSize()) {
         LiveBackground(theme)
         Column(modifier = Modifier.fillMaxSize()) {
-            LiveInfoBar(theme, onThemes = { showThemes = true }, onLock = { locked = true })
+            LiveInfoBar(
+                theme,
+                onThemes = { showThemes = true },
+                musicOn = musicOn,
+                hasMusic = theme.bgm != null,
+                onMusic = { musicOn = !musicOn; LiveMusic.setEnabled(homeContext, musicOn) }
+            )
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val landscape = maxWidth > maxHeight
                 val columns = if (landscape) 6 else 3
@@ -174,16 +185,27 @@ fun LiveHomeView(
                             horizontalArrangement = Arrangement.Center
                         ) {
                             repeat(pages) { index ->
-                                Box(
-                                    modifier = Modifier
-                                        .padding(horizontal = 4.dp)
-                                        .size(if (index == pagerState.currentPage) 9.dp else 7.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (index == pagerState.currentPage) theme.accent
-                                            else theme.textColor.copy(alpha = 0.4f)
-                                        )
-                                )
+                                val active = index == pagerState.currentPage
+                                val indicator = theme.indicatorImage
+                                if (indicator != null) {
+                                    AsyncImage(
+                                        model = indicator,
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .padding(horizontal = 3.dp)
+                                            .size(if (active) 16.dp else 12.dp)
+                                            .alpha(if (active) 1f else 0.45f)
+                                    )
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(horizontal = 4.dp)
+                                            .size(if (active) 10.dp else 8.dp)
+                                            .clip(CircleShape)
+                                            .background(if (active) theme.accent else Color.Transparent)
+                                            .border(1.5.dp, if (active) theme.accent else theme.textColor.copy(alpha = 0.6f), CircleShape)
+                                    )
+                                }
                             }
                         }
                     }
@@ -201,7 +223,7 @@ fun LiveHomeView(
         }
         if (locked) {
             BackHandler { locked = false }
-            LiveLockScreen(theme = theme, onUnlock = { locked = false })
+            LiveLockScreen(theme = theme, apps = apps, onUnlock = { locked = false })
         }
         if (showThemes) {
             LiveThemeDialog(
@@ -240,7 +262,13 @@ private fun LiveBackground(theme: LiveTheme) {
 }
 
 @Composable
-private fun LiveInfoBar(theme: LiveTheme, onThemes: () -> Unit, onLock: () -> Unit) {
+private fun LiveInfoBar(
+    theme: LiveTheme,
+    onThemes: () -> Unit,
+    musicOn: Boolean,
+    hasMusic: Boolean,
+    onMusic: () -> Unit
+) {
     val context = LocalContext.current
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     var battery by remember { mutableStateOf(batteryPercent(context)) }
@@ -269,8 +297,12 @@ private fun LiveInfoBar(theme: LiveTheme, onThemes: () -> Unit, onLock: () -> Un
         IconButton(onClick = onThemes, modifier = Modifier.size(32.dp)) {
             Icon(Icons.Default.Palette, contentDescription = stringResource(R.string.live_themes), tint = theme.accent)
         }
-        IconButton(onClick = onLock, modifier = Modifier.size(32.dp)) {
-            Icon(Icons.Default.Lock, contentDescription = stringResource(R.string.live_lock), tint = theme.accent)
+        IconButton(onClick = onMusic, modifier = Modifier.size(32.dp)) {
+            Icon(
+                if (musicOn) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
+                contentDescription = stringResource(R.string.live_music),
+                tint = theme.accent.copy(alpha = if (hasMusic) 1f else 0.4f)
+            )
         }
         Spacer(Modifier.weight(1f))
         Text(date, color = theme.textColor.copy(alpha = 0.8f), fontSize = 13.sp)
@@ -322,6 +354,7 @@ private fun LiveBubble(
                     .size(78.dp)
                     .shadow(8.dp, shape)
                     .clip(shape)
+                    .border(2.dp, theme.textColor.copy(alpha = 0.55f), shape)
             )
         } else {
             Box(
@@ -384,7 +417,11 @@ private fun LiveGameScreen(
         )
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .align(Alignment.Center)
+                .padding(24.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .background(theme.barColor.copy(alpha = 0.7f))
+                .border(1.dp, (theme.notifyBorder ?: theme.accent).copy(alpha = 0.7f), RoundedCornerShape(28.dp))
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
@@ -403,7 +440,7 @@ private fun LiveGameScreen(
             }
             Text(
                 app.title,
-                color = Color.White,
+                color = theme.textColor,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
@@ -411,7 +448,7 @@ private fun LiveGameScreen(
             )
             Text(
                 app.titleId + if (app.appVer.isNotEmpty()) "  v${app.appVer}" else "",
-                color = Color.White.copy(alpha = 0.7f),
+                color = theme.textColor.copy(alpha = 0.7f),
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 4.dp, bottom = 24.dp)
             )

@@ -126,6 +126,12 @@ object LiveThemes {
             backgroundImage = bg ?: resolve(dir, tag(xml, "m_previewFilePath")),
             lockImage = lock ?: bg,
             dateColor = color(tag(xml, "m_dateColor")),
+            bgm = resolve(dir, tag(xml, "m_bgmFilePath")),
+            indicatorImage = Regex("<(m_\\w*[Ii]ndicator\\w*(?:File)?Path)>\\s*([^<]+?)\\s*</\\1>").findAll(xml)
+                .firstNotNullOfOrNull { resolve(dir, it.groupValues[2]) },
+            notifyBg = color(tag(xml, "m_notifyBgColor")),
+            notifyBorder = color(tag(xml, "m_notifyBorderColor")),
+            notifyFont = color(tag(xml, "m_notifyFontColor")),
             textColor = font ?: d.textColor,
             accent = indicator ?: d.accent,
             barColor = bar?.copy(alpha = 0.55f) ?: d.barColor

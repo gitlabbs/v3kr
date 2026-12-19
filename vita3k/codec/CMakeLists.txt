@@ -3,7 +3,9 @@ add_library(
     STATIC
     include/codec/state.h
     include/codec/types.h
+    include/codec/at9_file.h
     src/atrac9.cpp
+    src/at9_file.cpp
     src/decoder.cpp
     src/aac.cpp
     src/h264.cpp
