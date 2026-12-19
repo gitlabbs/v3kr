@@ -133,7 +133,7 @@ class AppsListViewModel(application: Application) : AndroidViewModel(application
         applyFilterAndSort()
     }
 
-    fun setViewMode(mode: ViewMode) {
+    fun selectViewMode(mode: ViewMode) {
         viewMode = mode
         AppStorage.setAppsViewMode(getApplication<Application>(), viewMode)
     }
