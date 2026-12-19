@@ -316,6 +316,11 @@
     <string name="filter_view_live">V3ReduxLive</string>
     <string name="live_start">Запустить</string>
     <string name="live_more">Ещё</string>
+    <string name="live_themes">Темы</string>
+    <string name="live_theme_default">Тема по умолчанию</string>
+    <string name="live_themes_none">Тем Vita пока нет. Установите PKG темы через меню «+».</string>
+    <string name="live_lock">Блокировка</string>
+    <string name="live_unlock_hint">Проведите вверх или коснитесь</string>
     <string name="filter_cd_open">Фильтр</string>
 
     <!-- Settings screen — general -->

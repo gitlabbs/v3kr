@@ -1,0 +1,121 @@
+package org.vita3k.emulator.ui.live
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import kotlinx.coroutines.delay
+import org.vita3k.emulator.R
+import java.text.DateFormat
+import java.text.SimpleDateFormat
+import java.util.Date
+
+/** Lock screen in the manner of the Vita: the picture of the theme, large time and date; tap or swipe up opens. */
+@Composable
+fun LiveLockScreen(theme: LiveTheme, onUnlock: () -> Unit) {
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(10_000)
+        }
+    }
+    val time = remember(now / 60_000) { DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(now)) }
+    val date = remember(now / 60_000) { SimpleDateFormat("EEEE, d MMMM", java.util.Locale.getDefault()).format(Date(now)) }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) { detectVerticalDragGestures { _, drag -> if (drag < -20f) onUnlock() } }
+            .clickable { onUnlock() }
+    ) {
+        val image = theme.lockImage
+        if (image != null && image.isFile) {
+            AsyncImage(model = image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else {
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(theme.gradientTop, theme.gradientBottom))))
+        }
+        Column(
+            modifier = Modifier.fillMaxSize().padding(top = 96.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(time, color = theme.textColor, fontSize = 72.sp, fontWeight = FontWeight.Light)
+            Text(date, color = theme.textColor.copy(alpha = 0.9f), fontSize = 18.sp)
+        }
+        Text(
+            stringResource(R.string.live_unlock_hint),
+            color = theme.textColor.copy(alpha = 0.8f),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 48.dp)
+        )
+    }
+}
+
+@Composable
+fun LiveThemeDialog(current: LiveTheme, onSelect: (LiveTheme) -> Unit, onDismiss: () -> Unit) {
+    val themes = remember { listOf(LiveTheme.Default.copy(name = "")) + LiveThemes.installed() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.live_themes)) },
+        text = {
+            if (themes.size == 1) {
+                Text(stringResource(R.string.live_themes_none))
+            }
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(themes) { t ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onSelect(t) }
+                            .padding(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val img = t.backgroundImage
+                        Box(modifier = Modifier.size(width = 64.dp, height = 40.dp).clip(RoundedCornerShape(6.dp))) {
+                            if (img != null) {
+                                AsyncImage(model = img, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                            } else {
+                                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(t.gradientTop, t.gradientBottom))))
+                            }
+                        }
+                        Text(
+                            if (t.id.isEmpty()) stringResource(R.string.live_theme_default) else t.name,
+                            modifier = Modifier.padding(start = 12.dp),
+                            fontWeight = if (t.id == current.id) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } }
+    )
+}

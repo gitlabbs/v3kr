@@ -131,6 +131,8 @@ fun AppsListScreen(
     var showOverflowMenu by remember { mutableStateOf(false) }
     var showAboutSheet by remember { mutableStateOf(false) }
     var selectedAppForActions by remember { mutableStateOf<AppInfo?>(null) }
+    val liveContext = androidx.compose.ui.platform.LocalContext.current
+    var liveTheme by remember { mutableStateOf(org.vita3k.emulator.ui.live.LiveThemes.selected(liveContext)) }
     var actionTargetApp by remember { mutableStateOf<AppInfo?>(null) }
     var pendingAction by remember { mutableStateOf<AppAction?>(null) }
     var showBatchDeleteConfirm by remember { mutableStateOf(false) }
@@ -301,7 +303,11 @@ fun AppsListScreen(
                         )
                         ViewMode.LIVE -> org.vita3k.emulator.ui.live.LiveHomeView(
                             apps = apps,
-                            theme = org.vita3k.emulator.ui.live.LiveTheme.Default,
+                            theme = liveTheme,
+                            onThemeSelected = {
+                                org.vita3k.emulator.ui.live.LiveThemes.select(liveContext, it)
+                                liveTheme = it
+                            },
                             onLaunch = onAppSelected,
                             onMenu = {
                                 selectedAppForActions = it

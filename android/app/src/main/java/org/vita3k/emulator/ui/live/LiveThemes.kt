@@ -1,0 +1,102 @@
+package org.vita3k.emulator.ui.live
+
+import android.content.Context
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import org.vita3k.emulator.NativeLib
+import java.io.File
+
+/**
+ * Installed PS Vita themes (`ux0/theme/<content_id>/theme.xml`) turned into [LiveTheme]s. The chosen theme is
+ * remembered and mirrored to `ux0/data/vita3r/theme/current.txt` so that the PKGj store can follow it.
+ */
+object LiveThemes {
+    private const val PREFS = "live_theme"
+    private const val KEY = "selected"
+
+    private fun themeRoot() = File(NativeLib.getCurrentEmulatorPath(), "ux0/theme")
+
+    fun installed(): List<LiveTheme> {
+        val dirs = themeRoot().listFiles { f -> f.isDirectory } ?: return emptyList()
+        return dirs.sortedBy { it.name }.mapNotNull { runCatching { load(it) }.getOrNull() }
+    }
+
+    fun selected(context: Context): LiveTheme {
+        val id = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
+            ?: return LiveTheme.Default
+        val dir = File(themeRoot(), id)
+        return if (dir.isDirectory) runCatching { load(dir) }.getOrNull() ?: LiveTheme.Default else LiveTheme.Default
+    }
+
+    fun select(context: Context, theme: LiveTheme) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
+            if (theme.id.isEmpty()) remove(KEY) else putString(KEY, theme.id)
+        }.apply()
+        writeShared(theme)
+    }
+
+    /** Small key=value file for PKGj: wallpaper path (Vita style) and colours as 0xAARRGGBB. */
+    private fun writeShared(theme: LiveTheme) {
+        runCatching {
+            val dir = File(NativeLib.getCurrentEmulatorPath(), "ux0/data/vita3r/theme")
+            dir.mkdirs()
+            val file = File(dir, "current.txt")
+            if (theme.id.isEmpty()) {
+                file.delete()
+                return
+            }
+            fun hex(c: Color) = "0x%08X".format(c.toArgb())
+            val bg = theme.backgroundImage?.let { "ux0:theme/${theme.id}/${it.name}" }.orEmpty()
+            val tmp = File(dir, "current.txt.tmp")
+            tmp.writeText(
+                "id=${theme.id}\nbackground=$bg\nbar=${hex(theme.barColor)}\n" +
+                    "accent=${hex(theme.accent)}\ntext=${hex(theme.textColor)}\n"
+            )
+            tmp.renameTo(file)
+        }
+    }
+
+    private fun tag(xml: String, name: String): String? =
+        Regex("<$name>\\s*([^<]*?)\\s*</$name>", RegexOption.DOT_MATCHES_ALL).find(xml)?.groupValues?.get(1)
+            ?.takeIf { it.isNotEmpty() }
+
+    private fun color(raw: String?): Color? {
+        var v = raw?.trim() ?: return null
+        if (v.isEmpty()) return null
+        v = v.removePrefix("#").removePrefix("0x").removePrefix("0X")
+        val n = v.toLongOrNull(16) ?: v.toLongOrNull() ?: return null
+        val argb = if (v.length <= 6 && n <= 0xFFFFFF) 0xFF000000L or n else n
+        return Color(argb.toInt())
+    }
+
+    private fun resolve(dir: File, rel: String?): File? {
+        if (rel.isNullOrBlank()) return null
+        val f = File(dir, rel.trim().replace('\\', '/').trimStart('/')).canonicalFile
+        return if (f.path.startsWith(dir.canonicalPath) && f.isFile) f else null
+    }
+
+    private fun load(dir: File): LiveTheme? {
+        val xmlFile = File(dir, "theme.xml")
+        if (!xmlFile.isFile) return null
+        val xml = xmlFile.readText()
+        val name = Regex("<m_title>(.*?)</m_title>", RegexOption.DOT_MATCHES_ALL).find(xml)?.let { m ->
+            tag(m.groupValues[1], "m_default") ?: tag(m.groupValues[1], "m_en") ?: m.groupValues[1].trim()
+        }?.takeIf { it.isNotBlank() && !it.startsWith("<") } ?: dir.name
+        val bgBlock = Regex("<BackgroundParam>(.*?)</BackgroundParam>", RegexOption.DOT_MATCHES_ALL).find(xml)?.groupValues?.get(1) ?: ""
+        val bg = resolve(dir, tag(bgBlock, "m_imageFilePath"))
+        val lock = resolve(dir, tag(xml, "m_filePath"))
+        val bar = color(tag(xml, "m_barColor"))
+        val indicator = color(tag(xml, "m_indicatorColor"))
+        val font = color(tag(bgBlock, "m_fontColor"))
+        val d = LiveTheme.Default
+        return d.copy(
+            id = dir.name,
+            name = name,
+            backgroundImage = bg ?: resolve(dir, tag(xml, "m_previewFilePath")),
+            lockImage = lock ?: bg,
+            textColor = font ?: d.textColor,
+            accent = indicator ?: d.accent,
+            barColor = bar?.copy(alpha = 0.55f) ?: d.barColor
+        )
+    }
+}

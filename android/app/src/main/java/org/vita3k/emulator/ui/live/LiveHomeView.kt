@@ -26,6 +26,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -73,16 +75,19 @@ fun LiveHomeView(
     theme: LiveTheme,
     onLaunch: (AppInfo) -> Unit,
     onMenu: (AppInfo) -> Unit,
+    onThemeSelected: (LiveTheme) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    var showThemes by remember { mutableStateOf(false) }
+    var locked by remember { mutableStateOf(false) }
     var openedId by remember { mutableStateOf<String?>(null) }
     val opened = apps.firstOrNull { it.titleId == openedId }
-    BackHandler(enabled = opened != null) { openedId = null }
+    BackHandler(enabled = opened != null && !locked) { openedId = null }
 
     Box(modifier = modifier.fillMaxSize()) {
         LiveBackground(theme)
         Column(modifier = Modifier.fillMaxSize()) {
-            LiveInfoBar(theme)
+            LiveInfoBar(theme, onThemes = { showThemes = true }, onLock = { locked = true })
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val landscape = maxWidth > maxHeight
                 val columns = if (landscape) 6 else 3
@@ -164,6 +169,17 @@ fun LiveHomeView(
                 onClose = { openedId = null }
             )
         }
+        if (locked) {
+            BackHandler { locked = false }
+            LiveLockScreen(theme = theme, onUnlock = { locked = false })
+        }
+        if (showThemes) {
+            LiveThemeDialog(
+                current = theme,
+                onSelect = { onThemeSelected(it); showThemes = false },
+                onDismiss = { showThemes = false }
+            )
+        }
     }
 }
 
@@ -192,7 +208,7 @@ private fun LiveBackground(theme: LiveTheme) {
 }
 
 @Composable
-private fun LiveInfoBar(theme: LiveTheme) {
+private fun LiveInfoBar(theme: LiveTheme, onThemes: () -> Unit, onLock: () -> Unit) {
     val context = LocalContext.current
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     var battery by remember { mutableStateOf(batteryPercent(context)) }
@@ -218,6 +234,12 @@ private fun LiveInfoBar(theme: LiveTheme) {
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp
         )
+        IconButton(onClick = onThemes, modifier = Modifier.size(32.dp)) {
+            Icon(Icons.Default.Palette, contentDescription = stringResource(R.string.live_themes), tint = theme.accent)
+        }
+        IconButton(onClick = onLock, modifier = Modifier.size(32.dp)) {
+            Icon(Icons.Default.Lock, contentDescription = stringResource(R.string.live_lock), tint = theme.accent)
+        }
         Spacer(Modifier.weight(1f))
         Text(date, color = theme.textColor.copy(alpha = 0.8f), fontSize = 13.sp)
         Spacer(Modifier.width(12.dp))

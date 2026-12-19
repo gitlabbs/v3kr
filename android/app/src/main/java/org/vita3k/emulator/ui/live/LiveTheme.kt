@@ -8,7 +8,10 @@ import java.io.File
  * look; a Vita theme (theme.xml) fills the same fields.
  */
 data class LiveTheme(
+    val id: String = "",
     val name: String = "",
+    /** Lock screen picture of the theme (StartScreenProperty). */
+    val lockImage: File? = null,
     /** Wallpaper of the home screen; when null the gradient is drawn. */
     val backgroundImage: File? = null,
     val gradientTop: Color = Color(0xFF0B1030),
