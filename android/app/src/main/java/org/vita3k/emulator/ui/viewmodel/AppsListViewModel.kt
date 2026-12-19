@@ -133,8 +133,8 @@ class AppsListViewModel(application: Application) : AndroidViewModel(application
         applyFilterAndSort()
     }
 
-    fun toggleViewMode() {
-        viewMode = if (viewMode == ViewMode.LIST) ViewMode.GRID else ViewMode.LIST
+    fun setViewMode(mode: ViewMode) {
+        viewMode = mode
         AppStorage.setAppsViewMode(getApplication<Application>(), viewMode)
     }
 

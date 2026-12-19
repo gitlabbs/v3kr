@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,7 +23,7 @@ fun FilterSheet(
     sortOption: SortOption,
     viewMode: ViewMode,
     onSortChanged: (SortOption) -> Unit,
-    onViewModeToggle: () -> Unit,
+    onViewModeSelected: (ViewMode) -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -88,7 +89,7 @@ fun FilterSheet(
             ) {
                 FilterChip(
                     selected = viewMode == ViewMode.LIST,
-                    onClick = { if (viewMode != ViewMode.LIST) onViewModeToggle() },
+                    onClick = { if (viewMode != ViewMode.LIST) onViewModeSelected(ViewMode.LIST) },
                     label = { Text(stringResource(R.string.filter_view_list)) },
                     leadingIcon = {
                         Icon(
@@ -100,11 +101,23 @@ fun FilterSheet(
                 )
                 FilterChip(
                     selected = viewMode == ViewMode.GRID,
-                    onClick = { if (viewMode != ViewMode.GRID) onViewModeToggle() },
+                    onClick = { if (viewMode != ViewMode.GRID) onViewModeSelected(ViewMode.GRID) },
                     label = { Text(stringResource(R.string.filter_view_grid)) },
                     leadingIcon = {
                         Icon(
                             Icons.Default.GridView,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                )
+                FilterChip(
+                    selected = viewMode == ViewMode.LIVE,
+                    onClick = { if (viewMode != ViewMode.LIVE) onViewModeSelected(ViewMode.LIVE) },
+                    label = { Text(stringResource(R.string.filter_view_live)) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.Home,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )

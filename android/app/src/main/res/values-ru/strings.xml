@@ -313,6 +313,9 @@
     <string name="filter_section_view">Режим просмотра</string>
     <string name="filter_view_list">Список</string>
     <string name="filter_view_grid">Сетка</string>
+    <string name="filter_view_live">V3ReduxLive</string>
+    <string name="live_start">Запустить</string>
+    <string name="live_more">Ещё</string>
     <string name="filter_cd_open">Фильтр</string>
 
     <!-- Settings screen — general -->

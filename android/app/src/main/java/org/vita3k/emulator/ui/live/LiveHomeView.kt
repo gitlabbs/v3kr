@@ -1,0 +1,396 @@
+package org.vita3k.emulator.ui.live
+
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import kotlinx.coroutines.delay
+import org.vita3k.emulator.R
+import org.vita3k.emulator.data.AppInfo
+import java.text.DateFormat
+import java.util.Date
+
+/**
+ * V3ReduxLive: the home screen in the manner of the PS Vita LiveArea. Pages of round "bubbles" over the
+ * wallpaper of the theme, an information bar on top; a tap opens the screen of the game, a long press the
+ * usual menu of the game.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun LiveHomeView(
+    apps: List<AppInfo>,
+    theme: LiveTheme,
+    onLaunch: (AppInfo) -> Unit,
+    onMenu: (AppInfo) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var openedId by remember { mutableStateOf<String?>(null) }
+    val opened = apps.firstOrNull { it.titleId == openedId }
+    BackHandler(enabled = opened != null) { openedId = null }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        LiveBackground(theme)
+        Column(modifier = Modifier.fillMaxSize()) {
+            LiveInfoBar(theme)
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val landscape = maxWidth > maxHeight
+                val columns = if (landscape) 6 else 3
+                val rows = if (landscape) 2 else 4
+                val perPage = columns * rows
+                val pages = ((apps.size + perPage - 1) / perPage).coerceAtLeast(1)
+                val pagerState = rememberPagerState(pageCount = { pages })
+                Column(modifier = Modifier.fillMaxSize()) {
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    ) { page ->
+                        val pageApps = apps.drop(page * perPage).take(perPage)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            for (r in 0 until rows) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceEvenly
+                                ) {
+                                    for (c in 0 until columns) {
+                                        val app = pageApps.getOrNull(r * columns + c)
+                                        Box(
+                                            modifier = Modifier.weight(1f),
+                                            contentAlignment = Alignment.TopCenter
+                                        ) {
+                                            if (app != null) {
+                                                LiveBubble(
+                                                    app = app,
+                                                    theme = theme,
+                                                    onClick = { openedId = app.titleId },
+                                                    onLongClick = { onMenu(app) }
+                                                )
+                                            } else {
+                                                Spacer(Modifier.height(1.dp))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (pages > 1) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 10.dp),
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            repeat(pages) { index ->
+                                Box(
+                                    modifier = Modifier
+                                        .padding(horizontal = 4.dp)
+                                        .size(if (index == pagerState.currentPage) 9.dp else 7.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (index == pagerState.currentPage) theme.accent
+                                            else theme.textColor.copy(alpha = 0.4f)
+                                        )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (opened != null) {
+            LiveGameScreen(
+                app = opened,
+                theme = theme,
+                onLaunch = { onLaunch(opened) },
+                onMenu = { onMenu(opened) },
+                onClose = { openedId = null }
+            )
+        }
+    }
+}
+
+@Composable
+private fun LiveBackground(theme: LiveTheme) {
+    val image = theme.backgroundImage
+    if (image != null && image.isFile) {
+        AsyncImage(
+            model = image,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0x22000000))
+        )
+    } else {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(theme.gradientTop, theme.gradientBottom)))
+        )
+    }
+}
+
+@Composable
+private fun LiveInfoBar(theme: LiveTheme) {
+    val context = LocalContext.current
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    var battery by remember { mutableStateOf(batteryPercent(context)) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = System.currentTimeMillis()
+            battery = batteryPercent(context)
+            delay(20_000)
+        }
+    }
+    val time = remember(now) { DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(now)) }
+    val date = remember(now / 60_000) { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(now)) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(theme.barColor)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            "V3ReduxLive",
+            color = theme.accent,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp
+        )
+        Spacer(Modifier.weight(1f))
+        Text(date, color = theme.textColor.copy(alpha = 0.8f), fontSize = 13.sp)
+        Spacer(Modifier.width(12.dp))
+        Text(time, color = theme.textColor, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        if (battery >= 0) {
+            Spacer(Modifier.width(12.dp))
+            Text("$battery%", color = theme.textColor.copy(alpha = 0.8f), fontSize = 13.sp)
+        }
+    }
+}
+
+private fun batteryPercent(context: Context): Int {
+    val intent: Intent? = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+    val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+    val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+    return if (level >= 0 && scale > 0) level * 100 / scale else -1
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun LiveBubble(
+    app: AppInfo,
+    theme: LiveTheme,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
+) {
+    val haptic = LocalHapticFeedback.current
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .padding(vertical = 4.dp)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongClick()
+                }
+            )
+    ) {
+        val icon = app.iconFile
+        val shape = CircleShape
+        if (icon != null) {
+            AsyncImage(
+                model = icon,
+                contentDescription = app.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(78.dp)
+                    .shadow(8.dp, shape)
+                    .clip(shape)
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(78.dp)
+                    .shadow(8.dp, shape)
+                    .clip(shape)
+                    .background(theme.accent.copy(alpha = 0.35f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(app.title.take(2).uppercase(), color = theme.textColor, fontWeight = FontWeight.Bold)
+            }
+        }
+        Text(
+            app.title,
+            color = theme.textColor,
+            fontSize = 12.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .width(92.dp)
+                .padding(top = 6.dp)
+        )
+    }
+}
+
+/** The screen of one game: its LiveArea background, the gate with the start button and quick actions. */
+@Composable
+private fun LiveGameScreen(
+    app: AppInfo,
+    theme: LiveTheme,
+    onLaunch: () -> Unit,
+    onMenu: () -> Unit,
+    onClose: () -> Unit
+) {
+    val assets = remember(app.titleId, app.iconPath) { LiveAreaAssets.load(app) }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF0A0A14))
+    ) {
+        val bg = assets.background ?: app.iconFile
+        if (bg != null) {
+            AsyncImage(
+                model = bg,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0x33000000), Color(0xCC000000))
+                    )
+                )
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            val gate = assets.gate ?: app.iconFile
+            if (gate != null) {
+                AsyncImage(
+                    model = gate,
+                    contentDescription = app.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(160.dp)
+                        .shadow(16.dp, RoundedCornerShape(80.dp))
+                        .clip(CircleShape)
+                )
+            }
+            Text(
+                app.title,
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 16.dp)
+            )
+            Text(
+                app.titleId + if (app.appVer.isNotEmpty()) "  v${app.appVer}" else "",
+                color = Color.White.copy(alpha = 0.7f),
+                fontSize = 13.sp,
+                modifier = Modifier.padding(top = 4.dp, bottom = 24.dp)
+            )
+            Button(
+                onClick = onLaunch,
+                colors = ButtonDefaults.buttonColors(containerColor = theme.accent, contentColor = Color.Black),
+                modifier = Modifier.fillMaxWidth(0.7f)
+            ) {
+                Icon(Icons.Default.PlayArrow, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.live_start))
+            }
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = onMenu,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.White.copy(alpha = 0.18f),
+                    contentColor = Color.White
+                ),
+                modifier = Modifier.fillMaxWidth(0.7f)
+            ) {
+                Icon(Icons.Default.MoreHoriz, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.live_more))
+            }
+        }
+        IconButton(
+            onClick = onClose,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(8.dp)
+        ) {
+            Text("✕", color = Color.White, fontSize = 22.sp)
+        }
+    }
+}

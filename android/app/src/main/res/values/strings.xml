@@ -304,6 +304,9 @@
     <string name="filter_section_view">View Mode</string>
     <string name="filter_view_list">List</string>
     <string name="filter_view_grid">Grid</string>
+    <string name="filter_view_live">V3ReduxLive</string>
+    <string name="live_start">Start</string>
+    <string name="live_more">More</string>
     <string name="filter_cd_open">Filter</string>
 
     <!-- Settings screen — general -->

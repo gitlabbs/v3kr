@@ -111,7 +111,7 @@ fun AppsListScreen(
     onDismissActionResult: () -> Unit,
     onSearchChanged: (String) -> Unit,
     onSortChanged: (SortOption) -> Unit,
-    onViewModeToggle: () -> Unit,
+    onViewModeSelected: (ViewMode) -> Unit,
     onCheckForUpdates: () -> Unit,
     onDismissUpdateCheckResult: () -> Unit,
     onRefresh: () -> Unit,
@@ -299,6 +299,16 @@ fun AppsListScreen(
                             },
                             modifier = Modifier.padding(padding)
                         )
+                        ViewMode.LIVE -> org.vita3k.emulator.ui.live.LiveHomeView(
+                            apps = apps,
+                            theme = org.vita3k.emulator.ui.live.LiveTheme.Default,
+                            onLaunch = onAppSelected,
+                            onMenu = {
+                                selectedAppForActions = it
+                                onPrepareAppActions(it)
+                            },
+                            modifier = Modifier.padding(padding)
+                        )
                         ViewMode.GRID -> AppsGridView(
                             apps = apps,
                             onAppSelected = onAppSelected,
@@ -322,7 +332,7 @@ fun AppsListScreen(
             sortOption = sortOption,
             viewMode = viewMode,
             onSortChanged = onSortChanged,
-            onViewModeToggle = onViewModeToggle,
+            onViewModeSelected = onViewModeSelected,
             onDismiss = { showFilterSheet = false }
         )
     }

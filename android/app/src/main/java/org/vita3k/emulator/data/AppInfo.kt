@@ -45,5 +45,5 @@ enum class SortOption {
 }
 
 enum class ViewMode {
-    GRID, LIST
+    GRID, LIST, LIVE
 }

@@ -311,7 +311,7 @@ fun AppNavigation(
                 onDismissActionResult = { appsListViewModel.dismissActionResult() },
                 onSearchChanged = { appsListViewModel.setSearch(it) },
                 onSortChanged = { appsListViewModel.setSort(it) },
-                onViewModeToggle = { appsListViewModel.toggleViewMode() },
+                onViewModeSelected = { appsListViewModel.setViewMode(it) },
                 onCheckForUpdates = { appsListViewModel.checkForUpdates() },
                 onDismissUpdateCheckResult = { appsListViewModel.dismissUpdateCheckResult() },
                 onRefresh = { appsListViewModel.refreshAppsList(syncCompatibility = true) },
