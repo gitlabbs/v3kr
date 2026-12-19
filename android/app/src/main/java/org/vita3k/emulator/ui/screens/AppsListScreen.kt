@@ -135,6 +135,17 @@ fun AppsListScreen(
     val liveContext = androidx.compose.ui.platform.LocalContext.current
     var liveTheme by remember { mutableStateOf(org.vita3k.emulator.ui.live.LiveThemes.selected(liveContext)) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
+        // the saved theme is read again once the emulator storage is ready (it may not be at the first composition)
+        var tries = 0
+        while (liveTheme.id.isEmpty() && tries < 40) {
+            val saved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                org.vita3k.emulator.ui.live.LiveThemes.selected(liveContext)
+            }
+            if (saved.id.isNotEmpty()) liveTheme = saved
+            if (saved.id.isNotEmpty() || tries > 5) break
+            tries++
+            kotlinx.coroutines.delay(500)
+        }
         org.vita3k.emulator.ui.theme.AppThemeState.theme = liveTheme
     }
     // a theme that was just installed from the store becomes the current one by itself

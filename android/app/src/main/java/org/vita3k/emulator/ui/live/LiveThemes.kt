@@ -52,9 +52,11 @@ object LiveThemes {
     fun selected(context: Context): LiveTheme {
         val id = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
             ?: return LiveTheme.Default
+        // the storage may not be ready yet right after a start: keep the choice and do not touch the shared file
+        if (!NativeLib.isInitialized()) return LiveTheme.Default
         val dir = File(themeRoot(), id)
         val theme = if (dir.isDirectory) runCatching { load(dir) }.getOrNull() ?: LiveTheme.Default else LiveTheme.Default
-        writeShared(theme)
+        if (theme.id.isNotEmpty()) writeShared(theme)
         return theme
     }
 
