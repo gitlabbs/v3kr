@@ -105,7 +105,10 @@ object LiveThemes {
                 return
             }
             fun hex(c: Color) = "0x%08X".format(c.toArgb())
-            val bg = pkgjImage(theme)?.let { "ux0:theme/${theme.id}/${it.relativeTo(File(themeRoot(), theme.id)).path}" }.orEmpty()
+            // resolve() returns canonical files (storage symlinks resolved), so compare against the canonical folder
+            val root = File(themeRoot(), theme.id).canonicalPath
+            val bg = pkgjImage(theme)?.canonicalPath?.takeIf { it.startsWith("$root/") }
+                ?.let { "ux0:theme/${theme.id}/${it.removePrefix("$root/")}" }.orEmpty()
             val tmp = File(dir, "current.txt.tmp")
             tmp.writeText(
                 "id=${theme.id}\nbackground=$bg\nbar=${hex(theme.barColor)}\n" +
