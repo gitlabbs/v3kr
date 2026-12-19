@@ -33,7 +33,7 @@ internal object AppStorage {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(KEY_APPS_VIEW_MODE, null)
             ?.let { name -> runCatching { ViewMode.valueOf(name) }.getOrNull() }
-            ?: ViewMode.LIST
+            ?: ViewMode.LIVE
 
     fun setAppsViewMode(context: Context, mode: ViewMode) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

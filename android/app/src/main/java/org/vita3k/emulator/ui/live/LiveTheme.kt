@@ -7,8 +7,13 @@ import java.io.File
  * Look of V3ReduxLive: the background and the colours of the home screen. [Default] is the built-in dusk
  * look; a Vita theme (theme.xml) fills the same fields.
  */
+/** One home-screen page of a Vita theme: its own wallpaper and the colour of the bubble captions. */
+data class LivePage(val image: File?, val fontColor: Color?)
+
 data class LiveTheme(
     val id: String = "",
+    /** Wallpapers per page (BackgroundParam list of theme.xml); page n uses pages[n % size]. */
+    val pages: List<LivePage> = emptyList(),
     val name: String = "",
     /** Lock screen picture of the theme (StartScreenProperty). */
     val lockImage: File? = null,

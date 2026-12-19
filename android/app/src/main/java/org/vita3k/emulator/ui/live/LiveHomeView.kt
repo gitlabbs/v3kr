@@ -103,6 +103,20 @@ fun LiveHomeView(
                             .fillMaxWidth()
                     ) { page ->
                         val pageApps = apps.drop(page * perPage).take(perPage)
+                        val look = theme.pages.takeIf { it.isNotEmpty() }?.get(page % theme.pages.size)
+                        val pageTheme = if (look == null) theme else theme.copy(
+                            textColor = look.fontColor ?: theme.textColor
+                        )
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            // every page brings its own wallpaper that swipes with it, as on the Vita
+                            if (look?.image != null && look.image.isFile) {
+                                AsyncImage(
+                                    model = look.image,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -123,7 +137,7 @@ fun LiveHomeView(
                                             if (app != null) {
                                                 LiveBubble(
                                                     app = app,
-                                                    theme = theme,
+                                                    theme = pageTheme,
                                                     onClick = { openedId = app.titleId },
                                                     onLongClick = { onMenu(app) }
                                                 )
@@ -134,6 +148,7 @@ fun LiveHomeView(
                                     }
                                 }
                             }
+                        }
                         }
                     }
                     if (pages > 1) {

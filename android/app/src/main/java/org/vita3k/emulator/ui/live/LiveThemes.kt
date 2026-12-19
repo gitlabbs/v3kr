@@ -82,8 +82,11 @@ object LiveThemes {
         val name = Regex("<m_title>(.*?)</m_title>", RegexOption.DOT_MATCHES_ALL).find(xml)?.let { m ->
             tag(m.groupValues[1], "m_default") ?: tag(m.groupValues[1], "m_en") ?: m.groupValues[1].trim()
         }?.takeIf { it.isNotBlank() && !it.startsWith("<") } ?: dir.name
-        val bgBlock = Regex("<BackgroundParam>(.*?)</BackgroundParam>", RegexOption.DOT_MATCHES_ALL).find(xml)?.groupValues?.get(1) ?: ""
-        val bg = resolve(dir, tag(bgBlock, "m_imageFilePath"))
+        val blocks = Regex("<BackgroundParam>(.*?)</BackgroundParam>", RegexOption.DOT_MATCHES_ALL)
+            .findAll(xml).map { it.groupValues[1] }.toList()
+        val pages = blocks.map { b -> LivePage(resolve(dir, tag(b, "m_imageFilePath")), color(tag(b, "m_fontColor"))) }
+        val bgBlock = blocks.firstOrNull() ?: ""
+        val bg = pages.firstNotNullOfOrNull { it.image }
         val lock = resolve(dir, tag(xml, "m_filePath"))
         val bar = color(tag(xml, "m_barColor"))
         val indicator = color(tag(xml, "m_indicatorColor"))
@@ -91,6 +94,7 @@ object LiveThemes {
         val d = LiveTheme.Default
         return d.copy(
             id = dir.name,
+            pages = pages,
             name = name,
             backgroundImage = bg ?: resolve(dir, tag(xml, "m_previewFilePath")),
             lockImage = lock ?: bg,
