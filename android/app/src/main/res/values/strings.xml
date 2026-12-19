@@ -312,6 +312,7 @@
     <string name="live_themes_none">No Vita themes installed yet. Install a theme PKG through the + menu.</string>
     <string name="live_lock">Lock</string>
     <string name="live_unlock_hint">Swipe up or tap to unlock</string>
+    <string name="live_rotate">Change the theme every time the app is left</string>
     <string name="live_music">Theme music</string>
     <string name="live_notify_games">Games: %1$d</string>
     <string name="live_notify_last">Last played: %1$s</string>

@@ -87,6 +87,30 @@ fun LiveHomeView(
     val homeContext = LocalContext.current
     var musicOn by remember { mutableStateOf(LiveMusic.enabled(homeContext)) }
     LiveMusicEffect(theme.bgm, musicOn)
+    var rotate by remember { mutableStateOf(LiveThemes.rotate(homeContext)) }
+    val themeNow by androidx.compose.runtime.rememberUpdatedState(theme)
+    val rotateNow by androidx.compose.runtime.rememberUpdatedState(rotate)
+    val onThemeNow by androidx.compose.runtime.rememberUpdatedState(onThemeSelected)
+    // a new theme after the app was left (and after a fresh start) when the option is on
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (LiveThemes.consumeStartRotation() && rotateNow) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { LiveThemes.nextRandom(themeNow) }
+                ?.let { onThemeNow(it) }
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(homeContext) {
+        val owner = homeContext as? androidx.lifecycle.LifecycleOwner
+        var left = false
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) left = true
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_START && left) {
+                left = false
+                if (rotateNow) LiveThemes.nextRandom(themeNow)?.let { onThemeNow(it) }
+            }
+        }
+        owner?.lifecycle?.addObserver(observer)
+        onDispose { owner?.lifecycle?.removeObserver(observer) }
+    }
     var autoLock by remember { mutableStateOf(LiveThemes.autoLock(homeContext)) }
     val blockedNow by androidx.compose.runtime.rememberUpdatedState(lockBlocked)
     val autoLockNow by androidx.compose.runtime.rememberUpdatedState(autoLock)
@@ -229,6 +253,8 @@ fun LiveHomeView(
             LiveThemeDialog(
                 current = theme,
                 autoLock = autoLock,
+                rotate = rotate,
+                onRotate = { rotate = it; LiveThemes.setRotate(homeContext, it) },
                 onAutoLock = { autoLock = it; LiveThemes.setAutoLock(homeContext, it) },
                 onSelect = { onThemeSelected(it); showThemes = false },
                 onDismiss = { showThemes = false }

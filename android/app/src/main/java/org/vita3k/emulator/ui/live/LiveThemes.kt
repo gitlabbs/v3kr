@@ -23,6 +23,27 @@ object LiveThemes {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("auto_lock", on).apply()
     }
 
+    /** "Change the theme every time the app is left" (offered when more than two themes are installed). */
+    fun rotate(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("rotate", false)
+
+    fun setRotate(context: Context, on: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("rotate", on).apply()
+    }
+
+    /** Another installed theme (never the built-in default, never the current one), or null. */
+    fun nextRandom(current: LiveTheme): LiveTheme? =
+        installed().filter { it.id != current.id }.randomOrNull()
+
+    private var rotatedThisProcess = false
+
+    /** True once per process: a fresh start of the app counts as having left it before. */
+    fun consumeStartRotation(): Boolean {
+        if (rotatedThisProcess) return false
+        rotatedThisProcess = true
+        return true
+    }
+
     fun installed(): List<LiveTheme> {
         val dirs = themeRoot().listFiles { f -> f.isDirectory } ?: return emptyList()
         return dirs.sortedBy { it.name }.mapNotNull { runCatching { load(it) }.getOrNull() }

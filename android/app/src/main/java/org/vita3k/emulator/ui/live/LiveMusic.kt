@@ -26,7 +26,7 @@ object LiveMusic {
     private var track: AudioTrack? = null
 
     fun enabled(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("music", true)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("music", false)
 
     fun setEnabled(context: Context, on: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("music", on).apply()

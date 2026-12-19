@@ -105,6 +105,8 @@ fun LiveThemeDialog(
     current: LiveTheme,
     autoLock: Boolean,
     onAutoLock: (Boolean) -> Unit,
+    rotate: Boolean,
+    onRotate: (Boolean) -> Unit,
     onSelect: (LiveTheme) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -123,6 +125,15 @@ fun LiveThemeDialog(
             ) {
                 Text(stringResource(R.string.live_auto_lock), modifier = Modifier.weight(1f))
                 androidx.compose.material3.Switch(checked = autoLock, onCheckedChange = onAutoLock)
+            }
+            if (themes.size - 1 > 2) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(stringResource(R.string.live_rotate), modifier = Modifier.weight(1f))
+                    androidx.compose.material3.Switch(checked = rotate, onCheckedChange = onRotate)
+                }
             }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(themes) { t ->

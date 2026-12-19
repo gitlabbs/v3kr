@@ -321,6 +321,7 @@
     <string name="live_themes_none">Тем Vita пока нет. Установите PKG темы через меню «+».</string>
     <string name="live_lock">Блокировка</string>
     <string name="live_unlock_hint">Проведите вверх или коснитесь</string>
+    <string name="live_rotate">Менять тему при каждом выходе</string>
     <string name="live_music">Музыка темы</string>
     <string name="live_notify_games">Игр: %1$d</string>
     <string name="live_notify_last">Последняя игра: %1$s</string>
