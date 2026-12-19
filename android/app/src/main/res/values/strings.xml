@@ -312,6 +312,7 @@
     <string name="live_themes_none">No Vita themes installed yet. Install a theme PKG through the + menu.</string>
     <string name="live_lock">Lock</string>
     <string name="live_unlock_hint">Swipe up or tap to unlock</string>
+    <string name="live_auto_lock">Lock screen after the phone screen turns off</string>
     <string name="live_theme_applied">Theme applied: %1$s</string>
     <string name="filter_cd_open">Filter</string>
 

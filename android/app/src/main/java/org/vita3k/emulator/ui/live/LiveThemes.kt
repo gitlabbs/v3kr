@@ -16,6 +16,13 @@ object LiveThemes {
 
     private fun themeRoot() = File(NativeLib.getCurrentEmulatorPath(), "ux0/theme")
 
+    fun autoLock(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("auto_lock", true)
+
+    fun setAutoLock(context: Context, on: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("auto_lock", on).apply()
+    }
+
     fun installed(): List<LiveTheme> {
         val dirs = themeRoot().listFiles { f -> f.isDirectory } ?: return emptyList()
         return dirs.sortedBy { it.name }.mapNotNull { runCatching { load(it) }.getOrNull() }

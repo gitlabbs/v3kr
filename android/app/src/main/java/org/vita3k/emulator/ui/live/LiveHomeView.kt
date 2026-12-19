@@ -76,10 +76,25 @@ fun LiveHomeView(
     onLaunch: (AppInfo) -> Unit,
     onMenu: (AppInfo) -> Unit,
     onThemeSelected: (LiveTheme) -> Unit = {},
+    lockBlocked: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     var showThemes by remember { mutableStateOf(false) }
     var locked by remember { mutableStateOf(false) }
+    val homeContext = LocalContext.current
+    var autoLock by remember { mutableStateOf(LiveThemes.autoLock(homeContext)) }
+    val blockedNow by androidx.compose.runtime.rememberUpdatedState(lockBlocked)
+    val autoLockNow by androidx.compose.runtime.rememberUpdatedState(autoLock)
+    // like the Vita: the lock screen comes back by itself after the phone screen was turned off
+    androidx.compose.runtime.DisposableEffect(homeContext) {
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context?, intent: android.content.Intent?) {
+                if (autoLockNow && !blockedNow) locked = true
+            }
+        }
+        homeContext.registerReceiver(receiver, android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF))
+        onDispose { runCatching { homeContext.unregisterReceiver(receiver) } }
+    }
     var openedId by remember { mutableStateOf<String?>(null) }
     val opened = apps.firstOrNull { it.titleId == openedId }
     BackHandler(enabled = opened != null && !locked) { openedId = null }
@@ -191,6 +206,8 @@ fun LiveHomeView(
         if (showThemes) {
             LiveThemeDialog(
                 current = theme,
+                autoLock = autoLock,
+                onAutoLock = { autoLock = it; LiveThemes.setAutoLock(homeContext, it) },
                 onSelect = { onThemeSelected(it); showThemes = false },
                 onDismiss = { showThemes = false }
             )

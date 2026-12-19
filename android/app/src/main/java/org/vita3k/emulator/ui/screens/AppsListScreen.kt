@@ -322,6 +322,7 @@ fun AppsListScreen(
                         ViewMode.LIVE -> org.vita3k.emulator.ui.live.LiveHomeView(
                             apps = apps,
                             theme = liveTheme,
+                            lockBlocked = installViewModel.installing,
                             onThemeSelected = {
                                 org.vita3k.emulator.ui.live.LiveThemes.select(liveContext, it)
                                 liveTheme = it

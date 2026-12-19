@@ -321,6 +321,7 @@
     <string name="live_themes_none">Тем Vita пока нет. Установите PKG темы через меню «+».</string>
     <string name="live_lock">Блокировка</string>
     <string name="live_unlock_hint">Проведите вверх или коснитесь</string>
+    <string name="live_auto_lock">Экран блокировки после выключения экрана</string>
     <string name="live_theme_applied">Тема применена: %1$s</string>
     <string name="filter_cd_open">Фильтр</string>
 
