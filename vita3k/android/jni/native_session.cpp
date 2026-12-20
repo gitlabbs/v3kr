@@ -262,7 +262,7 @@ Java_org_vita3k_emulator_NativeLib_takeScreenshot(JNIEnv *env, jclass, jstring f
     const char *chars = env->GetStringUTFChars(folder, nullptr);
     if (!chars)
         return JNI_FALSE;
-    const std::filesystem::path path(chars);
+    const fs::path path(chars);
     env->ReleaseStringUTFChars(folder, chars);
     return take_screenshot_to(*emuenv, path, true) ? JNI_TRUE : JNI_FALSE;
 }
