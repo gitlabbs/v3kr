@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Videocam
@@ -100,6 +101,7 @@ fun LiveHomeView(
     // the palette button lives next to the "+" button of the screen; it asks for the theme dialog here
     androidx.compose.runtime.LaunchedEffect(themesRequest) { if (themesRequest > 0) showThemes = true }
     var showRecent by remember { mutableStateOf(false) }
+    var showExit by remember { mutableStateOf(false) }
     var galleryVideos by remember { mutableStateOf<Boolean?>(null) }
     var locked by remember { mutableStateOf(false) }
     val homeContext = LocalContext.current
@@ -159,7 +161,7 @@ fun LiveHomeView(
             LiveSystem.VIDEO -> galleryVideos = true
             LiveSystem.RECENT -> showRecent = true
             LiveSystem.MUSIC -> { musicOn = !musicOn; LiveMusic.setEnabled(homeContext, musicOn) }
-            LiveSystem.POWER -> locked = true
+            LiveSystem.POWER -> showExit = true
         }
     }
     val opened = apps.firstOrNull { it.titleId == openedId }
@@ -289,6 +291,27 @@ fun LiveHomeView(
         }
         galleryVideos?.let { videos ->
             LiveGallery(theme = theme, startOnVideos = videos, onClose = { galleryVideos = null })
+        }
+        if (showExit) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { showExit = false },
+                title = { Text(stringResource(R.string.live_exit_title)) },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = {
+                        showExit = false
+                        var c: Context? = homeContext
+                        while (c is android.content.ContextWrapper) {
+                            if (c is android.app.Activity) { c.finishAndRemoveTask(); break }
+                            c = c.baseContext
+                        }
+                    }) { Text(stringResource(R.string.live_exit_confirm)) }
+                },
+                dismissButton = {
+                    androidx.compose.material3.TextButton(onClick = { showExit = false }) {
+                        Text(stringResource(android.R.string.cancel))
+                    }
+                }
+            )
         }
         if (showRecent) {
             LiveCalendar(theme = theme, apps = apps, onClose = { showRecent = false })
@@ -572,7 +595,7 @@ private enum class LiveSystem(
     VIDEO("Video", R.string.live_sys_video, Icons.Default.Videocam),
     RECENT("Calendar", R.string.live_sys_recent, Icons.Default.History),
     MUSIC("Music", R.string.live_sys_music, Icons.Default.MusicNote),
-    POWER("Power", R.string.live_sys_power, Icons.Default.Lock)
+    POWER("Power", R.string.live_sys_power, Icons.Default.PowerSettingsNew)
 }
 
 private fun openUrl(context: Context, url: String) {

@@ -47,6 +47,17 @@ fun OrientationToggle() {
         mode = (mode + 1) % 3
         prefs.edit().putInt("mode", mode).apply()
         apply(mode)
+        android.widget.Toast.makeText(
+            context,
+            context.getString(
+                when (mode) {
+                    1 -> org.vita3k.emulator.R.string.orientation_portrait
+                    2 -> org.vita3k.emulator.R.string.orientation_landscape
+                    else -> org.vita3k.emulator.R.string.orientation_auto
+                }
+            ),
+            android.widget.Toast.LENGTH_SHORT
+        ).show()
     }) {
         Icon(
             when (mode) {

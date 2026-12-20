@@ -286,12 +286,13 @@ fun LiveGallery(theme: LiveTheme, startOnVideos: Boolean, onClose: () -> Unit) {
                         }
                     }
                 }
-                Row(
+                // the controls sit in a column at the left edge: the buttons at the bottom right belong to the home screen
+                Column(
                     modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 12.dp)
+                        .align(Alignment.BottomStart)
+                        .padding(start = 8.dp, bottom = 120.dp)
                         .background(Color(0x99000000), androidx.compose.foundation.shape.RoundedCornerShape(24.dp)),
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     IconButton(onClick = { zoom = (zoom - 25f).coerceIn(ZOOM_MIN, ZOOM_MAX) }) {
                         Icon(Icons.Default.Remove, contentDescription = null, tint = Color.White)

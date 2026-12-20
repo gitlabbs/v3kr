@@ -943,7 +943,7 @@
     <string name="live_sys_photo">Галерея</string>
     <string name="live_sys_recent">Календарь</string>
     <string name="live_sys_music">Музыка</string>
-    <string name="live_sys_power">Блокировка</string>
+    <string name="live_sys_power">Выход</string>
     <string name="live_recent_none">Пока нет запущенных игр</string>
     <string name="live_gallery_photos">Фото</string>
     <string name="live_gallery_videos">Видео</string>
@@ -962,4 +962,9 @@
     <string name="live_rec_saved">Запись сохранена в галерее</string>
     <string name="live_rec_failed">Запись не удалась</string>
     <string name="live_calendar_empty">В этот день игры не запускались</string>
+    <string name="orientation_auto">Экран: автоповорот</string>
+    <string name="orientation_portrait">Экран: книжная ориентация</string>
+    <string name="orientation_landscape">Экран: альбомная ориентация</string>
+    <string name="live_exit_title">Выйти из Vita3R?</string>
+    <string name="live_exit_confirm">Выйти</string>
 </resources>
