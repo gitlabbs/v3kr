@@ -955,4 +955,10 @@
     <string name="live_gallery_save">Сохранить на устройство</string>
     <string name="live_gallery_saved">Сохранено в Загрузки/Vita3R/gallery/%s</string>
     <string name="live_gallery_save_failed">Не удалось сохранить</string>
+    <string name="live_rec_channel">Запись экрана</string>
+    <string name="live_rec_notification">Vita3R записывает видео</string>
+    <string name="live_rec_clean">Чистая запись (только игра и звук)</string>
+    <string name="live_rec_screen">Запись экрана (видно всё)</string>
+    <string name="live_rec_saved">Запись сохранена в галерее</string>
+    <string name="live_rec_failed">Запись не удалась</string>
 </resources>

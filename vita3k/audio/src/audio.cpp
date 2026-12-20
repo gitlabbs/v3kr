@@ -16,6 +16,9 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
 #include <audio/state.h>
+#include <audio/tap.h>
+
+#include <algorithm>
 
 #include <audio/impl/cubeb_audio.h>
 #include <audio/impl/sdl_audio.h>
@@ -96,9 +99,87 @@ AudioOutPortPtr AudioState::open_port(int nb_channels, int freq, int nb_sample) 
     return port;
 }
 
+namespace audio_tap {
+static std::mutex tap_mutex;
+static std::vector<int16_t> tap_data;
+static std::atomic<bool> tap_active{ false };
+static const void *tap_port = nullptr;
+static int tap_rate = 0;
+static int tap_channels = 0;
+
+void start() {
+    std::lock_guard lock(tap_mutex);
+    tap_data.clear();
+    tap_port = nullptr;
+    tap_rate = 0;
+    tap_channels = 0;
+    tap_active = true;
+}
+
+void stop() {
+    tap_active = false;
+    std::lock_guard lock(tap_mutex);
+    tap_data.clear();
+    tap_port = nullptr;
+}
+
+bool active() {
+    return tap_active.load();
+}
+
+void feed(const void *port, int freq, int channels, const void *data, int bytes) {
+    if (!tap_active || !data || bytes <= 0 || freq <= 0 || channels < 1 || channels > 2)
+        return;
+    std::lock_guard lock(tap_mutex);
+    // follow the first port that plays; mixing several ports would need a mixer
+    if (!tap_port) {
+        tap_port = port;
+        tap_rate = freq;
+        tap_channels = 2;
+    }
+    if (tap_port != port)
+        return;
+    const int16_t *in = static_cast<const int16_t *>(data);
+    const int samples = bytes / 2;
+    if (channels == 1) {
+        for (int i = 0; i < samples; i++) {
+            tap_data.push_back(in[i]);
+            tap_data.push_back(in[i]);
+        }
+    } else {
+        tap_data.insert(tap_data.end(), in, in + samples);
+    }
+    // keep at most two seconds
+    const size_t limit = static_cast<size_t>(tap_rate) * 2 * 2;
+    if (tap_data.size() > limit)
+        tap_data.erase(tap_data.begin(), tap_data.begin() + (tap_data.size() - limit));
+}
+
+void info(int &rate, int &channels) {
+    std::lock_guard lock(tap_mutex);
+    rate = tap_rate;
+    channels = tap_channels;
+}
+
+int read(int16_t *out, int max_samples) {
+    std::lock_guard lock(tap_mutex);
+    const int n = static_cast<int>(std::min<size_t>(tap_data.size(), static_cast<size_t>(max_samples)));
+    if (n > 0) {
+        std::copy(tap_data.begin(), tap_data.begin() + n, out);
+        tap_data.erase(tap_data.begin(), tap_data.begin() + n);
+    }
+    return n;
+}
+} // namespace audio_tap
+
 void AudioState::audio_output(AudioOutPort &out_port, const void *buffer) {
     if (out_port.stopping)
         return;
+
+    if (audio_tap::active() && out_port.len > 0) {
+        const int channels = out_port.len_bytes > 0 ? out_port.len_bytes / (out_port.len * 2) : 2;
+        audio_tap::feed(&out_port, out_port.freq, channels, buffer, out_port.len_bytes);
+    }
 
     adapter->audio_output(out_port, buffer);
 }

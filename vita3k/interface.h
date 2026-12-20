@@ -33,4 +33,6 @@ ExitCode run_app(EmuEnvState &emuenv, int32_t main_module_id, const AppLaunchReq
 void toggle_texture_replacement(EmuEnvState &emuenv);
 void take_screenshot(EmuEnvState &emuenv);
 /// Saves the current frame into save_folder (PNG when force_png or screenshots are off in the config).
+/// Dumps the current frame of the running app as RGBA pixels (empty when there is none).
+std::vector<uint32_t> get_current_app_frame(EmuEnvState &emuenv, uint32_t &width, uint32_t &height);
 bool take_screenshot_to(EmuEnvState &emuenv, const fs::path &save_folder, bool force_png = true);

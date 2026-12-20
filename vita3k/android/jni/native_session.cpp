@@ -12,6 +12,7 @@
 
 #include <app/functions.h>
 #include "interface.h"
+#include <audio/tap.h>
 #include <ime/keyboard.h>
 #include <io/state.h>
 #include <util/background_activity.h>
@@ -265,6 +266,61 @@ Java_org_vita3k_emulator_NativeLib_takeScreenshot(JNIEnv *env, jclass, jstring f
     const fs::path path(chars);
     env->ReleaseStringUTFChars(folder, chars);
     return take_screenshot_to(*emuenv, path, true) ? JNI_TRUE : JNI_FALSE;
+}
+
+/** Clean capture: the current game frame scaled to out_w x out_h RGBA pixels written into a direct buffer. */
+JNIEXPORT jboolean JNICALL
+Java_org_vita3k_emulator_NativeLib_captureFrame(JNIEnv *env, jclass, jobject dst, jint out_w, jint out_h) {
+    auto *emuenv = get_emuenv();
+    if (!emuenv || !dst || out_w <= 0 || out_h <= 0)
+        return JNI_FALSE;
+    auto *out = static_cast<uint32_t *>(env->GetDirectBufferAddress(dst));
+    if (!out || env->GetDirectBufferCapacity(dst) < static_cast<jlong>(out_w) * out_h * 4)
+        return JNI_FALSE;
+    uint32_t w = 0, h = 0;
+    const auto frame = get_current_app_frame(*emuenv, w, h);
+    if (frame.empty() || w == 0 || h == 0)
+        return JNI_FALSE;
+    for (int y = 0; y < out_h; y++) {
+        const uint64_t sy = static_cast<uint64_t>(y) * h / out_h;
+        const uint32_t *row = frame.data() + sy * w;
+        for (int x = 0; x < out_w; x++)
+            out[static_cast<size_t>(y) * out_w + x] = row[static_cast<uint64_t>(x) * w / out_w];
+    }
+    return JNI_TRUE;
+}
+
+JNIEXPORT void JNICALL
+Java_org_vita3k_emulator_NativeLib_captureAudioStart(JNIEnv *, jclass) {
+    audio_tap::start();
+}
+
+JNIEXPORT void JNICALL
+Java_org_vita3k_emulator_NativeLib_captureAudioStop(JNIEnv *, jclass) {
+    audio_tap::stop();
+}
+
+/** {sampleRate, channels} of the captured game audio, zeros until the game played something. */
+JNIEXPORT jintArray JNICALL
+Java_org_vita3k_emulator_NativeLib_captureAudioInfo(JNIEnv *env, jclass) {
+    int rate = 0, channels = 0;
+    audio_tap::info(rate, channels);
+    jintArray result = env->NewIntArray(2);
+    const jint values[2] = { rate, channels };
+    env->SetIntArrayRegion(result, 0, 2, values);
+    return result;
+}
+
+JNIEXPORT jint JNICALL
+Java_org_vita3k_emulator_NativeLib_captureAudioRead(JNIEnv *env, jclass, jshortArray dst) {
+    if (!dst)
+        return 0;
+    const jsize cap = env->GetArrayLength(dst);
+    std::vector<int16_t> tmp(static_cast<size_t>(cap));
+    const int n = audio_tap::read(tmp.data(), cap);
+    if (n > 0)
+        env->SetShortArrayRegion(dst, 0, n, tmp.data());
+    return n;
 }
 
 JNIEXPORT jboolean JNICALL

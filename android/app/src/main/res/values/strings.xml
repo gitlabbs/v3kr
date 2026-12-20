@@ -947,4 +947,10 @@
     <string name="live_gallery_save">Save to device</string>
     <string name="live_gallery_saved">Saved to Download/Vita3R/gallery/%s</string>
     <string name="live_gallery_save_failed">Could not save</string>
+    <string name="live_rec_channel">Screen recording</string>
+    <string name="live_rec_notification">Vita3R is recording</string>
+    <string name="live_rec_clean">Clean recording (game and sound only)</string>
+    <string name="live_rec_screen">Screen recording (everything visible)</string>
+    <string name="live_rec_saved">Recording saved to the gallery</string>
+    <string name="live_rec_failed">Recording failed</string>
 </resources>

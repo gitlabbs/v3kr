@@ -93,6 +93,8 @@ public class Emulator extends SDLActivity
     private EmuSurface mSurface;
     private ComposeView imeOverlayView;
     private ComposeView captureOverlayView;
+    private static final int REQ_RECORD_AUDIO = 9101;
+    private static final int REQ_PROJECTION = 9102;
     private ComposeView pauseMenuView;
     private EmulationSessionViewModel sessionViewModel;
     private SettingsViewModel pauseSettingsViewModel;
@@ -1327,9 +1329,33 @@ public class Emulator extends SDLActivity
         ensureOverlayUiOrder();
     }
 
+    /** Simple recording (the whole screen): asks for the microphone-class permission used for the game's sound, then for the capture. */
+    public void startScreenRecording() {
+        if (Build.VERSION.SDK_INT >= 23
+                && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] { android.Manifest.permission.RECORD_AUDIO }, REQ_RECORD_AUDIO);
+            return;
+        }
+        launchProjectionRequest();
+    }
+
+    private void launchProjectionRequest() {
+        android.media.projection.MediaProjectionManager manager =
+                (android.media.projection.MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+        startActivityForResult(manager.createScreenCaptureIntent(), REQ_PROJECTION);
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == REQ_PROJECTION) {
+            if (resultCode == RESULT_OK && data != null) {
+                org.vita3k.emulator.capture.ScreenRecordService.Companion.start(this, resultCode, data);
+            }
+            return;
+        }
 
         switch (requestCode) {
             case FOLDER_ACCESS_SETTINGS_CODE:
@@ -1379,6 +1405,12 @@ public class Emulator extends SDLActivity
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+
+        if (requestCode == REQ_RECORD_AUDIO) {
+            // with or without the sound the recording goes on
+            launchProjectionRequest();
+            return;
+        }
 
         if (requestCode != FOLDER_ACCESS_PERMISSION_CODE) {
             return;

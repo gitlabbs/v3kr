@@ -157,6 +157,14 @@ object NativeLib {
     external fun setPauseReasonEnabled(reasonMask: Int, enabled: Boolean): Boolean
     /** Saves a PNG of the running game's current frame into [folder]; false when nothing could be saved. */
     external fun takeScreenshot(folder: String): Boolean
+    /** Clean capture: current game frame as RGBA pixels scaled to outW x outH into a direct buffer. */
+    external fun captureFrame(dst: java.nio.ByteBuffer, outW: Int, outH: Int): Boolean
+    external fun captureAudioStart()
+    external fun captureAudioStop()
+    /** {sampleRate, channels} of the game audio taken so far; zeros if nothing played yet. */
+    external fun captureAudioInfo(): IntArray
+    /** Moves captured interleaved 16-bit samples into [dst], returns how many. */
+    external fun captureAudioRead(dst: ShortArray): Int
     /** True while PKGj is downloading/installing: the app may keep running in the background. */
     external fun isBackgroundWorkActive(): Boolean
     /** Text of PKGj's status file (key=value lines: state, name, percent, done, total, queue, attempt, max, kind, msg, age). Empty if none. */
