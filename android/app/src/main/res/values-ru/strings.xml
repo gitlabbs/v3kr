@@ -941,7 +941,7 @@
     <string name="live_sys_content">Установка</string>
     <string name="live_sys_browser">Браузер</string>
     <string name="live_sys_photo">Галерея</string>
-    <string name="live_sys_recent">Недавние</string>
+    <string name="live_sys_recent">Календарь</string>
     <string name="live_sys_music">Музыка</string>
     <string name="live_sys_power">Блокировка</string>
     <string name="live_recent_none">Пока нет запущенных игр</string>
@@ -961,4 +961,5 @@
     <string name="live_rec_screen">Запись экрана (видно всё)</string>
     <string name="live_rec_saved">Запись сохранена в галерее</string>
     <string name="live_rec_failed">Запись не удалась</string>
+    <string name="live_calendar_empty">В этот день игры не запускались</string>
 </resources>

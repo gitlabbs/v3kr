@@ -232,6 +232,8 @@ public class Emulator extends SDLActivity
         String gameTitle = getIntent().getStringExtra(EXTRA_GAME_TITLE);
         sessionViewModel = new EmulationSessionViewModel(getApplication());
         sessionViewModel.initialize(currentGameId, gameTitle);
+        org.vita3k.emulator.data.PlaySessions.INSTANCE.begin(
+                this, currentGameId, gameTitle != null ? gameTitle : currentGameId);
         inputManager = (InputManager) getSystemService(Context.INPUT_SERVICE);
         if (inputManager != null) {
             inputManager.registerInputDeviceListener(this, null);
@@ -334,6 +336,7 @@ public class Emulator extends SDLActivity
 
     @Override
     protected void onDestroy() {
+        org.vita3k.emulator.data.PlaySessions.INSTANCE.end(this);
         if (inputManager != null) {
             inputManager.unregisterInputDeviceListener(this);
         }

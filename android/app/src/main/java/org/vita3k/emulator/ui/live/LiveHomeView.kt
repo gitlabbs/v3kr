@@ -291,33 +291,7 @@ fun LiveHomeView(
             LiveGallery(theme = theme, startOnVideos = videos, onClose = { galleryVideos = null })
         }
         if (showRecent) {
-            val recent = apps.filter { it.lastPlayed > 0 }.sortedByDescending { it.lastPlayed }.take(8)
-            androidx.compose.material3.AlertDialog(
-                onDismissRequest = { showRecent = false },
-                title = { Text(stringResource(R.string.live_sys_recent)) },
-                text = {
-                    if (recent.isEmpty()) {
-                        Text(stringResource(R.string.live_recent_none))
-                    } else {
-                        Column {
-                            recent.forEach { a ->
-                                Text(
-                                    a.title,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { showRecent = false; openedId = a.titleId }
-                                        .padding(vertical = 10.dp)
-                                )
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    androidx.compose.material3.TextButton(onClick = { showRecent = false }) {
-                        Text(stringResource(android.R.string.ok))
-                    }
-                }
-            )
+            LiveCalendar(theme = theme, apps = apps, onClose = { showRecent = false })
         }
         if (showThemes) {
             LiveThemeDialog(

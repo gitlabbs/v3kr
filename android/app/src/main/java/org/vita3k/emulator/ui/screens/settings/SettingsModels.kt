@@ -43,14 +43,30 @@ internal enum class SettingsCategory(
     Debug(R.string.settings_tab_debug, Icons.Default.BugReport)
 }
 
+/** The order of the settings tabs: what people change most comes first, the technical ones last. */
+private val SETTINGS_TAB_ORDER = listOf(
+    SettingsCategory.Gpu,
+    SettingsCategory.Controls,
+    SettingsCategory.Audio,
+    SettingsCategory.Core,
+    SettingsCategory.Cpu,
+    SettingsCategory.System,
+    SettingsCategory.Network,
+    SettingsCategory.Camera,
+    SettingsCategory.Emulator,
+    SettingsCategory.Interface,
+    SettingsCategory.Debug
+)
+
 internal fun settingsCategories(isPerApp: Boolean): List<SettingsCategory> {
     // the Interface tab only holds the language picker: it is hidden together with it in the Russian-only release
     val hideInterface = UiLanguages.RUSSIAN_ONLY
-    return if (isPerApp) {
+    val visible = if (isPerApp) {
         SettingsCategory.entries.filter { it != SettingsCategory.Camera && it != SettingsCategory.Interface }
     } else {
         SettingsCategory.entries.filter { !(hideInterface && it == SettingsCategory.Interface) }
     }
+    return visible.sortedBy { SETTINGS_TAB_ORDER.indexOf(it) }
 }
 
 @Composable

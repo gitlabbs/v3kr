@@ -933,7 +933,7 @@
     <string name="live_sys_content">Content Manager</string>
     <string name="live_sys_browser">Browser</string>
     <string name="live_sys_photo">Gallery</string>
-    <string name="live_sys_recent">Recent</string>
+    <string name="live_sys_recent">Calendar</string>
     <string name="live_sys_music">Music</string>
     <string name="live_sys_power">Lock</string>
     <string name="live_recent_none">No games played yet</string>
@@ -953,4 +953,5 @@
     <string name="live_rec_screen">Screen recording (everything visible)</string>
     <string name="live_rec_saved">Recording saved to the gallery</string>
     <string name="live_rec_failed">Recording failed</string>
+    <string name="live_calendar_empty">No games played this day</string>
 </resources>
