@@ -105,7 +105,8 @@ object LiveThemes {
      * distinct pictures (home pages and lock screen) the store gets another one than the first home page.
      */
     fun pkgjImage(theme: LiveTheme): File? {
-        // the store gets one of the theme's NNt.png pictures, a different one each time
+        // the store gets one of the theme's full-size pictures, a different one each time (thumbnails as a fallback)
+        theme.pages.mapNotNull { it.image }.randomOrNull()?.let { return it }
         theme.pages.mapNotNull { it.thumb }.randomOrNull()?.let { return it }
         val all = (theme.pages.mapNotNull { it.image } + listOfNotNull(theme.lockImage)).distinct()
         return all.getOrNull(1) ?: all.firstOrNull() ?: theme.backgroundImage
