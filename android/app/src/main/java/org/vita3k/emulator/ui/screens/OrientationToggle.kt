@@ -34,7 +34,7 @@ private fun Context.findActivity(): Activity? {
 fun OrientationToggle() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
-    var mode by remember { mutableIntStateOf(prefs.getInt("mode", 2)) }
+    var mode by remember { mutableIntStateOf(prefs.getInt("mode", 0)) }
     fun apply(m: Int) {
         context.findActivity()?.requestedOrientation = when (m) {
             1 -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
