@@ -105,6 +105,8 @@ object LiveThemes {
         val sh = (bmp.height * scale).toInt().coerceAtLeast(h)
         val scaled = android.graphics.Bitmap.createScaledBitmap(bmp, sw, sh, true)
         val cropped = android.graphics.Bitmap.createBitmap(scaled, (sw - w) / 2, (sh - h) / 2, w, h)
+        // opaque => the encoder writes a plain RGB PNG, the same kind as PKGj's built-in background
+        cropped.setHasAlpha(false)
         val tmp = File(out.parentFile, "background.png.tmp")
         tmp.outputStream().use { cropped.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         if (!tmp.renameTo(out)) return@runCatching null
