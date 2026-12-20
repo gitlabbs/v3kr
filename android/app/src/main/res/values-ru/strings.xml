@@ -936,4 +936,13 @@
     <string name="translation_remove_confirm">Вернуть оригинальные файлы игры «%1$s»? Русификатор будет удалён.</string>
     <string name="translation_result_replaced">Заменены файлы игры:</string>
     <string name="translation_result_added">Добавлены новые файлы (в игре таких не было; если игра их не читает, перевод не заработает):</string>
+    <string name="live_sys_settings">Настройки</string>
+    <string name="live_sys_trophies">Трофеи</string>
+    <string name="live_sys_content">Установка</string>
+    <string name="live_sys_browser">Браузер</string>
+    <string name="live_sys_photo">Галерея</string>
+    <string name="live_sys_recent">Недавние</string>
+    <string name="live_sys_music">Музыка</string>
+    <string name="live_sys_power">Блокировка</string>
+    <string name="live_recent_none">Пока нет запущенных игр</string>
 </resources>

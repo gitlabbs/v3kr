@@ -346,6 +346,9 @@ fun AppsListScreen(
                             apps = apps,
                             theme = liveTheme,
                             lockBlocked = lockBlocked,
+                            onSettings = onOpenSettings,
+                            onTrophies = onOpenTrophyManager,
+                            onInstall = onInstallClick,
                             onThemeSelected = {
                                 org.vita3k.emulator.ui.live.LiveThemes.select(liveContext, it)
                                 liveTheme = it

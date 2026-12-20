@@ -928,4 +928,13 @@
     <string name="translation_remove_confirm">Restore the original files of “%1$s”? The translation will be removed.</string>
     <string name="translation_result_replaced">Replaced game files:</string>
     <string name="translation_result_added">Added new files (the game had none like them; if the game does not read them, the translation will not work):</string>
+    <string name="live_sys_settings">Settings</string>
+    <string name="live_sys_trophies">Trophies</string>
+    <string name="live_sys_content">Content Manager</string>
+    <string name="live_sys_browser">Browser</string>
+    <string name="live_sys_photo">Gallery</string>
+    <string name="live_sys_recent">Recent</string>
+    <string name="live_sys_music">Music</string>
+    <string name="live_sys_power">Lock</string>
+    <string name="live_recent_none">No games played yet</string>
 </resources>

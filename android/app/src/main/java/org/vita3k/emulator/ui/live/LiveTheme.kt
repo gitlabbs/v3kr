@@ -34,7 +34,9 @@ data class LiveTheme(
     val textColor: Color = Color.White,
     val accent: Color = Color(0xFFF2B84B),
     /** Tint of the top information bar. */
-    val barColor: Color = Color(0x66000000)
+    val barColor: Color = Color(0x66000000),
+    /** System bubble pictures of the theme by file name without extension (Settings, Trophy, Browser ...). */
+    val icons: Map<String, File> = emptyMap()
 ) {
     companion object {
         val Default = LiveTheme()

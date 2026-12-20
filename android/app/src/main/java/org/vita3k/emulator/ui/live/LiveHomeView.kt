@@ -27,7 +27,16 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Palette
@@ -79,10 +88,14 @@ fun LiveHomeView(
     onLaunch: (AppInfo) -> Unit,
     onMenu: (AppInfo) -> Unit,
     onThemeSelected: (LiveTheme) -> Unit = {},
+    onSettings: () -> Unit = {},
+    onTrophies: () -> Unit = {},
+    onInstall: () -> Unit = {},
     lockBlocked: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     var showThemes by remember { mutableStateOf(false) }
+    var showRecent by remember { mutableStateOf(false) }
     var locked by remember { mutableStateOf(false) }
     val homeContext = LocalContext.current
     var musicOn by remember { mutableStateOf(LiveMusic.enabled(homeContext)) }
@@ -125,6 +138,24 @@ fun LiveHomeView(
         onDispose { runCatching { homeContext.unregisterReceiver(receiver) } }
     }
     var openedId by remember { mutableStateOf<String?>(null) }
+    // the system bubbles of the home screen come first, the games follow (useless Vita ones are left out)
+    val systemEntries = listOf(
+        LiveSystem.SETTINGS, LiveSystem.TROPHIES, LiveSystem.CONTENT, LiveSystem.BROWSER,
+        LiveSystem.PHOTO, LiveSystem.RECENT, LiveSystem.MUSIC, LiveSystem.POWER
+    )
+    val entryCount = systemEntries.size + apps.size
+    val runSystem: (LiveSystem) -> Unit = { sys ->
+        when (sys) {
+            LiveSystem.SETTINGS -> onSettings()
+            LiveSystem.TROPHIES -> onTrophies()
+            LiveSystem.CONTENT -> onInstall()
+            LiveSystem.BROWSER -> openUrl(homeContext, "https://4pda.to/forum/index.php?showtopic=1130087")
+            LiveSystem.PHOTO -> openGallery(homeContext)
+            LiveSystem.RECENT -> showRecent = true
+            LiveSystem.MUSIC -> { musicOn = !musicOn; LiveMusic.setEnabled(homeContext, musicOn) }
+            LiveSystem.POWER -> locked = true
+        }
+    }
     val opened = apps.firstOrNull { it.titleId == openedId }
     BackHandler(enabled = opened != null && !locked) { openedId = null }
 
@@ -143,7 +174,7 @@ fun LiveHomeView(
                 val columns = if (landscape) 6 else 3
                 val rows = if (landscape) 2 else 4
                 val perPage = columns * rows
-                val pages = ((apps.size + perPage - 1) / perPage).coerceAtLeast(1)
+                val pages = ((entryCount + perPage - 1) / perPage).coerceAtLeast(1)
                 val pagerState = rememberPagerState(pageCount = { pages })
                 Column(modifier = Modifier.fillMaxSize()) {
                     HorizontalPager(
@@ -152,7 +183,7 @@ fun LiveHomeView(
                             .weight(1f)
                             .fillMaxWidth()
                     ) { page ->
-                        val pageApps = apps.drop(page * perPage).take(perPage)
+                        val firstIndex = page * perPage
                         val look = theme.pages.takeIf { it.isNotEmpty() }?.get(page % theme.pages.size)
                         val pageTheme = if (look == null) theme else theme.copy(
                             textColor = look.fontColor ?: theme.textColor
@@ -179,12 +210,21 @@ fun LiveHomeView(
                                     horizontalArrangement = Arrangement.SpaceEvenly
                                 ) {
                                     for (c in 0 until columns) {
-                                        val app = pageApps.getOrNull(r * columns + c)
+                                        val index = firstIndex + r * columns + c
+                                        val sys = systemEntries.getOrNull(index)
+                                        val app = if (sys == null) apps.getOrNull(index - systemEntries.size) else null
                                         Box(
                                             modifier = Modifier.weight(1f),
                                             contentAlignment = Alignment.TopCenter
                                         ) {
-                                            if (app != null) {
+                                            if (sys != null) {
+                                                LiveSystemBubble(
+                                                    sys = sys,
+                                                    theme = pageTheme,
+                                                    active = sys != LiveSystem.MUSIC || musicOn,
+                                                    onClick = { runSystem(sys) }
+                                                )
+                                            } else if (app != null) {
                                                 LiveBubble(
                                                     app = app,
                                                     theme = pageTheme,
@@ -248,6 +288,35 @@ fun LiveHomeView(
         if (locked) {
             BackHandler { locked = false }
             LiveLockScreen(theme = theme, apps = apps, onUnlock = { locked = false })
+        }
+        if (showRecent) {
+            val recent = apps.filter { it.lastPlayed > 0 }.sortedByDescending { it.lastPlayed }.take(8)
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { showRecent = false },
+                title = { Text(stringResource(R.string.live_sys_recent)) },
+                text = {
+                    if (recent.isEmpty()) {
+                        Text(stringResource(R.string.live_recent_none))
+                    } else {
+                        Column {
+                            recent.forEach { a ->
+                                Text(
+                                    a.title,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { showRecent = false; openedId = a.titleId }
+                                        .padding(vertical = 10.dp)
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = { showRecent = false }) {
+                        Text(stringResource(android.R.string.ok))
+                    }
+                }
+            )
         }
         if (showThemes) {
             LiveThemeDialog(
@@ -509,5 +578,86 @@ private fun LiveGameScreen(
         ) {
             Text("✕", color = Color.White, fontSize = 22.sp)
         }
+    }
+}
+
+
+private enum class LiveSystem(
+    val themeIcon: String,
+    val label: Int,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector
+) {
+    SETTINGS("Settings", R.string.live_sys_settings, Icons.Default.Settings),
+    TROPHIES("Trophy", R.string.live_sys_trophies, Icons.Default.EmojiEvents),
+    CONTENT("ContentsManager", R.string.live_sys_content, Icons.Default.Add),
+    BROWSER("Browser", R.string.live_sys_browser, Icons.Default.Public),
+    PHOTO("Photo", R.string.live_sys_photo, Icons.Default.PhotoLibrary),
+    RECENT("Calendar", R.string.live_sys_recent, Icons.Default.History),
+    MUSIC("Music", R.string.live_sys_music, Icons.Default.MusicNote),
+    POWER("Power", R.string.live_sys_power, Icons.Default.Lock)
+}
+
+private fun openUrl(context: Context, url: String) {
+    runCatching {
+        context.startActivity(
+            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+}
+
+private fun openGallery(context: Context) {
+    val gallery = android.content.Intent.makeMainSelectorActivity(
+        android.content.Intent.ACTION_MAIN, android.content.Intent.CATEGORY_APP_GALLERY
+    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (runCatching { context.startActivity(gallery) }.isFailure) {
+        runCatching {
+            context.startActivity(
+                android.content.Intent(
+                    android.content.Intent.ACTION_VIEW,
+                    android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+    }
+}
+
+@Composable
+private fun LiveSystemBubble(sys: LiveSystem, theme: LiveTheme, active: Boolean, onClick: () -> Unit) {
+    val picture = theme.icons[sys.themeIcon]
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .padding(vertical = 4.dp)
+            .clickable(onClick = onClick)
+            .alpha(if (active) 1f else 0.5f)
+    ) {
+        if (picture != null) {
+            AsyncImage(
+                model = picture,
+                contentDescription = stringResource(sys.label),
+                modifier = Modifier.size(78.dp)
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(78.dp)
+                    .shadow(8.dp, CircleShape)
+                    .clip(CircleShape)
+                    .background(theme.accent.copy(alpha = 0.35f))
+                    .border(2.dp, theme.textColor.copy(alpha = 0.55f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(sys.icon, contentDescription = null, tint = theme.textColor, modifier = Modifier.size(36.dp))
+            }
+        }
+        Text(
+            stringResource(sys.label),
+            color = theme.textColor,
+            fontSize = 12.sp,
+            maxLines = 1,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 4.dp).width(86.dp)
+        )
     }
 }
