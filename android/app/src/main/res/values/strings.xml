@@ -944,4 +944,7 @@
     <string name="live_sys_video">Video</string>
     <string name="live_shot_saved">Screenshot saved</string>
     <string name="live_shot_failed">Could not take a screenshot</string>
+    <string name="live_gallery_save">Save to device</string>
+    <string name="live_gallery_saved">Saved to Download/Vita3R/gallery/%s</string>
+    <string name="live_gallery_save_failed">Could not save</string>
 </resources>

@@ -952,4 +952,7 @@
     <string name="live_sys_video">Видео</string>
     <string name="live_shot_saved">Снимок сохранён</string>
     <string name="live_shot_failed">Не удалось сделать снимок</string>
+    <string name="live_gallery_save">Сохранить на устройство</string>
+    <string name="live_gallery_saved">Сохранено в Загрузки/Vita3R/gallery/%s</string>
+    <string name="live_gallery_save_failed">Не удалось сохранить</string>
 </resources>
