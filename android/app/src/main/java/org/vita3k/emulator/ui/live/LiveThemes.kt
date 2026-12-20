@@ -96,6 +96,21 @@ object LiveThemes {
         return all.getOrNull(1) ?: all.firstOrNull() ?: theme.backgroundImage
     }
 
+    private fun convertForPkgj(src: File, out: File): String? = runCatching {
+        val bmp = android.graphics.BitmapFactory.decodeFile(src.path) ?: return@runCatching null
+        val w = 960
+        val h = 544
+        val scale = maxOf(w.toFloat() / bmp.width, h.toFloat() / bmp.height)
+        val sw = (bmp.width * scale).toInt().coerceAtLeast(w)
+        val sh = (bmp.height * scale).toInt().coerceAtLeast(h)
+        val scaled = android.graphics.Bitmap.createScaledBitmap(bmp, sw, sh, true)
+        val cropped = android.graphics.Bitmap.createBitmap(scaled, (sw - w) / 2, (sh - h) / 2, w, h)
+        val tmp = File(out.parentFile, "background.png.tmp")
+        tmp.outputStream().use { cropped.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        if (!tmp.renameTo(out)) return@runCatching null
+        "ux0:data/vita3r/theme/background.png"
+    }.getOrNull()
+
     /** Small key=value file for PKGj: wallpaper path (Vita style) and colours as 0xAARRGGBB. */
     private fun writeShared(theme: LiveTheme) {
         runCatching {
@@ -109,8 +124,12 @@ object LiveThemes {
             fun hex(c: Color) = "0x%08X".format(c.toArgb())
             // resolve() returns canonical files (storage symlinks resolved), so compare against the canonical folder
             val root = File(themeRoot(), theme.id).canonicalPath
-            val bg = pkgjImage(theme)?.canonicalPath?.takeIf { it.startsWith("$root/") }
-                ?.let { "ux0:theme/${theme.id}/${it.removePrefix("$root/")}" }.orEmpty()
+            val picture = pkgjImage(theme)
+            // PKGj only reads plain RGBA pictures reliably (Vita themes use palette PNGs of odd sizes), so hand it a
+            // converted 960x544 copy; fall back to the original path if the conversion fails
+            val bg = picture?.let { convertForPkgj(it, File(dir, "background.png")) }
+                ?: picture?.canonicalPath?.takeIf { it.startsWith("$root/") }
+                    ?.let { "ux0:theme/${theme.id}/${it.removePrefix("$root/")}" }.orEmpty()
             val tmp = File(dir, "current.txt.tmp")
             tmp.writeText(
                 "id=${theme.id}\nbackground=$bg\nbar=${hex(theme.barColor)}\n" +
