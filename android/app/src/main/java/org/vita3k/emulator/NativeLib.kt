@@ -155,6 +155,8 @@ object NativeLib {
     external fun setInputIntercepted(intercepted: Boolean): Boolean
     /** Enables or clears a specific native pause reason bit for the running app session. */
     external fun setPauseReasonEnabled(reasonMask: Int, enabled: Boolean): Boolean
+    /** Saves a PNG of the running game's current frame into [folder]; false when nothing could be saved. */
+    external fun takeScreenshot(folder: String): Boolean
     /** True while PKGj is downloading/installing: the app may keep running in the background. */
     external fun isBackgroundWorkActive(): Boolean
     /** Text of PKGj's status file (key=value lines: state, name, percent, done, total, queue, attempt, max, kind, msg, age). Empty if none. */

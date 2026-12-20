@@ -23,6 +23,8 @@
 #include <string>
 #include <vector>
 
+#include <filesystem>
+
 struct AppLaunchRequest;
 struct EmuEnvState;
 
@@ -32,3 +34,5 @@ ExitCode run_app(EmuEnvState &emuenv, int32_t main_module_id);
 ExitCode run_app(EmuEnvState &emuenv, int32_t main_module_id, const AppLaunchRequest &launch_request);
 void toggle_texture_replacement(EmuEnvState &emuenv);
 void take_screenshot(EmuEnvState &emuenv);
+/// Saves the current frame into save_folder (PNG when force_png or screenshots are off in the config).
+bool take_screenshot_to(EmuEnvState &emuenv, const std::filesystem::path &save_folder, bool force_png = true);

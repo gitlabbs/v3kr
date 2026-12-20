@@ -11,6 +11,7 @@
 #include "jni_string.h"
 
 #include <app/functions.h>
+#include "interface.h"
 #include <ime/keyboard.h>
 #include <io/state.h>
 #include <util/background_activity.h>
@@ -250,6 +251,20 @@ Java_org_vita3k_emulator_Emulator_setNativeDisplayRotation(JNIEnv *, jobject, ji
         return;
 
     set_display_rotation(emuenv->motion, rotation);
+}
+
+/** Saves a PNG of the running game's current frame into the given folder (the in-app gallery). */
+JNIEXPORT jboolean JNICALL
+Java_org_vita3k_emulator_NativeLib_takeScreenshot(JNIEnv *env, jclass, jstring folder) {
+    auto *emuenv = get_emuenv();
+    if (!emuenv || !folder)
+        return JNI_FALSE;
+    const char *chars = env->GetStringUTFChars(folder, nullptr);
+    if (!chars)
+        return JNI_FALSE;
+    const std::filesystem::path path(chars);
+    env->ReleaseStringUTFChars(folder, chars);
+    return take_screenshot_to(*emuenv, path, true) ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT jboolean JNICALL

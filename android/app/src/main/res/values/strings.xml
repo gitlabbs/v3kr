@@ -937,4 +937,11 @@
     <string name="live_sys_music">Music</string>
     <string name="live_sys_power">Lock</string>
     <string name="live_recent_none">No games played yet</string>
+    <string name="live_gallery_photos">Photos</string>
+    <string name="live_gallery_videos">Videos</string>
+    <string name="live_gallery_empty">Nothing here yet</string>
+    <string name="live_gallery_delete">Delete</string>
+    <string name="live_sys_video">Video</string>
+    <string name="live_shot_saved">Screenshot saved</string>
+    <string name="live_shot_failed">Could not take a screenshot</string>
 </resources>

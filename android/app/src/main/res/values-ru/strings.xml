@@ -945,4 +945,11 @@
     <string name="live_sys_music">Музыка</string>
     <string name="live_sys_power">Блокировка</string>
     <string name="live_recent_none">Пока нет запущенных игр</string>
+    <string name="live_gallery_photos">Фото</string>
+    <string name="live_gallery_videos">Видео</string>
+    <string name="live_gallery_empty">Пока пусто</string>
+    <string name="live_gallery_delete">Удалить</string>
+    <string name="live_sys_video">Видео</string>
+    <string name="live_shot_saved">Снимок сохранён</string>
+    <string name="live_shot_failed">Не удалось сделать снимок</string>
 </resources>

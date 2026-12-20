@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Palette
@@ -96,6 +97,7 @@ fun LiveHomeView(
 ) {
     var showThemes by remember { mutableStateOf(false) }
     var showRecent by remember { mutableStateOf(false) }
+    var galleryVideos by remember { mutableStateOf<Boolean?>(null) }
     var locked by remember { mutableStateOf(false) }
     val homeContext = LocalContext.current
     var musicOn by remember { mutableStateOf(LiveMusic.enabled(homeContext)) }
@@ -141,7 +143,7 @@ fun LiveHomeView(
     // the system bubbles of the home screen come first, the games follow (useless Vita ones are left out)
     val systemEntries = listOf(
         LiveSystem.SETTINGS, LiveSystem.TROPHIES, LiveSystem.CONTENT, LiveSystem.BROWSER,
-        LiveSystem.PHOTO, LiveSystem.RECENT, LiveSystem.MUSIC, LiveSystem.POWER
+        LiveSystem.PHOTO, LiveSystem.VIDEO, LiveSystem.RECENT, LiveSystem.MUSIC, LiveSystem.POWER
     )
     val entryCount = systemEntries.size + apps.size
     val runSystem: (LiveSystem) -> Unit = { sys ->
@@ -150,7 +152,8 @@ fun LiveHomeView(
             LiveSystem.TROPHIES -> onTrophies()
             LiveSystem.CONTENT -> onInstall()
             LiveSystem.BROWSER -> openUrl(homeContext, "https://4pda.to/forum/index.php?showtopic=1130087")
-            LiveSystem.PHOTO -> openGallery(homeContext)
+            LiveSystem.PHOTO -> galleryVideos = false
+            LiveSystem.VIDEO -> galleryVideos = true
             LiveSystem.RECENT -> showRecent = true
             LiveSystem.MUSIC -> { musicOn = !musicOn; LiveMusic.setEnabled(homeContext, musicOn) }
             LiveSystem.POWER -> locked = true
@@ -288,6 +291,9 @@ fun LiveHomeView(
         if (locked) {
             BackHandler { locked = false }
             LiveLockScreen(theme = theme, apps = apps, onUnlock = { locked = false })
+        }
+        galleryVideos?.let { videos ->
+            LiveGallery(theme = theme, startOnVideos = videos, onClose = { galleryVideos = null })
         }
         if (showRecent) {
             val recent = apps.filter { it.lastPlayed > 0 }.sortedByDescending { it.lastPlayed }.take(8)
@@ -592,6 +598,7 @@ private enum class LiveSystem(
     CONTENT("ContentsManager", R.string.live_sys_content, Icons.Default.Add),
     BROWSER("Browser", R.string.live_sys_browser, Icons.Default.Public),
     PHOTO("Photo", R.string.live_sys_photo, Icons.Default.PhotoLibrary),
+    VIDEO("Video", R.string.live_sys_video, Icons.Default.Videocam),
     RECENT("Calendar", R.string.live_sys_recent, Icons.Default.History),
     MUSIC("Music", R.string.live_sys_music, Icons.Default.MusicNote),
     POWER("Power", R.string.live_sys_power, Icons.Default.Lock)

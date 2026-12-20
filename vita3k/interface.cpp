@@ -743,21 +743,24 @@ static std::vector<uint32_t> get_current_app_frame(EmuEnvState &emuenv, uint32_t
 void take_screenshot(EmuEnvState &emuenv) {
     if (emuenv.cfg.screenshot_format == None)
         return;
+    take_screenshot_to(emuenv, emuenv.shared_path / "screenshots" / fmt::format("{}", string_utils::remove_special_chars(emuenv.current_app_title)));
+}
 
+bool take_screenshot_to(EmuEnvState &emuenv, const fs::path &save_folder, bool force_png) {
     if (emuenv.io.title_id.empty()) {
         LOG_ERROR("Trying to take a screenshot while not ingame");
-        return;
+        return false;
     }
 
     uint32_t width, height;
     auto frame = get_current_app_frame(emuenv, width, height);
     if (frame.empty()) {
         LOG_ERROR("Failed to take screenshot");
-        return;
+        return false;
     }
 
-    const fs::path save_folder = emuenv.shared_path / "screenshots" / fmt::format("{}", string_utils::remove_special_chars(emuenv.current_app_title));
     fs::create_directories(save_folder);
+    const int format = (force_png || emuenv.cfg.screenshot_format == None) ? PNG : emuenv.cfg.screenshot_format;
 
     auto t = std::time(nullptr);
     struct tm localtime;
@@ -767,20 +770,20 @@ void take_screenshot(EmuEnvState &emuenv) {
     localtime_r(&t, &localtime);
 #endif
 
-    const auto img_format = emuenv.cfg.screenshot_format == JPEG ? ".jpg" : ".png";
+    const auto img_format = format == JPEG ? ".jpg" : ".png";
     const fs::path save_file = save_folder / fmt::format("{}_{:%Y-%m-%d-%H%M%OS}{}", string_utils::remove_special_chars(emuenv.current_app_title), localtime, img_format);
     constexpr int quality = 85; // google recommended value
-    if (emuenv.cfg.screenshot_format == JPEG) {
-        if (stbi_write_jpg(fs_utils::path_to_utf8(save_file).c_str(), width, height, 4, frame.data(), quality) == 1)
-            LOG_INFO("Successfully saved screenshot to {}", save_file);
-        else
-            LOG_INFO("Failed to save screenshot");
+    bool ok;
+    if (format == JPEG) {
+        ok = stbi_write_jpg(fs_utils::path_to_utf8(save_file).c_str(), width, height, 4, frame.data(), quality) == 1;
     } else {
-        if (stbi_write_png(fs_utils::path_to_utf8(save_file).c_str(), width, height, 4, frame.data(), width * 4) == 1)
-            LOG_INFO("Successfully saved screenshot to {}", save_file);
-        else
-            LOG_INFO("Failed to save screenshot");
+        ok = stbi_write_png(fs_utils::path_to_utf8(save_file).c_str(), width, height, 4, frame.data(), width * 4) == 1;
     }
+    if (ok)
+        LOG_INFO("Successfully saved screenshot to {}", save_file);
+    else
+        LOG_INFO("Failed to save screenshot");
+    return ok;
 }
 
 ExitCode load_app(int32_t &main_module_id, EmuEnvState &emuenv) {

@@ -65,6 +65,7 @@ import org.vita3k.emulator.overlay.InputOverlay;
 import org.vita3k.emulator.overlay.OverlayLayout;
 import org.vita3k.emulator.overlay.OverlayStore;
 import org.vita3k.emulator.ui.screens.emulation.NativeImeOverlayHost;
+import org.vita3k.emulator.ui.screens.emulation.CaptureOverlayHost;
 import org.vita3k.emulator.ui.screens.emulation.EmulationPauseMenuHost;
 import org.vita3k.emulator.ui.viewmodel.EmulationSessionViewModel;
 import org.vita3k.emulator.ui.viewmodel.SettingsViewModel;
@@ -91,6 +92,7 @@ public class Emulator extends SDLActivity
     private String currentGameId = "";
     private EmuSurface mSurface;
     private ComposeView imeOverlayView;
+    private ComposeView captureOverlayView;
     private ComposeView pauseMenuView;
     private EmulationSessionViewModel sessionViewModel;
     private SettingsViewModel pauseSettingsViewModel;
@@ -236,6 +238,7 @@ public class Emulator extends SDLActivity
         refreshControllerOverlayScope();
         syncOverlayFromSession();
         installImeOverlay();
+        installCaptureOverlay();
         installPauseMenu();
         installKeyboardVisibilityListener();
         refreshUiState(false);
@@ -956,6 +959,9 @@ public class Emulator extends SDLActivity
         if (imeOverlayView != null) {
             imeOverlayView.bringToFront();
         }
+        if (captureOverlayView != null) {
+            captureOverlayView.bringToFront();
+        }
         if (pauseMenuView != null) {
             pauseMenuView.bringToFront();
         }
@@ -1448,6 +1454,32 @@ public class Emulator extends SDLActivity
                 sessionViewModel,
                 getPauseSettingsViewModel(),
                 getPauseGlobalSettingsViewModel());
+    }
+
+    private void installCaptureOverlay() {
+        if (!(SDLActivity.getContentView() instanceof ViewGroup))
+            return;
+
+        ViewGroup contentView = (ViewGroup) SDLActivity.getContentView();
+        prepareComposeHostView(contentView);
+        captureOverlayView = new ComposeView(this);
+        prepareComposeOverlayView(captureOverlayView);
+        if (contentView instanceof RelativeLayout) {
+            RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+            params.addRule(RelativeLayout.CENTER_HORIZONTAL);
+            params.topMargin = 12;
+            captureOverlayView.setLayoutParams(params);
+        } else {
+            captureOverlayView.setLayoutParams(new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        contentView.addView(captureOverlayView);
+        CaptureOverlayHost.attach(captureOverlayView);
+        ensureOverlayUiOrder();
     }
 
     private void installImeOverlay() {

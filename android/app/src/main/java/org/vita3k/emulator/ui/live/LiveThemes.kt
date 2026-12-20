@@ -175,7 +175,7 @@ object LiveThemes {
         val indicator = color(tag(xml, "m_indicatorColor"))
         val font = color(tag(bgBlock, "m_fontColor"))
         val d = LiveTheme.Default
-        val icons = listOf("Settings", "Trophy", "ContentsManager", "Power", "Music", "Calendar", "Browser", "Photo")
+        val icons = listOf("Settings", "Trophy", "ContentsManager", "Power", "Music", "Calendar", "Browser", "Photo", "Video")
             .mapNotNull { n -> resolve(dir, "$n.png")?.let { n to it } }.toMap()
         return d.copy(
             icons = icons,
