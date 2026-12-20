@@ -126,7 +126,7 @@ fun LiveThemeDialog(
                 Text(stringResource(R.string.live_auto_lock), modifier = Modifier.weight(1f))
                 androidx.compose.material3.Switch(checked = autoLock, onCheckedChange = onAutoLock)
             }
-            if (themes.size - 1 > 2) {
+            if (themes.size > 2) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
