@@ -7,6 +7,7 @@ import android.os.BatteryManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -546,6 +547,7 @@ private fun LiveGameScreen(
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
+                .verticalScroll(androidx.compose.foundation.rememberScrollState())
                 .padding(24.dp)
                 .clip(RoundedCornerShape(28.dp))
                 .background(theme.barColor.copy(alpha = 0.7f))
@@ -561,7 +563,7 @@ private fun LiveGameScreen(
                     contentDescription = app.title,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(160.dp)
+                        .size(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp > androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp) 96.dp else 160.dp)
                         .shadow(16.dp, RoundedCornerShape(80.dp))
                         .clip(CircleShape)
                 )

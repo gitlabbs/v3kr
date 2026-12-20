@@ -176,6 +176,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val decor = window.decorView
+        for (d in longArrayOf(100, 400, 1000)) {
+            decor.postDelayed({ androidx.core.view.ViewCompat.requestApplyInsets(decor) }, d)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 

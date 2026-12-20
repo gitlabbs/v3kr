@@ -41,6 +41,14 @@ fun OrientationToggle() {
             2 -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
             else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
+        // Re-dispatch window insets after rotation so no stale landscape bar padding stays.
+        val act = context.findActivity()
+        val decor = act?.window?.decorView
+        if (decor != null) {
+            for (d in longArrayOf(300, 800, 1500)) {
+                decor.postDelayed({ androidx.core.view.ViewCompat.requestApplyInsets(decor) }, d)
+            }
+        }
     }
     LaunchedEffect(Unit) { apply(mode) }
     IconButton(onClick = {
