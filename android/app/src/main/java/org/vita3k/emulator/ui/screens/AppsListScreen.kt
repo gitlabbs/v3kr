@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FilterList
@@ -163,6 +164,7 @@ fun AppsListScreen(
             kotlinx.coroutines.delay(2500)
         }
     }
+    var liveThemesRequest by remember { mutableIntStateOf(0) }
     var actionTargetApp by remember { mutableStateOf<AppInfo?>(null) }
     var pendingAction by remember { mutableStateOf<AppAction?>(null) }
     var showBatchDeleteConfirm by remember { mutableStateOf(false) }
@@ -172,8 +174,18 @@ fun AppsListScreen(
         Scaffold(
             containerColor = Color.Transparent,
             floatingActionButton = {
-                FloatingActionButton(onClick = onInstallClick) {
-                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.apps_list_cd_install))
+                androidx.compose.foundation.layout.Row(
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
+                ) {
+                    if (viewMode == ViewMode.LIVE) {
+                        androidx.compose.material3.SmallFloatingActionButton(onClick = { liveThemesRequest++ }) {
+                            Icon(Icons.Default.Palette, contentDescription = stringResource(R.string.live_themes))
+                        }
+                    }
+                    FloatingActionButton(onClick = onInstallClick) {
+                        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.apps_list_cd_install))
+                    }
                 }
             },
             topBar = {
@@ -198,7 +210,10 @@ fun AppsListScreen(
                             if (selectionMode) {
                                 Text(pluralStringResource(R.plurals.apps_list_n_selected, selectedAppIds.size, selectedAppIds.size))
                             } else {
-                                AppsListTitle(onClick = onExtensionClick)
+                                androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                    AppsListTitle(onClick = onExtensionClick)
+                                    OrientationToggle()
+                                }
                             }
                         },
                         navigationIcon = {
@@ -346,6 +361,7 @@ fun AppsListScreen(
                             apps = apps,
                             theme = liveTheme,
                             lockBlocked = lockBlocked,
+                            themesRequest = liveThemesRequest,
                             onSettings = onOpenSettings,
                             onTrophies = onOpenTrophyManager,
                             onInstall = onInstallClick,

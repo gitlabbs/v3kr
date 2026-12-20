@@ -92,10 +92,13 @@ fun LiveHomeView(
     onSettings: () -> Unit = {},
     onTrophies: () -> Unit = {},
     onInstall: () -> Unit = {},
+    themesRequest: Int = 0,
     lockBlocked: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     var showThemes by remember { mutableStateOf(false) }
+    // the palette button lives next to the "+" button of the screen; it asks for the theme dialog here
+    androidx.compose.runtime.LaunchedEffect(themesRequest) { if (themesRequest > 0) showThemes = true }
     var showRecent by remember { mutableStateOf(false) }
     var galleryVideos by remember { mutableStateOf<Boolean?>(null) }
     var locked by remember { mutableStateOf(false) }
@@ -165,13 +168,6 @@ fun LiveHomeView(
     Box(modifier = modifier.fillMaxSize()) {
         LiveBackground(theme)
         Column(modifier = Modifier.fillMaxSize()) {
-            LiveInfoBar(
-                theme,
-                onThemes = { showThemes = true },
-                musicOn = musicOn,
-                hasMusic = theme.bgm != null,
-                onMusic = { musicOn = !musicOn; LiveMusic.setEnabled(homeContext, musicOn) }
-            )
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val landscape = maxWidth > maxHeight
                 val columns = if (landscape) 6 else 3
@@ -179,12 +175,10 @@ fun LiveHomeView(
                 val perPage = columns * rows
                 val pages = ((entryCount + perPage - 1) / perPage).coerceAtLeast(1)
                 val pagerState = rememberPagerState(pageCount = { pages })
-                Column(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.fillMaxSize()) {
                     HorizontalPager(
                         state = pagerState,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
+                        modifier = Modifier.fillMaxSize()
                     ) { page ->
                         val firstIndex = page * perPage
                         val look = theme.pages.takeIf { it.isNotEmpty() }?.get(page % theme.pages.size)
@@ -204,7 +198,7 @@ fun LiveHomeView(
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 34.dp),
                             verticalArrangement = Arrangement.SpaceEvenly
                         ) {
                             for (r in 0 until rows) {
@@ -247,6 +241,7 @@ fun LiveHomeView(
                     if (pages > 1) {
                         Row(
                             modifier = Modifier
+                                .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
                                 .padding(bottom = 10.dp),
                             horizontalArrangement = Arrangement.Center
@@ -341,7 +336,9 @@ fun LiveHomeView(
 @Composable
 private fun LiveBackground(theme: LiveTheme) {
     val image = theme.backgroundImage
-    if (image != null && image.isFile) {
+    // pages bring their own wallpapers; drawing this one too would show the picture twice, shifted
+    val pagesHaveImages = theme.pages.any { it.image != null }
+    if (image != null && image.isFile && !pagesHaveImages) {
         AsyncImage(
             model = image,
             contentDescription = null,
