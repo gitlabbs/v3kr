@@ -103,6 +103,11 @@ fun LiveHomeView(
     var showRecent by remember { mutableStateOf(false) }
     var showExit by remember { mutableStateOf(false) }
     var galleryVideos by remember { mutableStateOf<Boolean?>(null) }
+    // number of game updates the store (PKGj) has for the installed games
+    var storeUpdates by remember { mutableStateOf<Int?>(null) }
+    androidx.compose.runtime.LaunchedEffect(apps) {
+        storeUpdates = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { StoreUpdates.count(apps) }
+    }
     var locked by remember { mutableStateOf(false) }
     val homeContext = LocalContext.current
     var musicOn by remember { mutableStateOf(LiveMusic.enabled(homeContext)) }
@@ -226,6 +231,7 @@ fun LiveHomeView(
                                             } else if (app != null) {
                                                 LiveBubble(
                                                     app = app,
+                                                    badge = if (app.titleId == "PKGJ00000") storeUpdates else null,
                                                     theme = pageTheme,
                                                     onClick = { openedId = app.titleId },
                                                     onLongClick = { onMenu(app) }
@@ -423,7 +429,8 @@ private fun LiveBubble(
     app: AppInfo,
     theme: LiveTheme,
     onClick: () -> Unit,
-    onLongClick: () -> Unit
+    onLongClick: () -> Unit,
+    badge: Int? = null
 ) {
     val haptic = LocalHapticFeedback.current
     Column(
@@ -440,6 +447,7 @@ private fun LiveBubble(
     ) {
         val icon = app.iconFile
         val shape = CircleShape
+        Box {
         if (icon != null) {
             AsyncImage(
                 model = icon,
@@ -462,6 +470,31 @@ private fun LiveBubble(
             ) {
                 Text(app.title.take(2).uppercase(), color = theme.textColor, fontWeight = FontWeight.Bold)
             }
+        }
+        if (badge != null) {
+            // the corner badge of the Vita: yellow with the number of updates, blue when there is nothing new
+            val picture = theme.icons[if (badge > 0) "yellow" else "noinfo"]
+            Box(modifier = Modifier.align(Alignment.TopEnd).size(34.dp), contentAlignment = Alignment.Center) {
+                if (picture != null) {
+                    AsyncImage(model = picture, contentDescription = null, modifier = Modifier.fillMaxSize())
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(if (badge > 0) Color(0xFFF2B84B) else Color(0xFF4A90D9))
+                    )
+                }
+                if (badge > 0) {
+                    Text(
+                        badge.toString(),
+                        color = Color(0xFF202020),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
         }
         Text(
             app.title,

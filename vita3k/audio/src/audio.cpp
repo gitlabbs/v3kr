@@ -19,6 +19,8 @@
 #include <audio/tap.h>
 
 #include <algorithm>
+#include <chrono>
+#include <map>
 
 #include <audio/impl/cubeb_audio.h>
 #include <audio/impl/sdl_audio.h>
@@ -100,27 +102,28 @@ AudioOutPortPtr AudioState::open_port(int nb_channels, int freq, int nb_sample) 
 }
 
 namespace audio_tap {
+struct PortBuffer {
+    int rate = 0;
+    std::vector<int16_t> data;
+    std::chrono::steady_clock::time_point last_feed;
+};
+
 static std::mutex tap_mutex;
-static std::vector<int16_t> tap_data;
+static std::map<const void *, PortBuffer> tap_ports;
 static std::atomic<bool> tap_active{ false };
-static const void *tap_port = nullptr;
 static int tap_rate = 0;
-static int tap_channels = 0;
 
 void start() {
     std::lock_guard lock(tap_mutex);
-    tap_data.clear();
-    tap_port = nullptr;
+    tap_ports.clear();
     tap_rate = 0;
-    tap_channels = 0;
     tap_active = true;
 }
 
 void stop() {
     tap_active = false;
     std::lock_guard lock(tap_mutex);
-    tap_data.clear();
-    tap_port = nullptr;
+    tap_ports.clear();
 }
 
 bool active() {
@@ -131,42 +134,62 @@ void feed(const void *port, int freq, int channels, const void *data, int bytes)
     if (!tap_active || !data || bytes <= 0 || freq <= 0 || channels < 1 || channels > 2)
         return;
     std::lock_guard lock(tap_mutex);
-    // follow the first port that plays; mixing several ports would need a mixer
-    if (!tap_port) {
-        tap_port = port;
+    // the first port fixes the sample rate; ports at another rate are left out (no resampler here)
+    if (tap_rate == 0)
         tap_rate = freq;
-        tap_channels = 2;
-    }
-    if (tap_port != port)
+    if (freq != tap_rate)
         return;
+    PortBuffer &buf = tap_ports[port];
+    buf.rate = freq;
+    buf.last_feed = std::chrono::steady_clock::now();
     const int16_t *in = static_cast<const int16_t *>(data);
     const int samples = bytes / 2;
     if (channels == 1) {
         for (int i = 0; i < samples; i++) {
-            tap_data.push_back(in[i]);
-            tap_data.push_back(in[i]);
+            buf.data.push_back(in[i]);
+            buf.data.push_back(in[i]);
         }
     } else {
-        tap_data.insert(tap_data.end(), in, in + samples);
+        buf.data.insert(buf.data.end(), in, in + samples);
     }
-    // keep at most two seconds
+    // keep at most two seconds per port
     const size_t limit = static_cast<size_t>(tap_rate) * 2 * 2;
-    if (tap_data.size() > limit)
-        tap_data.erase(tap_data.begin(), tap_data.begin() + (tap_data.size() - limit));
+    if (buf.data.size() > limit)
+        buf.data.erase(buf.data.begin(), buf.data.begin() + (buf.data.size() - limit));
 }
 
 void info(int &rate, int &channels) {
     std::lock_guard lock(tap_mutex);
     rate = tap_rate;
-    channels = tap_channels;
+    channels = tap_rate > 0 ? 2 : 0;
 }
 
+// all ports that play (main, background music, ...) are mixed together
 int read(int16_t *out, int max_samples) {
     std::lock_guard lock(tap_mutex);
-    const int n = static_cast<int>(std::min<size_t>(tap_data.size(), static_cast<size_t>(max_samples)));
-    if (n > 0) {
-        std::copy(tap_data.begin(), tap_data.begin() + n, out);
-        tap_data.erase(tap_data.begin(), tap_data.begin() + n);
+    const auto now = std::chrono::steady_clock::now();
+    int n = 0;
+    for (auto it = tap_ports.begin(); it != tap_ports.end();) {
+        // a port that has not played for a while was closed
+        if (it->second.data.empty() && now - it->second.last_feed > std::chrono::seconds(2)) {
+            it = tap_ports.erase(it);
+            continue;
+        }
+        n = std::max(n, static_cast<int>(std::min<size_t>(it->second.data.size(), static_cast<size_t>(max_samples))));
+        ++it;
+    }
+    // whole stereo frames only
+    n &= ~1;
+    if (n <= 0)
+        return 0;
+    std::fill(out, out + n, static_cast<int16_t>(0));
+    for (auto &[_, port] : tap_ports) {
+        const int k = static_cast<int>(std::min<size_t>(port.data.size(), static_cast<size_t>(n)));
+        for (int i = 0; i < k; i++) {
+            const int mixed = static_cast<int>(out[i]) + port.data[i];
+            out[i] = static_cast<int16_t>(std::clamp(mixed, -32768, 32767));
+        }
+        port.data.erase(port.data.begin(), port.data.begin() + k);
     }
     return n;
 }
