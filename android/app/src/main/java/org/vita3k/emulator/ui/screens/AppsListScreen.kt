@@ -384,6 +384,8 @@ fun AppsListScreen(
                             },
                             onLaunch = { app ->
                                 org.vita3k.emulator.ui.live.LiveThemes.refreshShared(liveTheme)
+                                org.vita3k.emulator.ui.live.LiveMusic.keepForStore =
+                                    app.titleId == "PKGJ00000" && org.vita3k.emulator.ui.live.LiveMusic.enabled(liveContext)
                                 onAppSelected(app)
                             },
                             onMenu = {

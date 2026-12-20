@@ -25,6 +25,10 @@ object LiveMusic {
     private const val PREFS = "live_theme"
     private var track: AudioTrack? = null
 
+    /** Set when the PKGj store is started from the home screen: the theme music goes on playing there. */
+    @Volatile
+    var keepForStore = false
+
     fun enabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("music", false)
 
@@ -91,8 +95,8 @@ fun LiveMusicEffect(bgm: File?, enabled: Boolean) {
     DisposableEffect(context) {
         val owner = context as? LifecycleOwner
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) foreground = false
-            if (event == Lifecycle.Event.ON_START) foreground = true
+            if (event == Lifecycle.Event.ON_STOP && !LiveMusic.keepForStore) foreground = false
+            if (event == Lifecycle.Event.ON_START) { foreground = true; LiveMusic.keepForStore = false }
         }
         owner?.lifecycle?.addObserver(observer)
         onDispose { owner?.lifecycle?.removeObserver(observer) }
