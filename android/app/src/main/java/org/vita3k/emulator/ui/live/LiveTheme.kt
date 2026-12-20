@@ -8,7 +8,7 @@ import java.io.File
  * look; a Vita theme (theme.xml) fills the same fields.
  */
 /** One home-screen page of a Vita theme: its own wallpaper and the colour of the bubble captions. */
-data class LivePage(val image: File?, val fontColor: Color?)
+data class LivePage(val image: File?, val fontColor: Color?, val thumb: File? = null)
 
 data class LiveTheme(
     val id: String = "",

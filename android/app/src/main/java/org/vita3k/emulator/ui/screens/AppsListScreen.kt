@@ -149,6 +149,18 @@ fun AppsListScreen(
         }
         org.vita3k.emulator.ui.theme.AppThemeState.theme = liveTheme
     }
+    // coming back to the app (from a game, PKGj or another screen): new pictures
+    val liveOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(liveOwner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, ev ->
+            if (ev == androidx.lifecycle.Lifecycle.Event.ON_RESUME && liveTheme.id.isNotEmpty()) {
+                liveTheme = org.vita3k.emulator.ui.live.LiveThemes.shuffled(liveTheme)
+                org.vita3k.emulator.ui.live.LiveThemes.refreshShared(liveTheme)
+            }
+        }
+        liveOwner.lifecycle.addObserver(obs)
+        onDispose { liveOwner.lifecycle.removeObserver(obs) }
+    }
     // a theme that was just installed from the store becomes the current one by itself
     androidx.compose.runtime.LaunchedEffect(Unit) {
         while (true) {
@@ -370,7 +382,10 @@ fun AppsListScreen(
                                 liveTheme = it
                                 org.vita3k.emulator.ui.theme.AppThemeState.theme = it
                             },
-                            onLaunch = onAppSelected,
+                            onLaunch = { app ->
+                                org.vita3k.emulator.ui.live.LiveThemes.refreshShared(liveTheme)
+                                onAppSelected(app)
+                            },
                             onMenu = {
                                 selectedAppForActions = it
                                 onPrepareAppActions(it)

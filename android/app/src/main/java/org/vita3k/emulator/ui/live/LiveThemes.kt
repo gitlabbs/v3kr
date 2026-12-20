@@ -56,8 +56,21 @@ object LiveThemes {
         if (!NativeLib.isInitialized()) return LiveTheme.Default
         val dir = File(themeRoot(), id)
         val theme = if (dir.isDirectory) runCatching { load(dir) }.getOrNull() ?: LiveTheme.Default else LiveTheme.Default
+        if (theme.id.isEmpty()) return theme
+        writeShared(theme)
+        return shuffled(theme)
+    }
+
+    /** Same theme with the home pages in another order and a random lock picture: the emulator looks alive. */
+    fun shuffled(theme: LiveTheme): LiveTheme {
+        if (theme.id.isEmpty()) return theme
+        val lock = (theme.pages.mapNotNull { it.image } + listOfNotNull(theme.lockImage)).randomOrNull()
+        return theme.copy(pages = theme.pages.shuffled(), lockImage = lock ?: theme.lockImage)
+    }
+
+    /** A new picture for the store (called when the app is entered, left or a game/PKGj is started). */
+    fun refreshShared(theme: LiveTheme) {
         if (theme.id.isNotEmpty()) writeShared(theme)
-        return theme
     }
 
     /**
@@ -92,6 +105,8 @@ object LiveThemes {
      * distinct pictures (home pages and lock screen) the store gets another one than the first home page.
      */
     fun pkgjImage(theme: LiveTheme): File? {
+        // the store gets one of the theme's NNt.png pictures, a different one each time
+        theme.pages.mapNotNull { it.thumb }.randomOrNull()?.let { return it }
         val all = (theme.pages.mapNotNull { it.image } + listOfNotNull(theme.lockImage)).distinct()
         return all.getOrNull(1) ?: all.firstOrNull() ?: theme.backgroundImage
     }
@@ -169,7 +184,7 @@ object LiveThemes {
         }?.takeIf { it.isNotBlank() && !it.startsWith("<") } ?: dir.name
         val blocks = Regex("<BackgroundParam>(.*?)</BackgroundParam>", RegexOption.DOT_MATCHES_ALL)
             .findAll(xml).map { it.groupValues[1] }.toList()
-        val pages = blocks.map { b -> LivePage(resolve(dir, tag(b, "m_imageFilePath")), color(tag(b, "m_fontColor"))) }
+        val pages = blocks.map { b -> LivePage(resolve(dir, tag(b, "m_imageFilePath")), color(tag(b, "m_fontColor")), resolve(dir, tag(b, "m_thumbnailFilePath"))) }
         val bgBlock = blocks.firstOrNull() ?: ""
         val bg = pages.firstNotNullOfOrNull { it.image }
         val lock = resolve(dir, tag(xml, "m_filePath"))
