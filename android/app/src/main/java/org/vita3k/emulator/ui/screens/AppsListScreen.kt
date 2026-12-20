@@ -153,6 +153,7 @@ fun AppsListScreen(
     val liveOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     androidx.compose.runtime.DisposableEffect(liveOwner) {
         val obs = androidx.lifecycle.LifecycleEventObserver { _, ev ->
+            if (ev == androidx.lifecycle.Lifecycle.Event.ON_RESUME) org.vita3k.emulator.ui.live.LiveMusic.keepForStore = false
             if (ev == androidx.lifecycle.Lifecycle.Event.ON_RESUME && liveTheme.id.isNotEmpty()) {
                 liveTheme = org.vita3k.emulator.ui.live.LiveThemes.shuffled(liveTheme)
                 org.vita3k.emulator.ui.live.LiveThemes.refreshShared(liveTheme)

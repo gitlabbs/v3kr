@@ -57,7 +57,7 @@ object LiveThemes {
         val dir = File(themeRoot(), id)
         val theme = if (dir.isDirectory) runCatching { load(dir) }.getOrNull() ?: LiveTheme.Default else LiveTheme.Default
         if (theme.id.isEmpty()) return theme
-        writeShared(theme)
+        refreshShared(theme)
         return shuffled(theme)
     }
 
@@ -70,7 +70,9 @@ object LiveThemes {
 
     /** A new picture for the store (called when the app is entered, left or a game/PKGj is started). */
     fun refreshShared(theme: LiveTheme) {
-        if (theme.id.isNotEmpty()) writeShared(theme)
+        if (theme.id.isEmpty()) return
+        // decoding and re-encoding the picture is too heavy for the UI thread
+        Thread { runCatching { writeShared(theme) } }.start()
     }
 
     /**
@@ -130,7 +132,13 @@ object LiveThemes {
     }.getOrNull()
 
     /** Small key=value file for PKGj: wallpaper path (Vita style) and colours as 0xAARRGGBB. */
+    private val sharedLock = Any()
+
     private fun writeShared(theme: LiveTheme) {
+        synchronized(sharedLock) { writeSharedImpl(theme) }
+    }
+
+    private fun writeSharedImpl(theme: LiveTheme) {
         runCatching {
             val dir = File(NativeLib.getCurrentEmulatorPath(), "ux0/data/vita3r/theme")
             dir.mkdirs()
