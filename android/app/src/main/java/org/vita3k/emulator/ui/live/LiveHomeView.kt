@@ -196,12 +196,7 @@ fun LiveHomeView(
                         Box(modifier = Modifier.fillMaxSize()) {
                             // every page brings its own wallpaper that swipes with it, as on the Vita
                             if (look?.image != null && look.image.isFile) {
-                                AsyncImage(
-                                    model = look.image,
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
+                                ThemePicture(look.image)
                             }
                         Column(
                             modifier = Modifier

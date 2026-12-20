@@ -61,7 +61,7 @@ fun LiveLockScreen(theme: LiveTheme, apps: List<org.vita3k.emulator.data.AppInfo
     ) {
         val image = theme.lockImage
         if (image != null && image.isFile) {
-            AsyncImage(model = image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            ThemePicture(image)
         } else {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(theme.gradientTop, theme.gradientBottom))))
         }
