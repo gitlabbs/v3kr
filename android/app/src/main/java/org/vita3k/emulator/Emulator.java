@@ -484,7 +484,11 @@ public class Emulator extends SDLActivity
     // SDLActivity would swallow gamepad keys for the game, so the menu gets them straight from the window
     private boolean sendKeyToPauseMenu(KeyEvent e) {
         ensureMenuFocus();
-        return getWindow().superDispatchKeyEvent(e);
+        boolean handled = getWindow().superDispatchKeyEvent(e);
+        if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0)
+            logInputDiagnostic("[INPUT] menu key " + KeyEvent.keyCodeToString(e.getKeyCode()) + " handled=" + handled
+                    + " focus=" + describeView(getCurrentFocus()));
+        return handled;
     }
 
     private void ensureMenuFocus() {
