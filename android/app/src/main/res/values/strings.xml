@@ -963,4 +963,9 @@
     <string name="hotkey_touch_back">Touch: rear</string>
     <string name="hotkey_touch_both">Touch: front + rear</string>
     <string name="hotkey_touch_tilt">Touch: tilt</string>
+    <string name="settings_hotkeys">Gamepad hotkeys</string>
+    <string name="settings_hotkeys_desc">Buttons held together with SELECT on a gamepad: open the game menu and switch the touch mode (front, rear, front + rear). The pair is not passed to the game.</string>
+    <string name="settings_hotkeys_off">Off</string>
+    <string name="settings_hotkeys_menu">Open the menu</string>
+    <string name="settings_hotkeys_touch">Switch the touch mode</string>
 </resources>

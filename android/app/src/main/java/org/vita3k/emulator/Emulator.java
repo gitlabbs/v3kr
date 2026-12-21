@@ -21,6 +21,7 @@ import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.RelativeLayout;
 import android.widget.Toast;
+import org.vita3k.emulator.ui.screens.settings.GamepadHotkeys;
 
 import androidx.annotation.Keep;
 import androidx.compose.ui.platform.ComposeView;
@@ -391,22 +392,22 @@ public class Emulator extends SDLActivity
             return true;
         }
 
-        // Gamepad hotkeys: SELECT + START opens the menu, SELECT + R1 switches the touch mode.
+        // Gamepad hotkeys (Settings > Controls): SELECT + a chosen button opens the menu / switches the touch mode.
         if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_SELECT) {
             if (event.getAction() == KeyEvent.ACTION_DOWN) hotkeySelectHeld = true;
             else if (event.getAction() == KeyEvent.ACTION_UP) hotkeySelectHeld = false;
         }
-        if (hotkeySelectHeld && isControllerSource(event.getSource())
-                && (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_START
-                || event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_R1)) {
-            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
-                if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_START) {
-                    openPauseMenuFromController();
-                } else {
-                    cycleTouchByHotkey();
+        if (hotkeySelectHeld && isControllerSource(event.getSource())) {
+            final int menuKey = GamepadHotkeys.secondKey(this, GamepadHotkeys.ACTION_MENU);
+            final int touchKey = GamepadHotkeys.secondKey(this, GamepadHotkeys.ACTION_TOUCH);
+            final int code = event.getKeyCode();
+            if (code == menuKey || code == touchKey) {
+                if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                    if (code == menuKey) openPauseMenuFromController();
+                    else cycleTouchByHotkey();
                 }
+                return true;
             }
-            return true;
         }
 
         if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_MODE

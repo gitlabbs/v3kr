@@ -971,4 +971,9 @@
     <string name="hotkey_touch_back">Сенсор: задний</string>
     <string name="hotkey_touch_both">Сенсор: передний + задний</string>
     <string name="hotkey_touch_tilt">Сенсор: наклон</string>
+    <string name="settings_hotkeys">Горячие кнопки геймпада</string>
+    <string name="settings_hotkeys_desc">Кнопки, которые нажимаются вместе с SELECT на геймпаде: открыть меню игры и переключить режим сенсора (передний, задний, оба). Такая пара в игру не передаётся.</string>
+    <string name="settings_hotkeys_off">Выкл</string>
+    <string name="settings_hotkeys_menu">Открыть меню</string>
+    <string name="settings_hotkeys_touch">Переключить сенсор</string>
 </resources>
