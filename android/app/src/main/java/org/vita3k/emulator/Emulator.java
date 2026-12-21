@@ -103,6 +103,9 @@ public class Emulator extends SDLActivity
     private InputManager inputManager;
     private boolean nativeKeyboardRequested;
     private boolean hotkeySelectHeld;
+    private boolean hotkeyStartHeld;
+    private boolean hotkeySelectSwallowed;
+    private boolean hotkeyStartSwallowed;
     private boolean imeDismissedByUser;
     private boolean imeVisible;
     private boolean imeWasVisibleSinceRequest;
@@ -392,21 +395,34 @@ public class Emulator extends SDLActivity
             return true;
         }
 
-        // Gamepad hotkeys (Settings > Controls): SELECT + a chosen button opens the menu / switches the touch mode.
-        if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_SELECT) {
-            if (event.getAction() == KeyEvent.ACTION_DOWN) hotkeySelectHeld = true;
-            else if (event.getAction() == KeyEvent.ACTION_UP) hotkeySelectHeld = false;
-        }
-        if (hotkeySelectHeld && isControllerSource(event.getSource())) {
-            final int menuKey = GamepadHotkeys.menuKey(this);
-            final int touchKey = GamepadHotkeys.touchKey(this);
-            final int code = event.getKeyCode();
-            if (code == menuKey || code == touchKey) {
-                if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
-                    if (code == menuKey) openPauseMenuFromController();
-                    else toggleTouchByHotkey();
+        // Gamepad hotkeys (Settings > Controls): hold SELECT and press START = menu;
+        // hold START and press SELECT = touch on / off. The second button of the pair is not passed to the game.
+        if (isControllerSource(event.getSource())
+                && (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_SELECT
+                || event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_START)) {
+            final boolean isSelect = event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_SELECT;
+            final boolean hotkeys = GamepadHotkeys.enabled(this);
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                final boolean otherHeld = isSelect ? hotkeyStartHeld : hotkeySelectHeld;
+                if (hotkeys && otherHeld) {
+                    if (event.getRepeatCount() == 0) {
+                        if (isSelect) toggleTouchByHotkey();
+                        else openPauseMenuFromController();
+                    }
+                    if (isSelect) hotkeySelectSwallowed = true;
+                    else hotkeyStartSwallowed = true;
+                    return true;
                 }
-                return true;
+                if (isSelect) hotkeySelectHeld = true;
+                else hotkeyStartHeld = true;
+            } else if (event.getAction() == KeyEvent.ACTION_UP) {
+                if (isSelect) {
+                    hotkeySelectHeld = false;
+                    if (hotkeySelectSwallowed) { hotkeySelectSwallowed = false; return true; }
+                } else {
+                    hotkeyStartHeld = false;
+                    if (hotkeyStartSwallowed) { hotkeyStartSwallowed = false; return true; }
+                }
             }
         }
 

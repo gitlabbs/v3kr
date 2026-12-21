@@ -966,8 +966,8 @@
     <string name="hotkey_touch_on">Touch: on</string>
     <string name="hotkey_touch_off">Touch: off</string>
     <string name="settings_hotkeys">Gamepad hotkeys</string>
-    <string name="settings_hotkeys_desc">Hold SELECT on a gamepad and press a second button. SELECT + START opens the game menu, SELECT + the chosen button turns the touch input on or off. R3 and L3 (stick clicks) are the least used by games. The pair is not passed to the game.</string>
     <string name="settings_hotkeys_enable">Hotkeys on</string>
+    <string name="settings_hotkeys_desc">On a gamepad: hold SELECT and press START to open the game menu; hold START and press SELECT to turn the touch input on or off. The second button of the pair is not passed to the game.</string>
     <string name="settings_hotkeys_menu_line">SELECT + START: open the menu</string>
-    <string name="settings_hotkeys_touch_line">SELECT + %1$s: touch on / off</string>
+    <string name="settings_hotkeys_touch_line">START + SELECT: touch on / off</string>
 </resources>

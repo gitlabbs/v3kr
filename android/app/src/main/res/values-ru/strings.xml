@@ -974,8 +974,8 @@
     <string name="hotkey_touch_on">Сенсор: включён</string>
     <string name="hotkey_touch_off">Сенсор: выключен</string>
     <string name="settings_hotkeys">Горячие кнопки для геймпада</string>
-    <string name="settings_hotkeys_desc">Удерживайте SELECT на геймпаде и нажмите вторую кнопку. SELECT + START вызывает меню игры, SELECT + выбранная кнопка включает или выключает сенсор. R3 и L3 (нажатие стиков) игры используют реже всего. Такая пара в игру не передаётся.</string>
     <string name="settings_hotkeys_enable">Горячие кнопки включены</string>
+    <string name="settings_hotkeys_desc">На геймпаде: удерживайте SELECT и нажмите START, чтобы открыть меню игры; удерживайте START и нажмите SELECT, чтобы включить или выключить сенсор. Вторая кнопка пары в игру не передаётся.</string>
     <string name="settings_hotkeys_menu_line">SELECT + START: вызов меню</string>
-    <string name="settings_hotkeys_touch_line">SELECT + %1$s: сенсор вкл/выкл</string>
+    <string name="settings_hotkeys_touch_line">START + SELECT: сенсор вкл/выкл</string>
 </resources>
