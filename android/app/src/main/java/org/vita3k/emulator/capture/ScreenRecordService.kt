@@ -15,6 +15,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioPlaybackCaptureConfiguration
 import android.media.AudioRecord
+import org.vita3k.emulator.NativeLib
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Build
@@ -98,35 +99,29 @@ class ScreenRecordService : Service() {
         val w = ((metrics.widthPixels * scale).toInt() / 2) * 2
         val h = ((metrics.heightPixels * scale).toInt() / 2) * 2
 
-        var record: AudioRecord? = null
-        val rate = 44100
-        val canAudio = Build.VERSION.SDK_INT >= 29 &&
-            checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        if (canAudio) {
-            record = runCatching {
-                val cfg = AudioPlaybackCaptureConfiguration.Builder(mp)
-                    .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
-                    .addMatchingUsage(AudioAttributes.USAGE_GAME)
-                    .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
-                    .build()
-                AudioRecord.Builder()
-                    .setAudioFormat(
-                        AudioFormat.Builder()
-                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                            .setSampleRate(rate)
-                            .setChannelMask(AudioFormat.CHANNEL_IN_STEREO)
-                            .build()
-                    )
-                    .setAudioPlaybackCaptureConfig(cfg)
-                    .build()
-            }.getOrNull()
+        // the game's own audio comes from the emulator (system playback capture stayed silent)
+        var rate = 0
+        var channels = 0
+        val tapOk = runCatching { NativeLib.captureAudioStart() }.isSuccess
+        if (tapOk) {
+            val waitUntil = System.currentTimeMillis() + 1000
+            while (System.currentTimeMillis() < waitUntil) {
+                val info = NativeLib.captureAudioInfo()
+                rate = info[0]
+                channels = info[1]
+                if (rate > 0) break
+                Thread.sleep(50)
+            }
         }
-        audioRecord = record
+        if (rate <= 0 || channels <= 0) {
+            rate = 48000
+            channels = 2
+        }
 
         val dir = GalleryStore.videosDir().also { it.mkdirs() }
         val stamp = SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.US).format(Date())
         outFile = File(dir, "Vita3R_screen_$stamp.mp4")
-        val rec = Mp4Recorder(outFile!!, w, h, rate, if (record != null) 2 else 0)
+        val rec = Mp4Recorder(outFile!!, w, h, rate, if (tapOk) channels else 0)
         recorder = rec
         rec.start()
         display = mp.createVirtualDisplay(
@@ -135,17 +130,28 @@ class ScreenRecordService : Service() {
         )
         running = true
         RecorderState.begin(false)
-        if (record != null) {
-            record.startRecording()
+        if (tapOk) {
             audioThread = Thread({
                 val pcm = ShortArray(4096)
-                var samples = 0L
+                var written = 0L // frames per channel
                 while (running) {
-                    val n = record.read(pcm, 0, pcm.size)
-                    if (n <= 0) continue
-                    val ptsUs = (System.nanoTime() - rec.t0Nanos) / 1000 - (n / 2) * 1_000_000L / rate
-                    rec.writeAudio(pcm, n, maxOf(ptsUs, samples * 1_000_000L / rate / 2).coerceAtLeast(0))
-                    samples += n
+                    val n = NativeLib.captureAudioRead(pcm)
+                    val elapsedUs = (System.nanoTime() - rec.t0Nanos) / 1000
+                    if (n > 0) {
+                        val frames = n / channels
+                        val ptsUs = maxOf(written * 1_000_000L / rate, elapsedUs - frames * 1_000_000L / rate)
+                        rec.writeAudio(pcm, n, ptsUs)
+                        written = ptsUs * rate / 1_000_000L + frames
+                    } else {
+                        val deficit = elapsedUs * rate / 1_000_000L - written
+                        if (deficit > rate / 30) {
+                            val silentFrames = minOf(deficit, (rate / 10).toLong()).toInt()
+                            rec.writeAudio(ShortArray(silentFrames * channels), silentFrames * channels, written * 1_000_000L / rate)
+                            written += silentFrames
+                        } else {
+                            Thread.sleep(5)
+                        }
+                    }
                 }
             }, "screen-record-audio").also { it.start() }
         }
@@ -157,13 +163,11 @@ class ScreenRecordService : Service() {
         val wasRunning = running
         running = false
         audioThread?.join(1500)
-        runCatching { audioRecord?.stop() }
-        runCatching { audioRecord?.release() }
+        runCatching { NativeLib.captureAudioStop() }
         runCatching { display?.release() }
         runCatching { projection?.stop() }
         if (wasRunning) runCatching { recorder?.stop() }
         recorder = null
-        audioRecord = null
         display = null
         projection = null
         RecorderState.end()

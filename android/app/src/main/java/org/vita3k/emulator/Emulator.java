@@ -104,8 +104,7 @@ public class Emulator extends SDLActivity
     private InputManager inputManager;
     private boolean nativeKeyboardRequested;
     private final ConsoleMode.StickNavigator menuStickNav = new ConsoleMode.StickNavigator(e -> {
-        ensureMenuFocus();
-        super.dispatchKeyEvent(e);
+        sendKeyToPauseMenu(e);
         return kotlin.Unit.INSTANCE;
     });
     private boolean hotkeySelectHeld;
@@ -447,8 +446,7 @@ public class Emulator extends SDLActivity
                     sessionViewModel.handleBackPressed(this);
                 return true;
             }
-            ensureMenuFocus();
-            return super.dispatchKeyEvent(ConsoleMode.mapKey(event));
+            return sendKeyToPauseMenu(ConsoleMode.mapKey(event));
         }
 
         if (event.getAction() == KeyEvent.ACTION_DOWN && isControllerSource(event.getSource())
@@ -481,6 +479,12 @@ public class Emulator extends SDLActivity
     private boolean isPauseMenuShown() {
         return pauseMenuView != null && pauseMenuView.getVisibility() == View.VISIBLE
                 && sessionViewModel != null && sessionViewModel.getUiState().getShowMenu();
+    }
+
+    // SDLActivity would swallow gamepad keys for the game, so the menu gets them straight from the window
+    private boolean sendKeyToPauseMenu(KeyEvent e) {
+        ensureMenuFocus();
+        return getWindow().superDispatchKeyEvent(e);
     }
 
     private void ensureMenuFocus() {
@@ -1228,6 +1232,7 @@ public class Emulator extends SDLActivity
 
             ensurePauseMenuOnTop();
             sessionViewModel.openMenu(this, true);
+            if (pauseMenuView != null) pauseMenuView.post(this::ensureMenuFocus);
         });
     }
 
