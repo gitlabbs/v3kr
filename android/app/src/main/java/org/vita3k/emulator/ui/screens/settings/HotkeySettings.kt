@@ -14,7 +14,8 @@ import org.vita3k.emulator.R
 /** Gamepad hotkeys of the game screen: each action is off or SELECT + one more button. */
 object GamepadHotkeys {
     const val ACTION_MENU = "menu"
-    const val ACTION_TOUCH = "touch"
+    const val ACTION_TOUCH = "touch"           // touch input on / off
+    const val ACTION_TOUCH_MODE = "touch_mode" // front -> rear -> both
 
     private const val PREFS = "gamepad_hotkeys"
     private val KEYS = intArrayOf(
@@ -24,7 +25,7 @@ object GamepadHotkeys {
         KeyEvent.KEYCODE_BUTTON_THUMBR     // 3: SELECT + R3
     )
 
-    private fun defaultFor(action: String) = if (action == ACTION_MENU) 1 else 2
+    private fun defaultFor(action: String) = when (action) { ACTION_MENU -> 1; ACTION_TOUCH -> 2; else -> 0 }
 
     @JvmStatic
     fun choice(context: Context, action: String): Int =
@@ -54,6 +55,7 @@ internal fun HotkeysSection(onShowHelp: (SettingsHelpEntry) -> Unit) {
         "SELECT + R3"
     )
     var menu by remember { mutableIntStateOf(GamepadHotkeys.choice(context, GamepadHotkeys.ACTION_MENU)) }
+    var mode by remember { mutableIntStateOf(GamepadHotkeys.choice(context, GamepadHotkeys.ACTION_TOUCH_MODE)) }
     var touch by remember { mutableIntStateOf(GamepadHotkeys.choice(context, GamepadHotkeys.ACTION_TOUCH)) }
     SettingsSectionCard(
         title = stringResource(R.string.settings_hotkeys),
@@ -68,6 +70,10 @@ internal fun HotkeysSection(onShowHelp: (SettingsHelpEntry) -> Unit) {
         androidx.compose.material3.Text(stringResource(R.string.settings_hotkeys_touch))
         SettingsChoiceChips(options = options, selectedIndex = touch, onSelected = {
             touch = it; GamepadHotkeys.setChoice(context, GamepadHotkeys.ACTION_TOUCH, it)
+        })
+        androidx.compose.material3.Text(stringResource(R.string.settings_hotkeys_touch_mode))
+        SettingsChoiceChips(options = options, selectedIndex = mode, onSelected = {
+            mode = it; GamepadHotkeys.setChoice(context, GamepadHotkeys.ACTION_TOUCH_MODE, it)
         })
     }
 }

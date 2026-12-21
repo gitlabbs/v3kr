@@ -975,5 +975,8 @@
     <string name="settings_hotkeys_desc">Кнопки, которые нажимаются вместе с SELECT на геймпаде: открыть меню игры и переключить режим сенсора (передний, задний, оба). Такая пара в игру не передаётся.</string>
     <string name="settings_hotkeys_off">Выкл</string>
     <string name="settings_hotkeys_menu">Открыть меню</string>
-    <string name="settings_hotkeys_touch">Переключить сенсор</string>
+    <string name="settings_hotkeys_touch">Сенсор вкл / выкл</string>
+    <string name="settings_hotkeys_touch_mode">Режим сенсора (передний, задний, оба)</string>
+    <string name="hotkey_touch_on">Сенсор: включён</string>
+    <string name="hotkey_touch_off">Сенсор: выключен</string>
 </resources>

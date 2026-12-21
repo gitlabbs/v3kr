@@ -400,10 +400,12 @@ public class Emulator extends SDLActivity
         if (hotkeySelectHeld && isControllerSource(event.getSource())) {
             final int menuKey = GamepadHotkeys.secondKey(this, GamepadHotkeys.ACTION_MENU);
             final int touchKey = GamepadHotkeys.secondKey(this, GamepadHotkeys.ACTION_TOUCH);
+            final int modeKey = GamepadHotkeys.secondKey(this, GamepadHotkeys.ACTION_TOUCH_MODE);
             final int code = event.getKeyCode();
-            if (code == menuKey || code == touchKey) {
+            if (code == menuKey || code == touchKey || code == modeKey) {
                 if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
                     if (code == menuKey) openPauseMenuFromController();
+                    else if (code == touchKey) toggleTouchByHotkey();
                     else cycleTouchByHotkey();
                 }
                 return true;
@@ -1143,6 +1145,15 @@ public class Emulator extends SDLActivity
             restoreVitaTextInput();
             ensureOverlayUiOrder();
         }, IME_RESTORE_DELAY_MS);
+    }
+
+    private void toggleTouchByHotkey() {
+        runOnUiThread(() -> {
+            InputOverlay overlay = getmOverlay();
+            if (overlay == null || isFinishing()) return;
+            final boolean off = overlay.toggleTouchOff();
+            Toast.makeText(this, off ? R.string.hotkey_touch_off : R.string.hotkey_touch_on, Toast.LENGTH_SHORT).show();
+        });
     }
 
     private void cycleTouchByHotkey() {

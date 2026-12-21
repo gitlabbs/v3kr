@@ -967,5 +967,8 @@
     <string name="settings_hotkeys_desc">Buttons held together with SELECT on a gamepad: open the game menu and switch the touch mode (front, rear, front + rear). The pair is not passed to the game.</string>
     <string name="settings_hotkeys_off">Off</string>
     <string name="settings_hotkeys_menu">Open the menu</string>
-    <string name="settings_hotkeys_touch">Switch the touch mode</string>
+    <string name="settings_hotkeys_touch">Touch on / off</string>
+    <string name="settings_hotkeys_touch_mode">Touch mode (front, rear, both)</string>
+    <string name="hotkey_touch_on">Touch: on</string>
+    <string name="hotkey_touch_off">Touch: off</string>
 </resources>
