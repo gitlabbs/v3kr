@@ -410,6 +410,7 @@ public class Emulator extends SDLActivity
             if (event.getAction() == KeyEvent.ACTION_DOWN) {
                 final boolean otherHeld = isSelect ? hotkeyStartHeld : hotkeySelectHeld;
                 if (hotkeys && otherHeld) {
+                    cancelHotkeyHolds();
                     if (event.getRepeatCount() == 0) {
                         if (isSelect) toggleTouchByHotkey();
                         else openPauseMenuFromController();
@@ -420,7 +421,9 @@ public class Emulator extends SDLActivity
                 }
                 if (isSelect) hotkeySelectHeld = true;
                 else hotkeyStartHeld = true;
+                if (hotkeys && event.getRepeatCount() == 0) scheduleHotkeyHold(isSelect);
             } else if (event.getAction() == KeyEvent.ACTION_UP) {
+                cancelHotkeyHold(isSelect);
                 if (isSelect) {
                     hotkeySelectHeld = false;
                     if (hotkeySelectSwallowed) { hotkeySelectSwallowed = false; return true; }
@@ -440,13 +443,14 @@ public class Emulator extends SDLActivity
 
         // the game's on-screen keyboard: B closes it
         if (isControllerSource(event.getSource()) && nativeKeyboardRequested
+                && !isPauseMenuShown()
                 && event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_B) {
             if (event.getAction() == KeyEvent.ACTION_UP) dismissImeFromKeyboard(mTextEdit);
             return true;
         }
 
         // pause menu open: the gamepad drives the menu (A = select, B = back, D-pad / stick = move)
-        if (isControllerSource(event.getSource()) && (isPauseMenuShown() || isEditingControlsNow())
+        if (isControllerSource(event.getSource()) && (isPauseMenuShown() || isEditingControlsNow() || isGamepadKeyboardShown())
                 && event.getKeyCode() != KeyEvent.KEYCODE_BUTTON_MODE) {
             if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_B) {
                 if (event.getAction() == KeyEvent.ACTION_UP && sessionViewModel != null)
@@ -467,7 +471,7 @@ public class Emulator extends SDLActivity
     @Override
     public boolean dispatchGenericMotionEvent(MotionEvent event) {
         updateDirectPadMotion(event);
-        if (isControllerSource(event.getSource()) && isPauseMenuShown()) {
+        if (isControllerSource(event.getSource()) && gamepadOverlayTarget() != null) {
             menuStickNav.onMotion(event);
             return true;
         }
@@ -483,6 +487,57 @@ public class Emulator extends SDLActivity
         return super.dispatchGenericMotionEvent(event);
     }
 
+    // hold SELECT = clean photo, hold START = clean video with sound (start / stop)
+    private final android.os.Handler hotkeyHoldHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable selectHoldRunnable = () -> {
+        if (hotkeySelectHeld && !hotkeyStartHeld && !isPauseMenuShown()) takePhotoByHotkey();
+    };
+    private final Runnable startHoldRunnable = () -> {
+        if (hotkeyStartHeld && !hotkeySelectHeld && !isPauseMenuShown()) toggleVideoByHotkey();
+    };
+
+    private void scheduleHotkeyHold(boolean isSelect) {
+        hotkeyHoldHandler.postDelayed(isSelect ? selectHoldRunnable : startHoldRunnable, 800L);
+    }
+
+    private void cancelHotkeyHold(boolean isSelect) {
+        hotkeyHoldHandler.removeCallbacks(isSelect ? selectHoldRunnable : startHoldRunnable);
+    }
+
+    private void cancelHotkeyHolds() {
+        cancelHotkeyHold(true);
+        cancelHotkeyHold(false);
+    }
+
+    private void takePhotoByHotkey() {
+        final String folder = org.vita3k.emulator.ui.live.GalleryStore.INSTANCE.photosDir().getAbsolutePath();
+        new Thread(() -> {
+            boolean ok = false;
+            try { ok = NativeLib.INSTANCE.takeScreenshot(folder); } catch (Throwable ignored) { }
+            final boolean saved = ok;
+            runOnUiThread(() -> android.widget.Toast.makeText(this,
+                    getString(saved ? R.string.live_shot_saved : R.string.live_shot_failed),
+                    android.widget.Toast.LENGTH_SHORT).show());
+        }).start();
+    }
+
+    private void toggleVideoByHotkey() {
+        if (org.vita3k.emulator.capture.RecorderState.INSTANCE.getRecording()) {
+            if (org.vita3k.emulator.capture.RecorderState.INSTANCE.getClean())
+                org.vita3k.emulator.capture.CleanRecorder.INSTANCE.stop();
+            else
+                org.vita3k.emulator.capture.ScreenRecordService.Companion.stop(this);
+            return;
+        }
+        android.widget.Toast.makeText(this, R.string.hotkey_rec_started, android.widget.Toast.LENGTH_SHORT).show();
+        org.vita3k.emulator.capture.CleanRecorder.INSTANCE.start(file -> {
+            runOnUiThread(() -> android.widget.Toast.makeText(this,
+                    getString(file != null ? R.string.live_rec_saved : R.string.live_rec_failed),
+                    android.widget.Toast.LENGTH_SHORT).show());
+            return kotlin.Unit.INSTANCE;
+        });
+    }
+
     private boolean isEditingControlsNow() {
         return sessionViewModel != null && sessionViewModel.getUiState().isEditingControls();
     }
@@ -493,6 +548,38 @@ public class Emulator extends SDLActivity
     }
 
     // SDLActivity would swallow gamepad keys for the game, so the menu gets them straight from the window
+    private View gamepadOverlayTarget() {
+        if (isPauseMenuShown() || isEditingControlsNow()) return pauseMenuView;
+        if (isGamepadKeyboardShown()) return imeOverlayView;
+        return null;
+    }
+
+    private boolean isGamepadKeyboardShown() {
+        return nativeKeyboardRequested && imeOverlayView != null
+                && imeOverlayView.getVisibility() == View.VISIBLE
+                && ConsoleMode.active(this)
+                && sessionViewModel != null && !sessionViewModel.getUiState().getShowMenu();
+    }
+
+    /** the on-screen keyboard for the gamepad types into the game's text field */
+    public void gamepadImeCommit(String text) {
+        runOnUiThread(() -> {
+            if (mTextEdit == null) return;
+            android.view.inputmethod.InputConnection ic =
+                    mTextEdit.onCreateInputConnection(new android.view.inputmethod.EditorInfo());
+            if (ic != null) ic.commitText(text, 1);
+        });
+    }
+
+    public void gamepadImeBackspace() {
+        runOnUiThread(() -> {
+            if (mTextEdit == null) return;
+            android.view.inputmethod.InputConnection ic =
+                    mTextEdit.onCreateInputConnection(new android.view.inputmethod.EditorInfo());
+            if (ic != null) ic.deleteSurroundingText(1, 0);
+        });
+    }
+
     private boolean sendKeyToPauseMenu(KeyEvent e) {
         ensureMenuFocus();
         boolean handled = getWindow().superDispatchKeyEvent(e);
@@ -503,8 +590,13 @@ public class Emulator extends SDLActivity
     }
 
     private void ensureMenuFocus() {
-        if (pauseMenuView != null && !isInside(getCurrentFocus(), pauseMenuView))
-            pauseMenuView.requestFocus();
+        View target = gamepadOverlayTarget();
+        if (target == null || isInside(getCurrentFocus(), target)) return;
+        View inner = target instanceof android.view.ViewGroup && ((android.view.ViewGroup) target).getChildCount() > 0
+                ? ((android.view.ViewGroup) target).getChildAt(0) : target;
+        inner.setFocusable(true);
+        inner.setFocusableInTouchMode(true);
+        if (!inner.requestFocus()) target.requestFocus();
     }
 
     private static boolean isControllerSource(int source) {
@@ -1439,6 +1531,11 @@ public class Emulator extends SDLActivity
     }
 
     private void showSoftKeyboard(View view) {
+        if (ConsoleMode.active(this)) {
+            // the gamepad has its own on-screen keyboard (a phone keyboard cannot be used with a gamepad)
+            ensureOverlayUiOrder();
+            return;
+        }
         final InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm != null) {
             imm.showSoftInput(view, 0);

@@ -62,5 +62,8 @@ internal fun HotkeysSection(onShowHelp: (SettingsHelpEntry) -> Unit) {
         )
         Text(stringResource(R.string.settings_hotkeys_menu_line))
         Text(stringResource(R.string.settings_hotkeys_touch_line))
+        Text(stringResource(R.string.settings_hotkeys_photo_line))
+        Text(stringResource(R.string.settings_hotkeys_video_line))
+        Text(stringResource(R.string.settings_hotkeys_rotate_line))
     }
 }

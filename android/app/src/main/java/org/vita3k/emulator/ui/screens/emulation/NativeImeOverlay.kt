@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
@@ -90,6 +91,8 @@ private fun NativeImeOverlay(
         hostView.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
+    val consoleKeyboard = visible && org.vita3k.emulator.ui.ConsoleMode.active(context)
+    Box(modifier = Modifier.fillMaxSize()) {
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tween(180)) + slideInVertically(initialOffsetY = { -it / 2 }),
@@ -178,6 +181,17 @@ private fun NativeImeOverlay(
                 }
             }
         }
+    }
+    if (consoleKeyboard) {
+        Box(modifier = Modifier.align(Alignment.BottomCenter)) {
+            GamepadKeyboard(
+                enterLabel = state?.enterLabel ?: "",
+                onText = { (context as? Emulator)?.gamepadImeCommit(it) },
+                onBackspace = { (context as? Emulator)?.gamepadImeBackspace() },
+                onDone = { (context as? Emulator)?.completeImeFromKeyboard(null) }
+            )
+        }
+    }
     }
 }
 

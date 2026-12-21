@@ -42,6 +42,12 @@ class MainActivity : AppCompatActivity() {
         if (org.vita3k.emulator.ui.ConsoleMode.isController(event.source)
             && org.vita3k.emulator.ui.ConsoleMode.active(this)
         ) {
+            if (event.keyCode == android.view.KeyEvent.KEYCODE_BUTTON_SELECT) {
+                // SELECT turns the screen: auto -> portrait -> landscape
+                if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0)
+                    org.vita3k.emulator.ui.screens.cycleUiOrientation(this)
+                return true
+            }
             val mapped = org.vita3k.emulator.ui.ConsoleMode.mapKey(event)
             if (mapped !== event) return super.dispatchKeyEvent(mapped)
         }

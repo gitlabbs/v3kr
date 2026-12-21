@@ -29,44 +29,53 @@ private fun Context.findActivity(): Activity? {
     return null
 }
 
+private fun applyUiOrientation(act: Activity?, m: Int) {
+    act?.requestedOrientation = when (m) {
+        1 -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        2 -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
+    // Re-dispatch window insets after rotation so no stale landscape bar padding stays.
+    val decor = act?.window?.decorView
+    if (decor != null) {
+        for (d in longArrayOf(300, 800, 1500)) {
+            decor.postDelayed({ androidx.core.view.ViewCompat.requestApplyInsets(decor) }, d)
+        }
+    }
+}
+
+/** auto -> portrait -> landscape; used by the button and by the gamepad SELECT button. */
+fun cycleUiOrientation(act: Activity) {
+    val prefs = act.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    val mode = (prefs.getInt("mode", 0) + 1) % 3
+    prefs.edit().putInt("mode", mode).apply()
+    applyUiOrientation(act, mode)
+    android.widget.Toast.makeText(
+        act,
+        act.getString(
+            when (mode) {
+                1 -> org.vita3k.emulator.R.string.orientation_portrait
+                2 -> org.vita3k.emulator.R.string.orientation_landscape
+                else -> org.vita3k.emulator.R.string.orientation_auto
+            }
+        ),
+        android.widget.Toast.LENGTH_SHORT
+    ).show()
+}
+
 /** Next to the logo: turns the app screen to auto-rotate, portrait or landscape (kept between starts). */
 @Composable
 fun OrientationToggle() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     var mode by remember { mutableIntStateOf(prefs.getInt("mode", 0)) }
-    fun apply(m: Int) {
-        context.findActivity()?.requestedOrientation = when (m) {
-            1 -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-            2 -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-            else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        }
-        // Re-dispatch window insets after rotation so no stale landscape bar padding stays.
-        val act = context.findActivity()
-        val decor = act?.window?.decorView
-        if (decor != null) {
-            for (d in longArrayOf(300, 800, 1500)) {
-                decor.postDelayed({ androidx.core.view.ViewCompat.requestApplyInsets(decor) }, d)
-            }
-        }
+    androidx.compose.runtime.DisposableEffect(prefs) {
+        val l = android.content.SharedPreferences.OnSharedPreferenceChangeListener { p, _ -> mode = p.getInt("mode", 0) }
+        prefs.registerOnSharedPreferenceChangeListener(l)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(l) }
     }
-    LaunchedEffect(Unit) { apply(mode) }
-    IconButton(onClick = {
-        mode = (mode + 1) % 3
-        prefs.edit().putInt("mode", mode).apply()
-        apply(mode)
-        android.widget.Toast.makeText(
-            context,
-            context.getString(
-                when (mode) {
-                    1 -> org.vita3k.emulator.R.string.orientation_portrait
-                    2 -> org.vita3k.emulator.R.string.orientation_landscape
-                    else -> org.vita3k.emulator.R.string.orientation_auto
-                }
-            ),
-            android.widget.Toast.LENGTH_SHORT
-        ).show()
-    }) {
+    LaunchedEffect(Unit) { applyUiOrientation(context.findActivity(), mode) }
+    IconButton(onClick = { context.findActivity()?.let { cycleUiOrientation(it) } }) {
         Icon(
             when (mode) {
                 1 -> Icons.Default.StayCurrentPortrait
