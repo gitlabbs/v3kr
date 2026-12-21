@@ -54,9 +54,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -183,7 +192,16 @@ fun LiveHomeView(
                 val perPage = columns * rows
                 val pages = ((entryCount + perPage - 1) / perPage).coerceAtLeast(1)
                 val pagerState = rememberPagerState(pageCount = { pages })
-                Box(modifier = Modifier.fillMaxSize()) {
+                val pagerScope = rememberCoroutineScope()
+                val consoleContext = androidx.compose.ui.platform.LocalContext.current
+                Box(modifier = Modifier.fillMaxSize().onPreviewKeyEvent { e ->
+                    // gamepad L1 / R1 turn the pages
+                    if (e.type == KeyEventType.KeyDown && (e.key == Key.PageDown || e.key == Key.PageUp)) {
+                        val target = pagerState.currentPage + if (e.key == Key.PageDown) 1 else -1
+                        if (target in 0 until pages) pagerScope.launch { pagerState.animateScrollToPage(target) }
+                        true
+                    } else false
+                }) {
                     HorizontalPager(
                         state = pagerState,
                         modifier = Modifier.fillMaxSize()
@@ -198,9 +216,19 @@ fun LiveHomeView(
                             if (look?.image != null && look.image.isFile) {
                                 ThemePicture(look.image)
                             }
+                        val pageFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+                        if (page == pagerState.settledPage && openedId == null && !locked) {
+                            LaunchedEffect(page, pagerState.settledPage, openedId) {
+                                delay(200)
+                                if (org.vita3k.emulator.ui.ConsoleMode.active(consoleContext))
+                                    runCatching { pageFocus.requestFocus() }
+                            }
+                        }
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
+                                .focusRequester(pageFocus)
+                                .focusGroup()
                                 .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 34.dp),
                             verticalArrangement = Arrangement.SpaceEvenly
                         ) {

@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -53,9 +54,16 @@ fun LiveLockScreen(theme: LiveTheme, apps: List<org.vita3k.emulator.data.AppInfo
     }
     val time = remember(now / 60_000) { DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(now)) }
     val date = remember(now / 60_000) { SimpleDateFormat("EEEE, d MMMM", java.util.Locale.getDefault()).format(Date(now)) }
+    val lockFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val lockContext = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        delay(200)
+        if (org.vita3k.emulator.ui.ConsoleMode.active(lockContext)) runCatching { lockFocus.requestFocus() }
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .focusRequester(lockFocus)
             .pointerInput(Unit) { detectVerticalDragGestures { _, drag -> if (drag < -20f) onUnlock() } }
             .clickable { onUnlock() }
     ) {
