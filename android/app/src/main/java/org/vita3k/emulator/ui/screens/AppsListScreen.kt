@@ -1,5 +1,6 @@
 package org.vita3k.emulator.ui.screens
 
+import org.vita3k.emulator.ui.consoleLongPress
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -772,7 +773,7 @@ private fun AppsListOverflowMenu(
                 contentDescription = stringResource(R.string.apps_list_cd_more_options)
             )
         }
-        DropdownMenu(
+        org.vita3k.emulator.ui.ConsoleDropdownMenu(
             expanded = expanded,
             onDismissRequest = { onExpandedChange(false) }
         ) {
@@ -1090,6 +1091,7 @@ private fun AppGridItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .consoleLongPress(onLongClick)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {

@@ -345,7 +345,7 @@ internal fun SettingsScrollableChoiceSelector(
                                 indication = null
                             ) { expanded = true }
                     )
-                    DropdownMenu(
+                    org.vita3k.emulator.ui.ConsoleDropdownMenu(
                         expanded = expanded,
                         onDismissRequest = { expanded = false },
                         modifier = Modifier.heightIn(max = 320.dp)

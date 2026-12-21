@@ -1,5 +1,6 @@
 package org.vita3k.emulator.ui.live
 
+import org.vita3k.emulator.ui.consoleLongPress
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -461,6 +462,7 @@ private fun LiveBubble(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .padding(vertical = 4.dp)
+            .consoleLongPress(onLongClick)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {

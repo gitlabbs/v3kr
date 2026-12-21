@@ -25,6 +25,20 @@ import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import kotlinx.coroutines.launch
 
 /**
@@ -78,6 +92,7 @@ object ConsoleMode {
         val code = when (event.keyCode) {
             KeyEvent.KEYCODE_BUTTON_A -> KeyEvent.KEYCODE_DPAD_CENTER
             KeyEvent.KEYCODE_BUTTON_B -> KeyEvent.KEYCODE_BACK
+            KeyEvent.KEYCODE_BUTTON_Y -> KeyEvent.KEYCODE_MENU
             KeyEvent.KEYCODE_BUTTON_L1 -> KeyEvent.KEYCODE_PAGE_UP
             KeyEvent.KEYCODE_BUTTON_R1 -> KeyEvent.KEYCODE_PAGE_DOWN
             else -> return event
@@ -266,4 +281,70 @@ fun ConsoleSuspendWhileShown() {
         ConsoleMode.suspended = true
         onDispose { ConsoleMode.suspended = false }
     }
+}
+
+
+/**
+ * A dropdown menu. With a gamepad it is shown as a dialog (a separate popup window would not get the
+ * A / B remap); otherwise it is the usual anchored menu.
+ */
+@Composable
+fun ConsoleDropdownMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    if (expanded && ConsoleMode.active(context)) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = onDismissRequest) {
+            org.vita3k.emulator.ui.theme.ApplyDialogDim()
+            val first = remember { androidx.compose.ui.focus.FocusRequester() }
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                kotlinx.coroutines.delay(150)
+                runCatching { first.requestFocus() }
+            }
+            androidx.compose.material3.Surface(
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh
+            ) {
+                androidx.compose.foundation.layout.Column(
+                    modifier = Modifier
+                        .focusRequester(first)
+                        .focusGroup()
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 8.dp),
+                    content = content
+                )
+            }
+        }
+    } else {
+        androidx.compose.material3.DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = onDismissRequest,
+            modifier = modifier,
+            content = content
+        )
+    }
+}
+
+/** Gamepad Y (mapped to MENU) on the focused element = the same as a long press. */
+fun Modifier.consoleLongPress(onLongClick: () -> Unit): Modifier = this.onPreviewKeyEvent { e ->
+    if (e.key == Key.Menu) {
+        if (e.type == KeyEventType.KeyUp) onLongClick()
+        true
+    } else false
+}
+
+/** Puts focus on the first focusable element of the screen when a gamepad is in use. */
+@Composable
+fun Modifier.consoleAutoFocus(): Modifier {
+    val fr = remember { FocusRequester() }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(300)
+        if (ConsoleMode.active(context)) runCatching { fr.requestFocus() }
+    }
+    return this.focusRequester(fr).focusGroup()
 }

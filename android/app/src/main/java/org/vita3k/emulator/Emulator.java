@@ -438,8 +438,15 @@ public class Emulator extends SDLActivity
             return true;
         }
 
+        // the game's on-screen keyboard: B closes it
+        if (isControllerSource(event.getSource()) && nativeKeyboardRequested
+                && event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_B) {
+            if (event.getAction() == KeyEvent.ACTION_UP) dismissImeFromKeyboard(mTextEdit);
+            return true;
+        }
+
         // pause menu open: the gamepad drives the menu (A = select, B = back, D-pad / stick = move)
-        if (isControllerSource(event.getSource()) && isPauseMenuShown()
+        if (isControllerSource(event.getSource()) && (isPauseMenuShown() || isEditingControlsNow())
                 && event.getKeyCode() != KeyEvent.KEYCODE_BUTTON_MODE) {
             if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_B) {
                 if (event.getAction() == KeyEvent.ACTION_UP && sessionViewModel != null)
@@ -474,6 +481,10 @@ public class Emulator extends SDLActivity
             }
         }
         return super.dispatchGenericMotionEvent(event);
+    }
+
+    private boolean isEditingControlsNow() {
+        return sessionViewModel != null && sessionViewModel.getUiState().isEditingControls();
     }
 
     private boolean isPauseMenuShown() {

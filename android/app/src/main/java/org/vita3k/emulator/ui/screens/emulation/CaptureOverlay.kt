@@ -120,7 +120,7 @@ private fun RecordButton() {
                 Icon(Icons.Default.Videocam, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
             }
         }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        org.vita3k.emulator.ui.ConsoleDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.live_rec_clean)) },
                 onClick = {
