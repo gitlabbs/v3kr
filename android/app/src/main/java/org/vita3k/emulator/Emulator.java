@@ -398,15 +398,13 @@ public class Emulator extends SDLActivity
             else if (event.getAction() == KeyEvent.ACTION_UP) hotkeySelectHeld = false;
         }
         if (hotkeySelectHeld && isControllerSource(event.getSource())) {
-            final int menuKey = GamepadHotkeys.secondKey(this, GamepadHotkeys.ACTION_MENU);
-            final int touchKey = GamepadHotkeys.secondKey(this, GamepadHotkeys.ACTION_TOUCH);
-            final int modeKey = GamepadHotkeys.secondKey(this, GamepadHotkeys.ACTION_TOUCH_MODE);
+            final int menuKey = GamepadHotkeys.menuKey(this);
+            final int touchKey = GamepadHotkeys.touchKey(this);
             final int code = event.getKeyCode();
-            if (code == menuKey || code == touchKey || code == modeKey) {
+            if (code == menuKey || code == touchKey) {
                 if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
                     if (code == menuKey) openPauseMenuFromController();
-                    else if (code == touchKey) toggleTouchByHotkey();
-                    else cycleTouchByHotkey();
+                    else toggleTouchByHotkey();
                 }
                 return true;
             }

@@ -971,12 +971,11 @@
     <string name="hotkey_touch_back">Сенсор: задний</string>
     <string name="hotkey_touch_both">Сенсор: передний + задний</string>
     <string name="hotkey_touch_tilt">Сенсор: наклон</string>
-    <string name="settings_hotkeys">Горячие кнопки геймпада</string>
-    <string name="settings_hotkeys_desc">Кнопки, которые нажимаются вместе с SELECT на геймпаде: открыть меню игры и переключить режим сенсора (передний, задний, оба). Такая пара в игру не передаётся.</string>
-    <string name="settings_hotkeys_off">Выкл</string>
-    <string name="settings_hotkeys_menu">Открыть меню</string>
-    <string name="settings_hotkeys_touch">Сенсор вкл / выкл</string>
-    <string name="settings_hotkeys_touch_mode">Режим сенсора (передний, задний, оба)</string>
     <string name="hotkey_touch_on">Сенсор: включён</string>
     <string name="hotkey_touch_off">Сенсор: выключен</string>
+    <string name="settings_hotkeys">Горячие кнопки для геймпада</string>
+    <string name="settings_hotkeys_desc">Удерживайте SELECT на геймпаде и нажмите вторую кнопку. SELECT + START вызывает меню игры, SELECT + выбранная кнопка включает или выключает сенсор. R3 и L3 (нажатие стиков) игры используют реже всего. Такая пара в игру не передаётся.</string>
+    <string name="settings_hotkeys_enable">Горячие кнопки включены</string>
+    <string name="settings_hotkeys_menu_line">SELECT + START: вызов меню</string>
+    <string name="settings_hotkeys_touch_line">SELECT + %1$s: сенсор вкл/выкл</string>
 </resources>
