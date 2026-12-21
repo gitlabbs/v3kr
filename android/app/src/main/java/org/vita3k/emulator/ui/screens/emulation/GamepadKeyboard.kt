@@ -51,6 +51,7 @@ fun GamepadKeyboard(
 ) {
     var russian by remember { mutableStateOf(false) }
     var shift by remember { mutableStateOf(false) }
+    var numpad by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(250)
@@ -75,7 +76,8 @@ fun GamepadKeyboard(
                 when (e.key) {
                     Key.ButtonX -> { if (down) onBackspace(); true }
                     Key.Menu -> { if (down) onText(" "); true } // Y
-                    Key.PageUp, Key.PageDown -> { if (down) russian = !russian; true }
+                    Key.PageUp, Key.PageDown -> { if (down) { russian = !russian; numpad = false }; true }
+                    Key.ButtonSelect -> { if (down) numpad = !numpad; true }
                     Key.ButtonStart -> { if (!down) onDone(); true }
                     else -> false
                 }
@@ -89,23 +91,48 @@ fun GamepadKeyboard(
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center
         )
-        val rows = if (russian) RU else EN
-        rows.forEachIndexed { i, row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-                row.forEach { c ->
-                    val label = if (shift) c.toString().uppercase() else c.toString()
-                    KbKey(label, Modifier.weight(1f)) { type(c.toString()) }
+        if (numpad) {
+            val symbols = listOf("@#$%&*()", "!?:;/_=+", "\"'<>[]{}", "~^|`\\€№")
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.weight(1f)) {
+                    listOf("123", "456", "789").forEach { r ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                            r.forEach { c -> KbKey(c.toString(), Modifier.weight(1f)) { onText(c.toString()) } }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                        KbKey(".", Modifier.weight(1f)) { onText(".") }
+                        KbKey("0", Modifier.weight(1f)) { onText("0") }
+                        KbKey("⌫", Modifier.weight(1f)) { onBackspace() }
+                    }
                 }
-                if (i == rows.lastIndex) KbKey("⌫", Modifier.weight(1.5f)) { onBackspace() }
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.weight(1.6f)) {
+                    symbols.forEach { r ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                            r.forEach { c -> KbKey(c.toString(), Modifier.weight(1f)) { onText(c.toString()) } }
+                        }
+                    }
+                }
+            }
+        } else {
+            val rows = if (russian) RU else EN
+            rows.forEachIndexed { i, row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                    row.forEach { c ->
+                        val label = if (shift) c.toString().uppercase() else c.toString()
+                        KbKey(label, Modifier.weight(1f)) { type(c.toString()) }
+                    }
+                    if (i == rows.lastIndex) KbKey("⌫", Modifier.weight(1.5f)) { onBackspace() }
+                }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-            KbKey("⇧", Modifier.weight(1.3f), highlight = shift) { shift = !shift }
-            KbKey(if (russian) "RU" else "EN", Modifier.weight(1.3f)) { russian = !russian }
+            if (!numpad) KbKey("⇧", Modifier.weight(1.3f), highlight = shift) { shift = !shift }
+            KbKey(if (numpad) "ABC" else "123", Modifier.weight(1.4f), highlight = numpad) { numpad = !numpad }
+            KbKey(if (russian) "RU → EN" else "EN → RU", Modifier.weight(2.2f)) { russian = !russian; numpad = false }
             KbKey(",", Modifier.weight(1f)) { onText(",") }
-            KbKey("␣", Modifier.weight(5f)) { onText(" ") }
+            KbKey("␣", Modifier.weight(4f)) { onText(" ") }
             KbKey(".", Modifier.weight(1f)) { onText(".") }
-            KbKey("-", Modifier.weight(1f)) { onText("-") }
             KbKey(enterLabel.ifBlank { "OK" }, Modifier.weight(2f), highlight = true) { onDone() }
         }
     }
