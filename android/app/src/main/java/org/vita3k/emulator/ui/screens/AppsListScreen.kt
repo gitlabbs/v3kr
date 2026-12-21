@@ -913,6 +913,7 @@ private fun AboutSheet(
         sheetState = sheetState,
         scrimColor = Color.Black.copy(alpha = SCRIM_ALPHA)
     ) {
+        org.vita3k.emulator.ui.ConsoleDialogKeys()
         Column(
             modifier = Modifier
                 .fillMaxWidth()

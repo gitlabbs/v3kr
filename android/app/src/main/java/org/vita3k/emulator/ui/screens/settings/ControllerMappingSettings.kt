@@ -350,6 +350,7 @@ private fun CaptureInputSurface(
     enabled: Boolean,
     onCaptured: (Int) -> Unit
 ) {
+    org.vita3k.emulator.ui.ConsoleSuspendWhileShown()
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),

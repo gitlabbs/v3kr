@@ -58,8 +58,13 @@ object ConsoleMode {
         return false
     }
 
+    /** true while a screen needs the raw buttons (binding capture): no A/B remap then */
+    @Volatile
     @JvmStatic
-    fun active(context: Context): Boolean = enabled(context) && gamepadConnected()
+    var suspended = false
+
+    @JvmStatic
+    fun active(context: Context): Boolean = !suspended && enabled(context) && gamepadConnected()
 
     @JvmStatic
     fun isController(source: Int): Boolean =
@@ -210,4 +215,55 @@ fun ConsoleFocusIndication(content: @Composable () -> Unit) {
     val ring = MaterialTheme.colorScheme.primary
     val factory = FocusRingFactory(ring, ripple())
     CompositionLocalProvider(LocalIndication provides factory, content = content)
+}
+
+
+/** Same A / B / stick handling for the window of a dialog or bottom sheet (they are separate windows). */
+private class ConsoleWindowCallback(
+    private val base: android.view.Window.Callback,
+    private val context: Context
+) : android.view.Window.Callback by base {
+    private val stick = ConsoleMode.StickNavigator { base.dispatchKeyEvent(it) }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (ConsoleMode.isController(event.source) && ConsoleMode.active(context)) {
+            val m = ConsoleMode.mapKey(event)
+            if (m !== event) return base.dispatchKeyEvent(m)
+        }
+        return base.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (ConsoleMode.isController(event.source)) {
+            if (ConsoleMode.active(context)) stick.onMotion(event) else stick.release()
+        }
+        return base.dispatchGenericMotionEvent(event)
+    }
+}
+
+@Composable
+fun ConsoleDialogKeys() {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(view) {
+        var v: Any? = view
+        var window: android.view.Window? = null
+        while (v is android.view.View) {
+            if (v is androidx.compose.ui.window.DialogWindowProvider) { window = v.window; break }
+            v = v.parent
+        }
+        window?.let { w ->
+            val cb = w.callback
+            if (cb != null && cb !is ConsoleWindowCallback) w.callback = ConsoleWindowCallback(cb, view.context)
+        }
+        onDispose {}
+    }
+}
+
+/** Marks the screen as needing raw gamepad buttons while it is shown. */
+@Composable
+fun ConsoleSuspendWhileShown() {
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        ConsoleMode.suspended = true
+        onDispose { ConsoleMode.suspended = false }
+    }
 }

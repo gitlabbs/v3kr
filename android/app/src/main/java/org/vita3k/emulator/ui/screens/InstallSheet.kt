@@ -42,6 +42,7 @@ fun InstallBottomSheet(
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface
     ) {
+        org.vita3k.emulator.ui.ConsoleDialogKeys()
         Text(
             stringResource(R.string.install_sheet_title),
             style = MaterialTheme.typography.titleLarge,
