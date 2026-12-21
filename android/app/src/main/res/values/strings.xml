@@ -959,4 +959,8 @@
     <string name="orientation_landscape">Screen: landscape</string>
     <string name="live_exit_title">Exit Vita3R?</string>
     <string name="live_exit_confirm">Exit</string>
+    <string name="hotkey_touch_front">Touch: front</string>
+    <string name="hotkey_touch_back">Touch: rear</string>
+    <string name="hotkey_touch_both">Touch: front + rear</string>
+    <string name="hotkey_touch_tilt">Touch: tilt</string>
 </resources>

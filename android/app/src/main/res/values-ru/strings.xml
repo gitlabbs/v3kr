@@ -967,4 +967,8 @@
     <string name="orientation_landscape">Экран: альбомная ориентация</string>
     <string name="live_exit_title">Выйти из Vita3R?</string>
     <string name="live_exit_confirm">Выйти</string>
+    <string name="hotkey_touch_front">Сенсор: передний</string>
+    <string name="hotkey_touch_back">Сенсор: задний</string>
+    <string name="hotkey_touch_both">Сенсор: передний + задний</string>
+    <string name="hotkey_touch_tilt">Сенсор: наклон</string>
 </resources>

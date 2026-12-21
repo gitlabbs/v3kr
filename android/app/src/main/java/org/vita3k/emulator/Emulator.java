@@ -101,6 +101,7 @@ public class Emulator extends SDLActivity
     private SettingsViewModel pauseGlobalSettingsViewModel;
     private InputManager inputManager;
     private boolean nativeKeyboardRequested;
+    private boolean hotkeySelectHeld;
     private boolean imeDismissedByUser;
     private boolean imeVisible;
     private boolean imeWasVisibleSinceRequest;
@@ -386,6 +387,24 @@ public class Emulator extends SDLActivity
                     && sessionViewModel != null
                     && sessionViewModel.handleBackPressed(this)) {
                 return true;
+            }
+            return true;
+        }
+
+        // Gamepad hotkeys: SELECT + START opens the menu, SELECT + R1 switches the touch mode.
+        if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_SELECT) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) hotkeySelectHeld = true;
+            else if (event.getAction() == KeyEvent.ACTION_UP) hotkeySelectHeld = false;
+        }
+        if (hotkeySelectHeld && isControllerSource(event.getSource())
+                && (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_START
+                || event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_R1)) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_START) {
+                    openPauseMenuFromController();
+                } else {
+                    cycleTouchByHotkey();
+                }
             }
             return true;
         }
@@ -1123,6 +1142,18 @@ public class Emulator extends SDLActivity
             restoreVitaTextInput();
             ensureOverlayUiOrder();
         }, IME_RESTORE_DELAY_MS);
+    }
+
+    private void cycleTouchByHotkey() {
+        runOnUiThread(() -> {
+            InputOverlay overlay = getmOverlay();
+            if (overlay == null || isFinishing()) return;
+            final int mode = overlay.cycleTouchSwitch();
+            final int res = mode == 1 ? R.string.hotkey_touch_back
+                    : mode == 2 ? R.string.hotkey_touch_both
+                    : mode == 3 ? R.string.hotkey_touch_tilt : R.string.hotkey_touch_front;
+            Toast.makeText(this, res, Toast.LENGTH_SHORT).show();
+        });
     }
 
     public void openPauseMenuFromController() {

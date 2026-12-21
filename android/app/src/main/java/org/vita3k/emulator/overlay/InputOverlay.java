@@ -1100,6 +1100,27 @@ public final class InputOverlay extends SurfaceView implements OnTouchListener
   public native void detachController();
   public native void setAxis(int axis, short value);
   public native void setButton(int button, boolean value);
+  private int mHotkeyTouchState = 0;
+
+  /** Gamepad hotkey: next touch mode (front, back, front + back), same as the on-screen F button. Returns the new mode. */
+  public int cycleTouchSwitch()
+  {
+    for (InputOverlayDrawableButton button : overlayButtons)
+    {
+      if (button.getLegacyId() == ButtonType.BUTTON_TOUCH_SWITCH)
+      {
+        final int next = (button.getTouchSwitchState() + 1) % button.getTouchSwitchStateCount();
+        button.setTouchSwitchState(next);
+        setTouchState(next);
+        invalidate();
+        return next;
+      }
+    }
+    mHotkeyTouchState = (mHotkeyTouchState + 1) % 3;
+    setTouchState(mHotkeyTouchState);
+    return mHotkeyTouchState;
+  }
+
   public native void setTouchState(int mode); // 0 = front, 1 = back, 2 = front + back mirrored
 
   private LayoutBounds resolveLayoutBounds() {
