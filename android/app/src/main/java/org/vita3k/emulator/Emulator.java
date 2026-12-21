@@ -22,6 +22,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.RelativeLayout;
 import android.widget.Toast;
 import org.vita3k.emulator.ui.screens.settings.GamepadHotkeys;
+import org.vita3k.emulator.ui.ConsoleMode;
 
 import androidx.annotation.Keep;
 import androidx.compose.ui.platform.ComposeView;
@@ -102,6 +103,11 @@ public class Emulator extends SDLActivity
     private SettingsViewModel pauseGlobalSettingsViewModel;
     private InputManager inputManager;
     private boolean nativeKeyboardRequested;
+    private final ConsoleMode.StickNavigator menuStickNav = new ConsoleMode.StickNavigator(e -> {
+        ensureMenuFocus();
+        super.dispatchKeyEvent(e);
+        return kotlin.Unit.INSTANCE;
+    });
     private boolean hotkeySelectHeld;
     private boolean hotkeyStartHeld;
     private boolean hotkeySelectSwallowed;
@@ -433,6 +439,18 @@ public class Emulator extends SDLActivity
             return true;
         }
 
+        // pause menu open: the gamepad drives the menu (A = select, B = back, D-pad / stick = move)
+        if (isControllerSource(event.getSource()) && isPauseMenuShown()
+                && event.getKeyCode() != KeyEvent.KEYCODE_BUTTON_MODE) {
+            if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_B) {
+                if (event.getAction() == KeyEvent.ACTION_UP && sessionViewModel != null)
+                    sessionViewModel.handleBackPressed(this);
+                return true;
+            }
+            ensureMenuFocus();
+            return super.dispatchKeyEvent(ConsoleMode.mapKey(event));
+        }
+
         if (event.getAction() == KeyEvent.ACTION_DOWN && isControllerSource(event.getSource())
                 && mSurface != null && !mSurface.hasFocus() && gameOwnsControllerInput()) {
             reclaimGameFocus("key " + KeyEvent.keyCodeToString(event.getKeyCode()), event.getDeviceId());
@@ -444,6 +462,11 @@ public class Emulator extends SDLActivity
     @Override
     public boolean dispatchGenericMotionEvent(MotionEvent event) {
         updateDirectPadMotion(event);
+        if (isControllerSource(event.getSource()) && isPauseMenuShown()) {
+            menuStickNav.onMotion(event);
+            return true;
+        }
+        menuStickNav.release();
         if (isControllerSource(event.getSource()) && mSurface != null && !mSurface.hasFocus()) {
             if (gameOwnsControllerInput()) {
                 reclaimGameFocus("stick", event.getDeviceId());
@@ -453,6 +476,16 @@ public class Emulator extends SDLActivity
             }
         }
         return super.dispatchGenericMotionEvent(event);
+    }
+
+    private boolean isPauseMenuShown() {
+        return pauseMenuView != null && pauseMenuView.getVisibility() == View.VISIBLE
+                && sessionViewModel != null && sessionViewModel.getUiState().getShowMenu();
+    }
+
+    private void ensureMenuFocus() {
+        if (pauseMenuView != null && !isInside(getCurrentFocus(), pauseMenuView))
+            pauseMenuView.requestFocus();
     }
 
     private static boolean isControllerSource(int source) {
@@ -1184,8 +1217,12 @@ public class Emulator extends SDLActivity
 
     public void openPauseMenuFromController() {
         runOnUiThread(() -> {
-            if (sessionViewModel == null || isFinishing() || sessionViewModel.getUiState().getShowMenu()
-                    || sessionViewModel.getUiState().isEditingControls()) {
+            if (sessionViewModel == null || isFinishing() || sessionViewModel.getUiState().isEditingControls()) {
+                return;
+            }
+            if (sessionViewModel.getUiState().getShowMenu()) {
+                // the same buttons that opened the menu close it
+                sessionViewModel.closeMenu(this);
                 return;
             }
 

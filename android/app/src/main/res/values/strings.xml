@@ -970,4 +970,6 @@
     <string name="settings_hotkeys_desc">On a gamepad: hold SELECT and press START to open the game menu; hold START and press SELECT to turn the touch input on or off. The second button of the pair is not passed to the game.</string>
     <string name="settings_hotkeys_menu_line">SELECT + START: open the menu</string>
     <string name="settings_hotkeys_touch_line">START + SELECT: touch on / off</string>
+    <string name="settings_console_mode">Console mode (gamepad control)</string>
+    <string name="settings_console_mode_desc">With a gamepad connected, the whole app is controlled with it: A = select, B = back, D-pad or left stick = move, L1/R1 = page.</string>
 </resources>

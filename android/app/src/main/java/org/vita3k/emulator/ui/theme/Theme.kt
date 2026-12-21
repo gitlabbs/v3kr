@@ -108,7 +108,7 @@ fun Vita3KTheme(
 
     MaterialTheme(
         colorScheme = colorSchemeFor(AppThemeState.theme),
-        content = content
+        content = { org.vita3k.emulator.ui.ConsoleFocusIndication(content) }
     )
 }
 

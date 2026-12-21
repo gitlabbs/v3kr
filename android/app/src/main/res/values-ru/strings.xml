@@ -978,4 +978,6 @@
     <string name="settings_hotkeys_desc">На геймпаде: удерживайте SELECT и нажмите START, чтобы открыть меню игры; удерживайте START и нажмите SELECT, чтобы включить или выключить сенсор. Вторая кнопка пары в игру не передаётся.</string>
     <string name="settings_hotkeys_menu_line">SELECT + START: вызов меню</string>
     <string name="settings_hotkeys_touch_line">START + SELECT: сенсор вкл/выкл</string>
+    <string name="settings_console_mode">Консольный режим (управление геймпадом)</string>
+    <string name="settings_console_mode_desc">Когда подключён геймпад, всё приложение управляется им: A — выбрать, B — назад, крестовина или левый стик — перемещение, L1/R1 — страницы.</string>
 </resources>

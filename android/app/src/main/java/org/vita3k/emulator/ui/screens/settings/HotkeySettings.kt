@@ -49,6 +49,17 @@ internal fun HotkeysSection(onShowHelp: (SettingsHelpEntry) -> Unit) {
             help = help,
             onShowHelp = onShowHelp
         )
+        var consoleOn by remember { mutableStateOf(org.vita3k.emulator.ui.ConsoleMode.enabled(context)) }
+        SettingsToggleRow(
+            title = stringResource(R.string.settings_console_mode),
+            checked = consoleOn,
+            onCheckedChange = { consoleOn = it; org.vita3k.emulator.ui.ConsoleMode.setEnabled(context, it) },
+            help = SettingsHelpEntry(
+                title = stringResource(R.string.settings_console_mode),
+                body = stringResource(R.string.settings_console_mode_desc)
+            ),
+            onShowHelp = onShowHelp
+        )
         Text(stringResource(R.string.settings_hotkeys_menu_line))
         Text(stringResource(R.string.settings_hotkeys_touch_line))
     }

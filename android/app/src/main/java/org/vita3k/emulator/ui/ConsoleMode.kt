@@ -1,0 +1,213 @@
+package org.vita3k.emulator.ui
+
+import android.content.Context
+import android.hardware.input.InputManager
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
+import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.FocusInteraction
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.node.DelegatableNode
+import androidx.compose.ui.node.DelegatingNode
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+
+/**
+ * "Console mode": the whole app can be driven with a gamepad.
+ * A = select, B = back, D-pad / left stick = move focus. On automatically while a gamepad is
+ * connected; a switch in Settings > Controls turns it off.
+ */
+object ConsoleMode {
+    private const val PREFS = "console_mode"
+    private const val KEY_ENABLED = "enabled"
+
+    @JvmStatic
+    fun enabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, true)
+
+    fun setEnabled(context: Context, value: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, value).apply()
+    }
+
+    /** a real (non-virtual) gamepad is connected */
+    @JvmStatic
+    fun gamepadConnected(): Boolean {
+        for (id in InputDevice.getDeviceIds()) {
+            val d = InputDevice.getDevice(id) ?: continue
+            if (d.isVirtual) continue
+            val s = d.sources
+            if ((s and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+                (s and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
+            ) return true
+        }
+        return false
+    }
+
+    @JvmStatic
+    fun active(context: Context): Boolean = enabled(context) && gamepadConnected()
+
+    @JvmStatic
+    fun isController(source: Int): Boolean =
+        (source and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+            (source and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK ||
+            (source and InputDevice.SOURCE_DPAD) == InputDevice.SOURCE_DPAD
+
+    /** A -> DPAD_CENTER, B -> BACK; other keys unchanged */
+    @JvmStatic
+    fun mapKey(event: KeyEvent): KeyEvent {
+        val code = when (event.keyCode) {
+            KeyEvent.KEYCODE_BUTTON_A -> KeyEvent.KEYCODE_DPAD_CENTER
+            KeyEvent.KEYCODE_BUTTON_B -> KeyEvent.KEYCODE_BACK
+            KeyEvent.KEYCODE_BUTTON_L1 -> KeyEvent.KEYCODE_PAGE_UP
+            KeyEvent.KEYCODE_BUTTON_R1 -> KeyEvent.KEYCODE_PAGE_DOWN
+            else -> return event
+        }
+        return KeyEvent(
+            event.downTime, event.eventTime, event.action, code, event.repeatCount,
+            event.metaState, event.deviceId, event.scanCode, event.flags, event.source
+        )
+    }
+
+    /**
+     * Turns the left stick into D-pad key presses with auto-repeat. [send] gets down/up events.
+     */
+    class StickNavigator(private val send: (KeyEvent) -> Unit) {
+        private val handler = Handler(Looper.getMainLooper())
+        private var heldKey = 0
+        private var deviceId = 0
+        private var downTime = 0L
+
+        private val repeat = object : Runnable {
+            override fun run() {
+                if (heldKey == 0) return
+                emit(KeyEvent.ACTION_DOWN, 1)
+                handler.postDelayed(this, 130)
+            }
+        }
+
+        private fun emit(action: Int, count: Int) {
+            val now = SystemClock.uptimeMillis()
+            send(KeyEvent(downTime, now, action, heldKey, count, 0, deviceId, 0, 0, InputDevice.SOURCE_DPAD))
+        }
+
+        fun onMotion(event: MotionEvent): Boolean {
+            if (event.action != MotionEvent.ACTION_MOVE) return false
+            val x = event.getAxisValue(MotionEvent.AXIS_X)
+            val y = event.getAxisValue(MotionEvent.AXIS_Y)
+            val key = when {
+                Math.abs(x) < 0.55f && Math.abs(y) < 0.55f -> 0
+                Math.abs(x) > Math.abs(y) -> if (x > 0) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
+                else -> if (y > 0) KeyEvent.KEYCODE_DPAD_DOWN else KeyEvent.KEYCODE_DPAD_UP
+            }
+            if (key == heldKey) return key != 0
+            if (heldKey != 0) {
+                handler.removeCallbacks(repeat)
+                emit(KeyEvent.ACTION_UP, 0)
+            }
+            heldKey = key
+            if (key != 0) {
+                deviceId = event.deviceId
+                downTime = SystemClock.uptimeMillis()
+                emit(KeyEvent.ACTION_DOWN, 0)
+                handler.postDelayed(repeat, 380)
+            }
+            return key != 0
+        }
+
+        fun release() {
+            if (heldKey != 0) {
+                handler.removeCallbacks(repeat)
+                emit(KeyEvent.ACTION_UP, 0)
+                heldKey = 0
+            }
+        }
+    }
+
+    /** listener so the UI can react to a gamepad being plugged in or out */
+    fun register(context: Context, onChange: () -> Unit): InputManager.InputDeviceListener {
+        val im = context.getSystemService(Context.INPUT_SERVICE) as InputManager
+        val l = object : InputManager.InputDeviceListener {
+            override fun onInputDeviceAdded(deviceId: Int) = onChange()
+            override fun onInputDeviceRemoved(deviceId: Int) = onChange()
+            override fun onInputDeviceChanged(deviceId: Int) = onChange()
+        }
+        im.registerInputDeviceListener(l, Handler(Looper.getMainLooper()))
+        return l
+    }
+
+    fun unregister(context: Context, l: InputManager.InputDeviceListener) {
+        (context.getSystemService(Context.INPUT_SERVICE) as InputManager).unregisterInputDeviceListener(l)
+    }
+}
+
+/** Ripple plus a coloured frame around the element that has keyboard / gamepad focus. */
+private class FocusRingFactory(
+    private val ring: Color,
+    private val ripple: IndicationNodeFactory
+) : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode =
+        FocusRingNode(interactionSource, ring, ripple)
+
+    override fun equals(other: Any?) = other is FocusRingFactory && other.ring == ring
+    override fun hashCode() = ring.hashCode()
+}
+
+private class FocusRingNode(
+    private val source: InteractionSource,
+    private val ring: Color,
+    rippleFactory: IndicationNodeFactory
+) : DelegatingNode(), DrawModifierNode {
+    private var focused = false
+
+    init {
+        delegate(rippleFactory.create(source))
+    }
+
+    override fun onAttach() {
+        coroutineScope.launch {
+            source.interactions.collect {
+                when (it) {
+                    is FocusInteraction.Focus -> { focused = true; invalidateDraw() }
+                    is FocusInteraction.Unfocus -> { focused = false; invalidateDraw() }
+                    else -> {}
+                }
+            }
+        }
+    }
+
+    override fun ContentDrawScope.draw() {
+        drawContent()
+        if (focused) {
+            val w = 3.dp.toPx()
+            drawRoundRect(
+                color = ring,
+                topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2),
+                size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
+                cornerRadius = CornerRadius(12.dp.toPx()),
+                style = Stroke(width = w)
+            )
+        }
+    }
+}
+
+@Composable
+fun ConsoleFocusIndication(content: @Composable () -> Unit) {
+    val ring = MaterialTheme.colorScheme.primary
+    val factory = FocusRingFactory(ring, ripple())
+    CompositionLocalProvider(LocalIndication provides factory, content = content)
+}
