@@ -189,6 +189,7 @@ class MainActivity : AppCompatActivity() {
 
         prepareFrontendRuntime()
         setTheme(R.style.Theme_Vita3K)
+        org.vita3k.emulator.ui.bigpicture.BigPicture.init(this)
 
         val storagePath = AppStorage.storageRootPath(this)
         appsListViewModel.initialize(storagePath)
@@ -277,6 +278,17 @@ class MainActivity : AppCompatActivity() {
         pendingArchiveFolderExtensions = allowedExtensions
         pendingStorageAction = { launchInstallFolderPicker() }
         ensureStorageAccess()
+    }
+
+    // Big Picture takes the gamepad (buttons and sticks) while it is on screen
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (org.vita3k.emulator.ui.bigpicture.BigPicture.onKey(event)) return true
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean {
+        if (org.vita3k.emulator.ui.bigpicture.BigPicture.onMotion(event)) return true
+        return super.dispatchGenericMotionEvent(event)
     }
 
     override fun onResume() {

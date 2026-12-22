@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -226,6 +227,9 @@ fun AppsListScreen(
                                 androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                     AppsListTitle(onClick = onExtensionClick)
                                     OrientationToggle()
+                                    IconButton(onClick = { org.vita3k.emulator.ui.bigpicture.BigPicture.open() }) {
+                                        Icon(Icons.Default.SportsEsports, contentDescription = stringResource(R.string.bp_open_button))
+                                    }
                                 }
                             }
                         },
@@ -412,6 +416,24 @@ fun AppsListScreen(
                 }
             }
         }
+        // Big Picture: the full-screen gamepad mode covers the list (opens with a gamepad or the button)
+        org.vita3k.emulator.ui.bigpicture.BigPictureHost(
+            apps = apps,
+            onLaunch = { app ->
+                org.vita3k.emulator.ui.live.LiveThemes.refreshShared(liveTheme)
+                org.vita3k.emulator.ui.live.LiveMusic.keepForStore =
+                    app.titleId == "PKGJ00000" && org.vita3k.emulator.ui.live.LiveMusic.enabled(liveContext)
+                onAppSelected(app)
+            },
+            onPrepare = onPrepareGame,
+            onInfo = onShowAppInfo,
+            onGameSettings = onOpenCustomConfig,
+            onFullSettings = onOpenSettings,
+            onTrophies = onOpenTrophyManager,
+            onSaves = onOpenSaveData,
+            onUsers = onOpenUserManagement,
+            onInstall = onInstallClick
+        )
     }
 
     if (showFilterSheet) {
