@@ -593,8 +593,13 @@ public class Emulator extends SDLActivity
         return null;
     }
 
+    private boolean nativeImeActive() {
+        return sessionViewModel != null && sessionViewModel.getImeState() != null
+                && sessionViewModel.getImeState().getSceImeActive();
+    }
+
     private boolean isGamepadKeyboardShown() {
-        return nativeKeyboardRequested && imeOverlayView != null
+        return (nativeKeyboardRequested || nativeImeActive()) && imeOverlayView != null
                 && ConsoleMode.padKeyboard()
                 && sessionViewModel != null && !sessionViewModel.getUiState().getShowMenu();
     }

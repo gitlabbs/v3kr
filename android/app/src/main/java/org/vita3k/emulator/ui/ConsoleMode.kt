@@ -86,7 +86,7 @@ object ConsoleMode {
     }
 
     @JvmStatic
-    fun padKeyboard(): Boolean = padKb.value
+    fun padKeyboard(): Boolean = true
 
     @JvmStatic
     fun active(context: Context): Boolean = !suspended && enabled(context) && gamepadConnected()
@@ -224,13 +224,25 @@ private class FocusRingNode(
     override fun ContentDrawScope.draw() {
         drawContent()
         if (focused) {
-            val w = 3.dp.toPx()
+            // a bold two-colour frame (white outside, theme colour inside) that stays visible on any background
+            val corner = CornerRadius(12.dp.toPx())
+            drawRoundRect(color = ring.copy(alpha = 0.16f), cornerRadius = corner)
+            val wo = 6.dp.toPx()
+            drawRoundRect(
+                color = Color.White,
+                topLeft = androidx.compose.ui.geometry.Offset(wo / 2, wo / 2),
+                size = androidx.compose.ui.geometry.Size(size.width - wo, size.height - wo),
+                cornerRadius = corner,
+                style = Stroke(width = wo)
+            )
+            val wi = 3.dp.toPx()
+            val o = 1.5.dp.toPx() + wi / 2
             drawRoundRect(
                 color = ring,
-                topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2),
-                size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
-                cornerRadius = CornerRadius(12.dp.toPx()),
-                style = Stroke(width = w)
+                topLeft = androidx.compose.ui.geometry.Offset(o, o),
+                size = androidx.compose.ui.geometry.Size(size.width - 2 * o, size.height - 2 * o),
+                cornerRadius = corner,
+                style = Stroke(width = wi)
             )
         }
     }

@@ -984,5 +984,5 @@
     <string name="hotkey_rec_started">Запись видео…</string>
     <string name="settings_hotkeys_photo_line">Удержать SELECT: чистое фото</string>
     <string name="settings_hotkeys_video_line">Удержать START: чистое видео со звуком (вкл/выкл)</string>
-    <string name="settings_hotkeys_rotate_line">В приложении SELECT: авто / книжная / альбомная</string>
+    <string name="settings_hotkeys_rotate_line">В приложении SELECT: книжная ↔ альбомная</string>
 </resources>

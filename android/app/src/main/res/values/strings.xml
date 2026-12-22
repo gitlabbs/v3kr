@@ -976,5 +976,5 @@
     <string name="hotkey_rec_started">Recording video…</string>
     <string name="settings_hotkeys_photo_line">Hold SELECT: clean photo</string>
     <string name="settings_hotkeys_video_line">Hold START: clean video with sound (on/off)</string>
-    <string name="settings_hotkeys_rotate_line">In the app SELECT: auto / portrait / landscape</string>
+    <string name="settings_hotkeys_rotate_line">In the app SELECT: portrait ↔ landscape</string>
 </resources>

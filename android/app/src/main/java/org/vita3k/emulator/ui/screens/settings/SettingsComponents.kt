@@ -342,7 +342,7 @@ internal fun SettingsScrollableChoiceSelector(
                             .clickable(
                                 enabled = enabled,
                                 interactionSource = remember { MutableInteractionSource() },
-                                indication = null
+                                indication = androidx.compose.foundation.LocalIndication.current
                             ) { expanded = true }
                     )
                     org.vita3k.emulator.ui.ConsoleDropdownMenu(
@@ -606,7 +606,7 @@ private fun SettingsRowContainer(
                     Modifier.clickable(
                         enabled = enabled,
                         interactionSource = interactionSource,
-                        indication = null,
+                        indication = androidx.compose.foundation.LocalIndication.current,
                         onClick = onClick
                     )
                 } else {
