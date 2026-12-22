@@ -44,10 +44,12 @@ private fun applyUiOrientation(act: Activity?, m: Int) {
     }
 }
 
-/** auto -> portrait -> landscape; used by the button and by the gamepad SELECT button. */
+/** portrait <-> landscape; used by the gamepad SELECT button (the on-screen button still has the auto mode). */
 fun cycleUiOrientation(act: Activity) {
     val prefs = act.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    val mode = (prefs.getInt("mode", 0) + 1) % 3
+    // from the gamepad: simply turn the screen the other way (portrait <-> landscape)
+    val landscape = act.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val mode = if (landscape) 1 else 2
     prefs.edit().putInt("mode", mode).apply()
     applyUiOrientation(act, mode)
     android.widget.Toast.makeText(

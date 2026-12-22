@@ -1865,6 +1865,17 @@ public class Emulator extends SDLActivity
 
         imeVisible = visible;
         if (visible) {
+            if (nativeKeyboardRequested && ConsoleMode.active(this)) {
+                // SDL shows the phone keyboard by itself; with a gamepad our own keyboard is used instead
+                suppressImeHiddenHandler = true;
+                final View t = mTextEdit != null ? mTextEdit : getWindow().getDecorView();
+                t.post(() -> {
+                    InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                    if (imm != null) imm.hideSoftInputFromWindow(t.getWindowToken(), 0);
+                });
+                ensureOverlayUiOrder();
+                return;
+            }
             imeWasVisibleSinceRequest = true;
             ensureOverlayUiOrder();
             return;
