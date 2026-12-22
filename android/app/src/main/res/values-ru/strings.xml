@@ -977,7 +977,7 @@
     <string name="bp_hint_exit">Выход</string>
     <string name="bp_hint_tabs">Раздел</string>
     <string name="bp_hint_rotate">Поворот экрана</string>
-    <string name="bp_empty">Игр пока нет. Установите их обычным экраном (кнопка «Настройки» → «Установка игр и файлов») или скачайте в магазине.</string>
+    <string name="bp_empty">Игр пока нет. Скачайте их в магазине (R1 — раздел «Магазин») или установите файлами: «Настройки» → «Установка игр и файлов».</string>
     <string name="bp_store_title">Магазин PKGj</string>
     <string name="bp_store_desc">Игры, DLC, темы и обновления прямо на устройство.</string>
     <string name="bp_store_press">A — открыть магазин</string>

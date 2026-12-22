@@ -969,7 +969,7 @@
     <string name="bp_hint_exit">Exit</string>
     <string name="bp_hint_tabs">Section</string>
     <string name="bp_hint_rotate">Rotate screen</string>
-    <string name="bp_empty">No games yet. Install them from the regular screen (Settings &gt; Install games and files) or download them in the store.</string>
+    <string name="bp_empty">No games yet. Download them in the store (R1 - the Store section) or install files: Settings &gt; Install games and files.</string>
     <string name="bp_store_title">PKGj store</string>
     <string name="bp_store_desc">Games, DLC, themes and updates straight to the device.</string>
     <string name="bp_store_press">A - open the store</string>

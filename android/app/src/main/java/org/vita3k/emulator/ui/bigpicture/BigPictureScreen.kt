@@ -173,7 +173,6 @@ private fun BigPictureScreen(
     val ring = MaterialTheme.colorScheme.primary
     val landscapeNow = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    var tab by remember { mutableIntStateOf(0) }
     var sel by remember { mutableIntStateOf(0) }
     var setSel by remember { mutableIntStateOf(0) }
     var menuApp by remember { mutableStateOf<AppInfo?>(null) }
@@ -186,6 +185,8 @@ private fun BigPictureScreen(
     }
     val store = remember(apps) { apps.firstOrNull { it.titleId == STORE_ID } }
     val selC = sel.coerceIn(0, maxOf(0, games.size - 1))
+    // no games yet but the store is installed: open on the store
+    var tab by remember { mutableIntStateOf(if (games.isEmpty() && store != null) 1 else 0) }
 
     val itemOrientation = stringResource(R.string.bp_set_orientation)
     val textPortrait = stringResource(R.string.bp_orient_portrait)
