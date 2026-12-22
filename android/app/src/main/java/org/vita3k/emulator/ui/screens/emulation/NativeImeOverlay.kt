@@ -87,11 +87,16 @@ private fun NativeImeOverlay(
         && !uiState.showMenu
         && !uiState.isEditingControls
 
+    // the gamepad's keyboard is shown for the native dialog as well (there the top bar is drawn by the game)
+    val consoleKeyboard = state?.sceImeActive == true
+        && !uiState.showMenu
+        && !uiState.isEditingControls
+        && org.vita3k.emulator.ui.ConsoleMode.padKeyboard()
+
     SideEffect {
-        hostView.visibility = if (visible) View.VISIBLE else View.GONE
+        hostView.visibility = if (visible || consoleKeyboard) View.VISIBLE else View.GONE
     }
 
-    val consoleKeyboard = visible && org.vita3k.emulator.ui.ConsoleMode.active(context)
     Box(modifier = Modifier.fillMaxSize()) {
     AnimatedVisibility(
         visible = visible,

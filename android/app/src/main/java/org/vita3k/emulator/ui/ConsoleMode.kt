@@ -77,6 +77,17 @@ object ConsoleMode {
     @JvmStatic
     var suspended = false
 
+    // the gamepad's own keyboard is used (decided each time a keyboard opens: pad connected and the last input came from the pad)
+    private val padKb = androidx.compose.runtime.mutableStateOf(false)
+
+    @JvmStatic
+    fun setPadKeyboard(value: Boolean) {
+        padKb.value = value
+    }
+
+    @JvmStatic
+    fun padKeyboard(): Boolean = padKb.value
+
     @JvmStatic
     fun active(context: Context): Boolean = !suspended && enabled(context) && gamepadConnected()
 

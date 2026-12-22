@@ -215,6 +215,9 @@ fun LiveHomeView(
                         Box(modifier = Modifier.fillMaxSize()) {
                             // every page brings its own wallpaper that swipes with it, as on the Vita
                             if (look?.image != null && look.image.isFile) {
+                                // a page picture with transparent parts must not let the plain default colour show
+                                val base = theme.backgroundImage ?: theme.lockImage
+                                if (base != null && base.isFile && base != look.image) ThemePicture(base)
                                 ThemePicture(look.image)
                             }
                         val pageFocus = remember { androidx.compose.ui.focus.FocusRequester() }

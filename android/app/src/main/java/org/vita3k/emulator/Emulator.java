@@ -367,7 +367,10 @@ public class Emulator extends SDLActivity
     private long lastPadInputMs = SystemClock.uptimeMillis();
     private boolean touchOverride = false;
 
+    private boolean lastInputWasPad = false;
+
     private void markPadInput() {
+        lastInputWasPad = true;
         lastPadInputMs = SystemClock.uptimeMillis();
         if (touchOverride) {
             touchOverride = false;
@@ -377,6 +380,7 @@ public class Emulator extends SDLActivity
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getAction() == MotionEvent.ACTION_DOWN) lastInputWasPad = false;
         if (event.getAction() == MotionEvent.ACTION_DOWN && !touchOverride && sessionViewModel != null
                 && sessionViewModel.getUiState().getControllerConnected()
                 && sessionViewModel.getUiState().getHideOverlayWhenControllerConnected()
@@ -591,8 +595,7 @@ public class Emulator extends SDLActivity
 
     private boolean isGamepadKeyboardShown() {
         return nativeKeyboardRequested && imeOverlayView != null
-                && imeOverlayView.getVisibility() == View.VISIBLE
-                && ConsoleMode.active(this)
+                && ConsoleMode.padKeyboard()
                 && sessionViewModel != null && !sessionViewModel.getUiState().getShowMenu();
     }
 
@@ -1075,6 +1078,11 @@ public class Emulator extends SDLActivity
     public void setKeyboardActive(boolean active) {
         runOnUiThread(() -> {
             nativeKeyboardRequested = active;
+            // pad connected and the last input came from the pad: the pad's own keyboard, otherwise the phone's
+            ConsoleMode.setPadKeyboard(active && ConsoleMode.active(this) && lastInputWasPad);
+            logInputDiagnostic("[INPUT] keyboard " + (active ? "requested" : "closed") + ": pad keyboard "
+                    + ConsoleMode.padKeyboard() + " (console mode " + ConsoleMode.active(this)
+                    + ", last input from the pad " + lastInputWasPad + ")");
             if (active) {
                 clearDirectPads("the keyboard opened");
                 imeDismissedByUser = false;
@@ -1572,7 +1580,7 @@ public class Emulator extends SDLActivity
     }
 
     private void showSoftKeyboard(View view) {
-        if (ConsoleMode.active(this)) {
+        if (ConsoleMode.padKeyboard()) {
             // the gamepad has its own on-screen keyboard (a phone keyboard cannot be used with a gamepad)
             ensureOverlayUiOrder();
             return;
@@ -1871,7 +1879,7 @@ public class Emulator extends SDLActivity
 
         imeVisible = visible;
         if (visible) {
-            if (nativeKeyboardRequested && ConsoleMode.active(this)) {
+            if (nativeKeyboardRequested && ConsoleMode.padKeyboard()) {
                 // SDL shows the phone keyboard by itself; with a gamepad our own keyboard is used instead
                 suppressImeHiddenHandler = true;
                 final View t = mTextEdit != null ? mTextEdit : getWindow().getDecorView();
