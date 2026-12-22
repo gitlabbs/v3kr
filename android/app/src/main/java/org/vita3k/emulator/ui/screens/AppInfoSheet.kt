@@ -47,7 +47,6 @@ fun AppInfoSheet(
         sheetState = sheetState,
         scrimColor = Color.Black.copy(alpha = SCRIM_ALPHA)
     ) {
-        org.vita3k.emulator.ui.ConsoleDialogKeys()
         Row(
             modifier = Modifier
                 .fillMaxWidth()

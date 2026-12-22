@@ -39,7 +39,6 @@ void set_touch_mode(TouchState &state, int mode) {
     state.touchscreen_port = (mode == 1) ? SCE_TOUCH_PORT_BACK : SCE_TOUCH_PORT_FRONT;
     state.touchscreen_both = (mode == 2);
     state.touchscreen_tilt = (mode == 3);
-    state.touchscreen_off = (mode == 4);
 }
 
 static void set_tilt_target(TouchState &state, const float x, const float y) {
@@ -188,7 +187,7 @@ void touch_vsync_update(EmuEnvState &emuenv) {
             buffers[port].timeStamp = timestamp;
         }
         for (int port = 0; port < 2; port++) {
-            if (touch.touchscreen_off || fingers_tilt || (!touch.touchscreen_both && port != touch.touchscreen_port))
+            if (fingers_tilt || (!touch.touchscreen_both && port != touch.touchscreen_port))
                 continue;
             SceTouchData touch_data = touch.is_touchpad ? recover_touchpad_events(emuenv, port) : recover_touch_events(emuenv, port);
             touch_data.timeStamp = timestamp;
@@ -214,8 +213,6 @@ void touch_vsync_update(EmuEnvState &emuenv) {
             SceTouchData *data = &touch.touch_buffers[(touch.touch_buffer_idx + 1) % MAX_TOUCH_BUFFER_SAVED][port];
             memset(data, 0, sizeof(SceTouchData));
             data->timeStamp = timestamp;
-            if (touch.touchscreen_off)
-                continue;
 
             const bool pressed = (port == SCE_TOUCH_PORT_BACK) ? right : left;
             if (pressed && allow_mouse_touch) {

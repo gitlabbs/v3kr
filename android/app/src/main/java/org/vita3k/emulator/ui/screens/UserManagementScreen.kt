@@ -1,6 +1,5 @@
 package org.vita3k.emulator.ui.screens
 
-import org.vita3k.emulator.ui.consoleAutoFocus
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,7 +75,6 @@ fun UserManagementScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         AmbientBackground()
         Scaffold(
-            modifier = Modifier.consoleAutoFocus(),
             containerColor = Color.Transparent,
             topBar = {
                 TopAppBar(

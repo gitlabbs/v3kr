@@ -108,7 +108,7 @@ fun Vita3KTheme(
 
     MaterialTheme(
         colorScheme = colorSchemeFor(AppThemeState.theme),
-        content = { org.vita3k.emulator.ui.ConsoleFocusIndication(content) }
+        content = content
     )
 }
 
@@ -126,7 +126,6 @@ const val SCRIM_ALPHA = 0.4f
  */
 @Composable
 fun ApplyDialogDim() {
-    org.vita3k.emulator.ui.ConsoleDialogKeys()
     val view = LocalView.current
     if (!view.isInEditMode) {
         // Check both the view itself and its parent — Compose's Dialog sets DialogWindowProvider

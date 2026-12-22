@@ -959,22 +959,4 @@
     <string name="orientation_landscape">Screen: landscape</string>
     <string name="live_exit_title">Exit Vita3R?</string>
     <string name="live_exit_confirm">Exit</string>
-    <string name="hotkey_touch_front">Touch: front</string>
-    <string name="hotkey_touch_back">Touch: rear</string>
-    <string name="hotkey_touch_both">Touch: front + rear</string>
-    <string name="hotkey_touch_tilt">Touch: tilt</string>
-    <string name="hotkey_touch_on">Touch: on</string>
-    <string name="hotkey_touch_off">Touch: off</string>
-    <string name="settings_hotkeys">Gamepad hotkeys</string>
-    <string name="settings_hotkeys_enable">Hotkeys on</string>
-    <string name="settings_hotkeys_desc">On a gamepad: hold SELECT and press START to open the game menu; hold START and press SELECT to turn the touch input on or off. The second button of the pair is not passed to the game.</string>
-    <string name="settings_hotkeys_menu_line">SELECT + START: open the menu</string>
-    <string name="settings_hotkeys_touch_line">START + SELECT: touch on / off</string>
-    <string name="settings_console_mode">Console mode (gamepad control)</string>
-    <string name="settings_console_mode_desc">With a gamepad connected, the whole app is controlled with it: A = select, B = back, D-pad or left stick = move, L1/R1 = page.</string>
-    <string name="gamepad_kb_hint">A type · B close · X backspace · Y space · L1/R1 language · SELECT numpad · START done</string>
-    <string name="hotkey_rec_started">Recording video…</string>
-    <string name="settings_hotkeys_photo_line">Hold SELECT: clean photo</string>
-    <string name="settings_hotkeys_video_line">Hold START: clean video with sound (on/off)</string>
-    <string name="settings_hotkeys_rotate_line">In the app SELECT: portrait ↔ landscape</string>
 </resources>

@@ -1,6 +1,5 @@
 package org.vita3k.emulator.ui.screens
 
-import org.vita3k.emulator.ui.consoleAutoFocus
 import android.view.Gravity
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateDpAsState
@@ -89,7 +88,7 @@ fun InitialSetupScreen(
         mutableIntStateOf(FirmwareLinks.coerceLocaleIndex(preferredLanguageIndex))
     }
 
-    Box(modifier = Modifier.fillMaxSize().consoleAutoFocus()) {
+    Box(modifier = Modifier.fillMaxSize()) {
         AmbientBackground()
 
         Column(
@@ -334,7 +333,7 @@ private fun FirmwareLanguagePicker(
             OutlinedButton(onClick = { expanded = true }) {
                 Text(stringResource(FirmwareLinks.locales[FirmwareLinks.coerceLocaleIndex(selectedIndex)].nameResId))
             }
-            org.vita3k.emulator.ui.ConsoleDropdownMenu(
+            DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false }
             ) {

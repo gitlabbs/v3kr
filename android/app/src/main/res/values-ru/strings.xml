@@ -967,22 +967,4 @@
     <string name="orientation_landscape">Экран: альбомная ориентация</string>
     <string name="live_exit_title">Выйти из Vita3R?</string>
     <string name="live_exit_confirm">Выйти</string>
-    <string name="hotkey_touch_front">Сенсор: передний</string>
-    <string name="hotkey_touch_back">Сенсор: задний</string>
-    <string name="hotkey_touch_both">Сенсор: передний + задний</string>
-    <string name="hotkey_touch_tilt">Сенсор: наклон</string>
-    <string name="hotkey_touch_on">Сенсор: включён</string>
-    <string name="hotkey_touch_off">Сенсор: выключен</string>
-    <string name="settings_hotkeys">Горячие кнопки для геймпада</string>
-    <string name="settings_hotkeys_enable">Горячие кнопки включены</string>
-    <string name="settings_hotkeys_desc">На геймпаде: удерживайте SELECT и нажмите START, чтобы открыть меню игры; удерживайте START и нажмите SELECT, чтобы включить или выключить сенсор. Вторая кнопка пары в игру не передаётся.</string>
-    <string name="settings_hotkeys_menu_line">SELECT + START: вызов меню</string>
-    <string name="settings_hotkeys_touch_line">START + SELECT: сенсор вкл/выкл</string>
-    <string name="settings_console_mode">Консольный режим (управление геймпадом)</string>
-    <string name="settings_console_mode_desc">Когда подключён геймпад, всё приложение управляется им: A — выбрать, B — назад, крестовина или левый стик — перемещение, L1/R1 — страницы.</string>
-    <string name="gamepad_kb_hint">A — ввод · B — закрыть · X — стереть · Y — пробел · L1/R1 — язык · SELECT — цифры · START — готово</string>
-    <string name="hotkey_rec_started">Запись видео…</string>
-    <string name="settings_hotkeys_photo_line">Удержать SELECT: чистое фото</string>
-    <string name="settings_hotkeys_video_line">Удержать START: чистое видео со звуком (вкл/выкл)</string>
-    <string name="settings_hotkeys_rotate_line">В приложении SELECT: книжная ↔ альбомная</string>
 </resources>

@@ -53,7 +53,6 @@ internal fun OverlaySettingsSection(
         }
 
         GyroStickSection(cfg = cfg, onUpdate = onUpdate, onShowHelp = onShowHelp)
-        HotkeysSection(onShowHelp = onShowHelp)
 
         if (!isPerApp) {
             ControllerMappingSections(

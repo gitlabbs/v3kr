@@ -105,19 +105,10 @@ private fun RecordButton() {
                 .clip(CircleShape)
                 .background(if (recording) Color(0xCCC62828) else Color.Black.copy(alpha = 0.6f))
                 .clickable {
-                    // one mode only: clean (game + sound)
                     if (recording) {
                         if (RecorderState.clean) CleanRecorder.stop() else ScreenRecordService.stop(context)
                     } else {
-                        CleanRecorder.start { file ->
-                            Handler(Looper.getMainLooper()).post {
-                                Toast.makeText(
-                                    context,
-                                    context.getString(if (file != null) R.string.live_rec_saved else R.string.live_rec_failed),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        }
+                        menu = true
                     }
                 },
             contentAlignment = Alignment.Center
@@ -128,6 +119,30 @@ private fun RecordButton() {
             } else {
                 Icon(Icons.Default.Videocam, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
             }
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.live_rec_clean)) },
+                onClick = {
+                    menu = false
+                    CleanRecorder.start { file ->
+                        Handler(Looper.getMainLooper()).post {
+                            Toast.makeText(
+                                context,
+                                context.getString(if (file != null) R.string.live_rec_saved else R.string.live_rec_failed),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.live_rec_screen)) },
+                onClick = {
+                    menu = false
+                    (context as? Emulator)?.startScreenRecording()
+                }
+            )
         }
     }
 }

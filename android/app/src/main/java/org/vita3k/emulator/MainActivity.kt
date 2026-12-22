@@ -35,32 +35,6 @@ import org.vita3k.emulator.ui.viewmodel.UserManagementViewModel
 private var pkgjResumeChecked = false
 
 class MainActivity : AppCompatActivity() {
-    // console mode: gamepad drives the whole UI (A = select, B = back, stick = D-pad)
-    private val stickNav = org.vita3k.emulator.ui.ConsoleMode.StickNavigator { dispatchKeyEvent(it) }
-
-    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-        if (org.vita3k.emulator.ui.ConsoleMode.isController(event.source)
-            && org.vita3k.emulator.ui.ConsoleMode.active(this)
-        ) {
-            if (event.keyCode == android.view.KeyEvent.KEYCODE_BUTTON_SELECT) {
-                // SELECT turns the screen: auto -> portrait -> landscape
-                if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0)
-                    org.vita3k.emulator.ui.screens.cycleUiOrientation(this)
-                return true
-            }
-            val mapped = org.vita3k.emulator.ui.ConsoleMode.mapKey(event)
-            if (mapped !== event) return super.dispatchKeyEvent(mapped)
-        }
-        return super.dispatchKeyEvent(event)
-    }
-
-    override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean {
-        if (org.vita3k.emulator.ui.ConsoleMode.isController(event.source)) {
-            if (org.vita3k.emulator.ui.ConsoleMode.active(this)) stickNav.onMotion(event) else stickNav.release()
-        }
-        return super.dispatchGenericMotionEvent(event)
-    }
-
     private val appsListViewModel: AppsListViewModel by viewModels()
     private val installViewModel: InstallViewModel by viewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()

@@ -1,6 +1,5 @@
 package org.vita3k.emulator.ui.screens
 
-import org.vita3k.emulator.ui.consoleAutoFocus
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -222,7 +221,6 @@ fun SaveDataScreen(onBack: () -> Unit) {
     Box(modifier = Modifier.fillMaxSize()) {
         AmbientBackground()
         Scaffold(
-            modifier = Modifier.consoleAutoFocus(),
             containerColor = Color.Transparent,
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = {

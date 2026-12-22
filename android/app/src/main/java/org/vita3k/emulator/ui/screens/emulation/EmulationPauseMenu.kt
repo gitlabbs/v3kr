@@ -62,10 +62,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -211,9 +207,11 @@ private fun EmulationPauseMenu(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color.Black.copy(alpha = 0.28f))
-                    .pointerInput(Unit) {
-                        detectTapGestures { sessionViewModel.closeMenu(activity) }
-                    }
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = { sessionViewModel.closeMenu(activity) }
+                    )
             )
         }
 
@@ -223,17 +221,9 @@ private fun EmulationPauseMenu(
             exit = slideOutHorizontally(targetOffsetX = { it / 8 }) + fadeOut(tween(180)),
             modifier = Modifier.fillMaxSize()
         ) {
-            val drawerFocus = remember { androidx.compose.ui.focus.FocusRequester() }
-            LaunchedEffect(Unit) {
-                // the gamepad needs a focused element inside the menu (and Android focus on this view)
-                kotlinx.coroutines.delay(250)
-                runCatching { drawerFocus.requestFocus() }
-            }
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .focusRequester(drawerFocus)
-                    .focusGroup()
                     .padding(WindowInsets.displayCutout.asPaddingValues())
                     .padding(WindowInsets.statusBars.asPaddingValues())
                     .padding(WindowInsets.navigationBars.asPaddingValues())

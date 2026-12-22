@@ -1,6 +1,5 @@
 package org.vita3k.emulator.ui.screens.settings
 
-import org.vita3k.emulator.ui.consoleAutoFocus
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -223,7 +222,6 @@ fun SettingsRoute(
     Box(modifier = Modifier.fillMaxSize()) {
         AmbientBackground()
         Scaffold(
-            modifier = Modifier.consoleAutoFocus(),
             containerColor = Color.Transparent,
             topBar = {
                 TopAppBar(
@@ -714,7 +712,7 @@ private fun SettingsOverflowMenu(
                 contentDescription = stringResource(R.string.settings_more_options)
             )
         }
-        org.vita3k.emulator.ui.ConsoleDropdownMenu(
+        DropdownMenu(
             expanded = expanded,
             onDismissRequest = { onExpandedChange(false) }
         ) {
