@@ -361,6 +361,33 @@ public class Emulator extends SDLActivity
         super.onSaveInstanceState(outState);
     }
 
+    // The on-screen controls are hidden while a gamepad is connected. A tap on the screen while the pad has
+    // been idle brings them back at once (a pad that was switched off may stay listed by Android for a while);
+    // any pad input hides them again.
+    private long lastPadInputMs = SystemClock.uptimeMillis();
+    private boolean touchOverride = false;
+
+    private void markPadInput() {
+        lastPadInputMs = SystemClock.uptimeMillis();
+        if (touchOverride) {
+            touchOverride = false;
+            updateControllerConnectionState();
+        }
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getAction() == MotionEvent.ACTION_DOWN && !touchOverride && sessionViewModel != null
+                && sessionViewModel.getUiState().getControllerConnected()
+                && sessionViewModel.getUiState().getHideOverlayWhenControllerConnected()
+                && !sessionViewModel.getUiState().getShowMenu()
+                && SystemClock.uptimeMillis() - lastPadInputMs > 2500L) {
+            touchOverride = true;
+            sessionViewModel.setControllerConnected(this, false);
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
     @Override
     public void onBackPressed() {
         if (sessionViewModel != null && sessionViewModel.handleBackPressed(this))
@@ -382,6 +409,7 @@ public class Emulator extends SDLActivity
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (isControllerSource(event.getSource())) markPadInput();
         updateDirectPadKey(event);
         if (event.getKeyCode() == KeyEvent.KEYCODE_BACK && nativeKeyboardRequested) {
             if (event.getAction() == KeyEvent.ACTION_UP && event.getRepeatCount() == 0) {
@@ -470,6 +498,13 @@ public class Emulator extends SDLActivity
 
     @Override
     public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if (isControllerSource(event.getSource())) {
+            float big = 0f;
+            for (int axis : new int[]{MotionEvent.AXIS_X, MotionEvent.AXIS_Y, MotionEvent.AXIS_Z, MotionEvent.AXIS_RZ,
+                    MotionEvent.AXIS_LTRIGGER, MotionEvent.AXIS_RTRIGGER})
+                big = Math.max(big, Math.abs(event.getAxisValue(axis)));
+            if (big > 0.45f) markPadInput();
+        }
         updateDirectPadMotion(event);
         if (isControllerSource(event.getSource()) && gamepadOverlayTarget() != null) {
             menuStickNav.onMotion(event);
@@ -2042,8 +2077,9 @@ public class Emulator extends SDLActivity
             lastAndroidPads = padList;
             logInputDiagnostic("[INPUT] pads found by the app's own check (it hides the on-screen controls): " + padList);
         }
+        if (pads.isEmpty()) touchOverride = false;
         if (sessionViewModel != null) {
-            sessionViewModel.setControllerConnected(this, !pads.isEmpty());
+            sessionViewModel.setControllerConnected(this, !pads.isEmpty() && !touchOverride);
         }
     }
 
