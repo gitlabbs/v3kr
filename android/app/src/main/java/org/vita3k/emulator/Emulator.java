@@ -617,10 +617,16 @@ public class Emulator extends SDLActivity
 
     private boolean sendKeyToPauseMenu(KeyEvent e) {
         ensureMenuFocus();
-        boolean handled = getWindow().superDispatchKeyEvent(e);
+        // straight into the Compose view: the game's surface keeps Android focus and would swallow the key
+        View target = gamepadOverlayTarget();
+        View inner = target instanceof android.view.ViewGroup && ((android.view.ViewGroup) target).getChildCount() > 0
+                ? ((android.view.ViewGroup) target).getChildAt(0) : target;
+        boolean handled = inner != null && inner.dispatchKeyEvent(e);
+        if (!handled && inner != null && !inner.hasFocus() && inner.requestFocus())
+            handled = inner.dispatchKeyEvent(e); // first key after the menu opened: take focus, then retry
         if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0)
             logInputDiagnostic("[INPUT] menu key " + KeyEvent.keyCodeToString(e.getKeyCode()) + " handled=" + handled
-                    + " focus=" + describeView(getCurrentFocus()));
+                    + " focus=" + describeView(getCurrentFocus()) + " target=" + (target != null) + " innerFocus=" + (inner != null && inner.hasFocus()));
         return handled;
     }
 
@@ -629,9 +635,9 @@ public class Emulator extends SDLActivity
         if (target == null || isInside(getCurrentFocus(), target)) return;
         View inner = target instanceof android.view.ViewGroup && ((android.view.ViewGroup) target).getChildCount() > 0
                 ? ((android.view.ViewGroup) target).getChildAt(0) : target;
-        inner.setFocusable(true);
-        inner.setFocusableInTouchMode(true);
-        if (!inner.requestFocus()) target.requestFocus();
+        View current = getCurrentFocus();
+        if (current != null) current.clearFocus(); // let go of the game's surface first
+        if (!target.requestFocus()) inner.requestFocus();
     }
 
     private static boolean isControllerSource(int source) {
@@ -1774,13 +1780,13 @@ public class Emulator extends SDLActivity
         if (contentView instanceof RelativeLayout) {
             RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
+                    ViewGroup.LayoutParams.MATCH_PARENT);
             params.addRule(RelativeLayout.ALIGN_PARENT_TOP);
             imeOverlayView.setLayoutParams(params);
         } else {
             imeOverlayView.setLayoutParams(new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
+                    ViewGroup.LayoutParams.MATCH_PARENT));
         }
         imeOverlayView.setVisibility(View.GONE);
         contentView.addView(imeOverlayView);
