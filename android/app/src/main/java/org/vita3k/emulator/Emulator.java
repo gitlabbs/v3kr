@@ -595,7 +595,7 @@ public class Emulator extends SDLActivity
 
     private boolean nativeImeActive() {
         return sessionViewModel != null && sessionViewModel.getImeState() != null
-                && sessionViewModel.getImeState().getSceImeActive();
+                && (sessionViewModel.getImeState().getSceImeActive() || sessionViewModel.getImeState().getDialogActive());
     }
 
     private boolean isGamepadKeyboardShown() {
@@ -1078,6 +1078,7 @@ public class Emulator extends SDLActivity
     }
 
     private int mSavedOverlayMask = 0;
+    private boolean keyboardMaskApplied = false;
 
     @Keep
     public void setKeyboardActive(boolean active) {
@@ -1927,10 +1928,15 @@ public class Emulator extends SDLActivity
             return;
         }
 
+        // the saved mask must survive repeated requests (a second request would otherwise save the hidden state)
         if (active) {
-            mSavedOverlayMask = overlay.getOverlayMask();
+            if (!keyboardMaskApplied) {
+                mSavedOverlayMask = overlay.getOverlayMask();
+                keyboardMaskApplied = true;
+            }
             setControllerOverlayState(0, false, false);
-        } else {
+        } else if (keyboardMaskApplied) {
+            keyboardMaskApplied = false;
             setControllerOverlayState(mSavedOverlayMask, false, false);
         }
     }
