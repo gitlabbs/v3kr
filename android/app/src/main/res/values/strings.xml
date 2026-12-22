@@ -992,5 +992,11 @@
     <string name="bp_set_touch_note">regular screen, touch needed</string>
     <string name="bp_set_exit">Back to the regular mode</string>
     <string name="bp_playtime">Play time: %1$s</string>
-    <string name="own_kb_hint">A - type · B - cancel · X - erase · Y - space · L1/R1 - language · SELECT - digits · START - done</string>
+    <string name="own_kb_h_type">type</string>
+    <string name="own_kb_h_cancel">cancel</string>
+    <string name="own_kb_h_erase">erase</string>
+    <string name="own_kb_h_space">space</string>
+    <string name="own_kb_h_lang">language</string>
+    <string name="own_kb_h_digits">digits</string>
+    <string name="own_kb_h_done">done</string>
 </resources>

@@ -1,5 +1,15 @@
 package org.vita3k.emulator.ui.screens.emulation
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -103,7 +113,8 @@ fun OwnKeyboardPanel(enterLabel: String, maxPanelHeight: Dp) {
     var row by remember { mutableIntStateOf(1) }
     var col by remember { mutableIntStateOf(0) }
     var cx by remember { mutableStateOf(0.05f) } // where the cursor is horizontally (0..1): kept when moving up/down
-    var padOn by remember { mutableStateOf(false) } // the cursor is drawn only while the gamepad is being used
+    // two looks: gamepad (cursor, button hints, scaled selected key) and touch (big plain keys); follows the last input
+    var padOn by remember { mutableStateOf(BigPicture.padConnected) }
 
     val label = enterLabel.ifBlank { "OK" }
     val rows = buildRows(russian, shift, symbols, label)
@@ -185,53 +196,139 @@ fun OwnKeyboardPanel(enterLabel: String, maxPanelHeight: Dp) {
     LaunchedEffect(Unit) { OwnKeyboard.input.acts.collect { handleState.value(it) } }
 
     val ring = MaterialTheme.colorScheme.primary
-    val keyH = ((maxPanelHeight.value - 26f - 5 * 5f) / 5f).coerceIn(30f, 46f).dp
+    val gap = if (padOn) 5.dp else 6.dp
+    // touch: bigger keys; gamepad: room for the hint line
+    val hintH = if (padOn) 30f else 0f
+    val keyH = ((maxPanelHeight.value - 20f - hintH - 5 * gap.value) / 5f)
+        .coerceIn(30f, if (padOn) 46f else 54f).dp
 
     Column(
         modifier = Modifier
-            .widthIn(max = 760.dp)
+            .widthIn(max = if (padOn) 720.dp else 780.dp)
             .fillMaxWidth()
-            .background(Color(0xF2101018), RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+            .background(
+                Brush.verticalGradient(listOf(Color(0xF2181B2C), Color(0xF50E1019))),
+                RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+            )
             // the panel must not pass touches to the game under it
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(gap)
     ) {
-        Text(
-            stringResource(R.string.own_kb_hint),
-            color = Color(0xFFB8B8C8),
-            fontSize = 10.sp,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center,
-            maxLines = 1
-        )
         rows.forEachIndexed { r, keys ->
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.fillMaxWidth()) {
                 keys.forEachIndexed { c, k ->
-                    val on = padOn && r == rowC && c == colC
-                    val lit = (k.kind == Kind.SHIFT && shift) || (k.kind == Kind.SYMBOLS && symbols) || k.kind == Kind.ENTER
-                    Box(
-                        modifier = Modifier
-                            .weight(k.weight)
-                            .height(keyH)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (lit) Color(0xFF3B5BA8) else Color(0xFF2A2A38))
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) {
-                                padOn = false
-                                row = r
-                                col = c
-                                cx = center(r, c)
-                                press(k)
-                            }
-                            .bpFrame(on, ring, 8.dp),
-                        contentAlignment = Alignment.Center
+                    val lit = (k.kind == Kind.SHIFT && shift) || (k.kind == Kind.SYMBOLS && symbols)
+                    KbKey(
+                        key = k,
+                        height = keyH,
+                        pad = padOn,
+                        selected = padOn && r == rowC && c == colC,
+                        lit = lit,
+                        ring = ring,
+                        modifier = Modifier.weight(k.weight)
                     ) {
-                        Text(k.label, color = Color.White, fontSize = 17.sp, maxLines = 1)
+                        padOn = false
+                        row = r
+                        col = c
+                        cx = center(r, c)
+                        press(k)
                     }
                 }
+            }
+        }
+        if (padOn) PadHints()
+    }
+}
+
+@Composable
+private fun KbKey(
+    key: Key,
+    height: Dp,
+    pad: Boolean,
+    selected: Boolean,
+    lit: Boolean,
+    ring: Color,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
+    val scale by animateFloatAsState(
+        when {
+            selected -> 1.1f
+            pressed -> 0.94f
+            else -> 1f
+        },
+        label = "key"
+    )
+    val special = key.kind != Kind.TEXT && key.kind != Kind.SPACE
+    val base = when {
+        key.kind == Kind.ENTER -> ring
+        lit -> ring.copy(alpha = 0.55f)
+        special -> Color(0xFF3A3F58)
+        else -> Color(0xFF2B2F42)
+    }
+    val face = when {
+        selected -> lerp(base, Color.White, 0.18f)
+        pressed -> lerp(base, Color.White, 0.28f)
+        else -> base
+    }
+    val textColor = if (key.kind == Kind.ENTER && ring.luminance() > 0.5f) Color(0xFF101010) else Color.White
+    Box(
+        modifier = modifier
+            .zIndex(if (selected) 1f else 0f)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .height(height)
+            .clip(RoundedCornerShape(if (pad) 9.dp else 12.dp))
+            .background(face)
+            .clickable(interactionSource = source, indication = null) {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
+            .bpFrame(selected, ring, 9.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            key.label,
+            color = textColor,
+            fontSize = if (pad) 17.sp else if (key.kind == Kind.TEXT) 21.sp else 18.sp,
+            fontWeight = if (key.kind == Kind.ENTER) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1
+        )
+    }
+}
+
+/** the gamepad hint line: coloured button badges like on the controller */
+@Composable
+private fun PadHints() {
+    val items = listOf(
+        Triple("A", Color(0xFF2E9E5B), R.string.own_kb_h_type),
+        Triple("B", Color(0xFFD9534F), R.string.own_kb_h_cancel),
+        Triple("X", Color(0xFF3B7DD8), R.string.own_kb_h_erase),
+        Triple("Y", Color(0xFFE0A020), R.string.own_kb_h_space),
+        Triple("L1/R1", Color(0xFF5A5F7A), R.string.own_kb_h_lang),
+        Triple("SELECT", Color(0xFF5A5F7A), R.string.own_kb_h_digits),
+        Triple("START", Color(0xFF5A5F7A), R.string.own_kb_h_done)
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        items.forEach { (label, color, text) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(color)
+                        .padding(horizontal = 7.dp, vertical = 1.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(label, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+                Text(stringResource(text), color = Color(0xFFC4C7DA), fontSize = 10.sp, maxLines = 1)
             }
         }
     }

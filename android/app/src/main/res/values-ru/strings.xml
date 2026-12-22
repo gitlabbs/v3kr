@@ -1000,5 +1000,11 @@
     <string name="bp_set_touch_note">обычный экран, понадобится сенсор</string>
     <string name="bp_set_exit">Вернуться в обычный режим</string>
     <string name="bp_playtime">Время в игре: %1$s</string>
-    <string name="own_kb_hint">A — ввод · B — отмена · X — стереть · Y — пробел · L1/R1 — язык · SELECT — цифры · START — готово</string>
+    <string name="own_kb_h_type">ввод</string>
+    <string name="own_kb_h_cancel">отмена</string>
+    <string name="own_kb_h_erase">стереть</string>
+    <string name="own_kb_h_space">пробел</string>
+    <string name="own_kb_h_lang">язык</string>
+    <string name="own_kb_h_digits">цифры</string>
+    <string name="own_kb_h_done">готово</string>
 </resources>
