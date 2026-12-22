@@ -195,8 +195,14 @@ fun LiveHomeView(
                         )
                         Box(modifier = Modifier.fillMaxSize()) {
                             // every page brings its own wallpaper that swipes with it, as on the Vita
-                            if (look?.image != null && look.image.isFile) {
-                                ThemePicture(look.image)
+                            // a page without its own picture (or with a missing file) shows the theme's main one:
+                            // the default gradient must never appear in the middle of a themed home screen
+                            val pagePicture = look?.image?.takeIf { it.isFile }
+                                ?: theme.pages.firstNotNullOfOrNull { it.image?.takeIf { f -> f.isFile } }
+                                ?: theme.backgroundImage?.takeIf { it.isFile }
+                                ?: theme.lockImage?.takeIf { it.isFile }
+                            if (pagePicture != null) {
+                                ThemePicture(pagePicture)
                             }
                         Column(
                             modifier = Modifier

@@ -49,6 +49,10 @@ object LiveThemes {
         return dirs.sortedBy { it.name }.mapNotNull { runCatching { load(it) }.getOrNull() }
     }
 
+    /** a theme was chosen before (it may still be loading while the storage starts) */
+    fun hasSelection(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) != null
+
     fun selected(context: Context): LiveTheme {
         val id = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
             ?: return LiveTheme.Default

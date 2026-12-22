@@ -144,7 +144,7 @@ fun AppsListScreen(
                 org.vita3k.emulator.ui.live.LiveThemes.selected(liveContext)
             }
             if (saved.id.isNotEmpty()) liveTheme = saved
-            if (saved.id.isNotEmpty() || tries > 5) break
+            if (saved.id.isNotEmpty() || (tries > 5 && !org.vita3k.emulator.ui.live.LiveThemes.hasSelection(liveContext))) break
             tries++
             kotlinx.coroutines.delay(500)
         }
