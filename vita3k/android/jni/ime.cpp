@@ -97,7 +97,10 @@ void set_sdl_window(SDL_Window *window) {
 }
 
 void set_keyboard_active(bool active) {
-    if (s_window) {
+    // The Android keyboard is never used: SDL text input (which opens it) stays off. Text comes from the
+    // app's own keyboard through NativeLib.imeOwnText / imeOwnKey.
+    constexpr bool use_android_keyboard = false;
+    if (use_android_keyboard && s_window) {
         if (active)
             SDL_StartTextInput(s_window);
         else

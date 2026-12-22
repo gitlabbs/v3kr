@@ -100,6 +100,12 @@ public class Emulator extends SDLActivity
     private SettingsViewModel pauseSettingsViewModel;
     private SettingsViewModel pauseGlobalSettingsViewModel;
     private InputManager inputManager;
+    /**
+     * The Android (phone) keyboard is never used: text for the game comes from the app's own keyboard
+     * (touch and gamepad) straight into the emulated IME. Kept as a constant so it can not come back by accident.
+     */
+    private static final boolean ANDROID_KEYBOARD = false;
+    private boolean overlayMaskSaved;
     private boolean nativeKeyboardRequested;
     private boolean imeDismissedByUser;
     private boolean imeVisible;
@@ -372,6 +378,9 @@ public class Emulator extends SDLActivity
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        // the app's own keyboard owns the gamepad while it is on screen
+        if (org.vita3k.emulator.ui.screens.emulation.OwnKeyboard.input.onKey(event))
+            return true;
         updateDirectPadKey(event);
         if (event.getKeyCode() == KeyEvent.KEYCODE_BACK && nativeKeyboardRequested) {
             if (event.getAction() == KeyEvent.ACTION_UP && event.getRepeatCount() == 0) {
@@ -407,6 +416,8 @@ public class Emulator extends SDLActivity
 
     @Override
     public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if (org.vita3k.emulator.ui.screens.emulation.OwnKeyboard.input.onMotion(event))
+            return true;
         updateDirectPadMotion(event);
         if (isControllerSource(event.getSource()) && mSurface != null && !mSurface.hasFocus()) {
             if (gameOwnsControllerInput()) {
@@ -1325,6 +1336,10 @@ public class Emulator extends SDLActivity
     }
 
     private void showSoftKeyboard(View view) {
+        if (!ANDROID_KEYBOARD) {
+            ensureOverlayUiOrder();
+            return;
+        }
         final InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm != null) {
             imm.showSoftInput(view, 0);
@@ -1526,15 +1541,15 @@ public class Emulator extends SDLActivity
         imeOverlayView = new ComposeView(this);
         prepareComposeOverlayView(imeOverlayView);
         if (contentView instanceof RelativeLayout) {
+            // full size: the text bar is at the top, the keyboard at the bottom
             RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-            params.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+                    ViewGroup.LayoutParams.MATCH_PARENT);
             imeOverlayView.setLayoutParams(params);
         } else {
             imeOverlayView.setLayoutParams(new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
+                    ViewGroup.LayoutParams.MATCH_PARENT));
         }
         imeOverlayView.setVisibility(View.GONE);
         contentView.addView(imeOverlayView);
@@ -1613,6 +1628,19 @@ public class Emulator extends SDLActivity
     }
 
     private void handleImeVisibilityChanged(boolean visible) {
+        if (!ANDROID_KEYBOARD) {
+            // safety net: if the phone keyboard shows up anyway (a stray focus), close it and forget it
+            if (visible) {
+                try {
+                    View target = mSurface != null ? mSurface : getWindow().getDecorView();
+                    InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                    if (imm != null)
+                        imm.hideSoftInputFromWindow(target.getWindowToken(), 0);
+                } catch (Throwable ignored) {
+                }
+            }
+            return;
+        }
         if (imeVisible == visible) {
             return;
         }
@@ -1651,10 +1679,15 @@ public class Emulator extends SDLActivity
             return;
         }
 
+        // the saved mask must survive a repeated request (a second one would save the hidden state)
         if (active) {
-            mSavedOverlayMask = overlay.getOverlayMask();
+            if (!overlayMaskSaved) {
+                mSavedOverlayMask = overlay.getOverlayMask();
+                overlayMaskSaved = true;
+            }
             setControllerOverlayState(0, false, false);
-        } else {
+        } else if (overlayMaskSaved) {
+            overlayMaskSaved = false;
             setControllerOverlayState(mSavedOverlayMask, false, false);
         }
     }

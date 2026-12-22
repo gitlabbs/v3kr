@@ -217,7 +217,7 @@ private fun BigPictureScreen(
             when (a) {
                 BigPicture.Act.Up -> menuSel = (menuSel + n - 1) % n
                 BigPicture.Act.Down -> menuSel = (menuSel + 1) % n
-                BigPicture.Act.Back, BigPicture.Act.Menu, BigPicture.Act.Secondary -> menuApp = null
+                BigPicture.Act.Back, BigPicture.Act.Menu, BigPicture.Act.Secondary, BigPicture.Act.Start -> menuApp = null
                 BigPicture.Act.Select -> {
                     menuApp = null
                     when (menuSel) {
@@ -248,7 +248,7 @@ private fun BigPictureScreen(
                             sel = if (t < n) t else if ((n - 1) / cols > selC / cols) n - 1 else selC
                         }
                         BigPicture.Act.Select -> onLaunch(games[selC])
-                        BigPicture.Act.Menu, BigPicture.Act.Secondary -> {
+                        BigPicture.Act.Menu, BigPicture.Act.Secondary, BigPicture.Act.Start -> {
                             menuApp = games[selC]
                             menuSel = 0
                         }
@@ -319,7 +319,7 @@ private fun BigPictureScreen(
 
 // ---------- parts ----------
 
-private fun Modifier.bpFrame(selected: Boolean, ring: Color, corner: Dp): Modifier = this.drawWithContent {
+internal fun Modifier.bpFrame(selected: Boolean, ring: Color, corner: Dp): Modifier = this.drawWithContent {
     drawContent()
     if (selected) {
         val c = CornerRadius(corner.toPx())

@@ -37,12 +37,16 @@
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#include <jni.h>
 
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <deque>
+#include <mutex>
 #include <optional>
+#include <string>
 
 namespace {
 
@@ -146,6 +150,46 @@ void handle_ime_text_input(EmuEnvState &emuenv, const char *text) {
         ime_commit_text(emuenv.ime, string_utils::utf8_to_utf16(filtered_text));
     }
     ime::notify_ime_state_changed();
+}
+
+// Text typed on the app's own on-screen keyboard (touch or gamepad). It reaches the emulated IME directly,
+// without the Android soft keyboard: the UI thread queues it, the main loop applies it.
+struct OwnKeyboardCommand {
+    int key = 0; // 0 = text, otherwise one of the ime_key_* codes
+    std::string text;
+};
+
+constexpr int ime_key_backspace = 1;
+constexpr int ime_key_enter = 2;
+constexpr int ime_key_cancel = 3;
+constexpr int ime_key_left = 4;
+constexpr int ime_key_right = 5;
+
+std::mutex g_own_keyboard_mutex;
+std::deque<OwnKeyboardCommand> g_own_keyboard_queue;
+
+void apply_own_keyboard_commands(EmuEnvState &emuenv) {
+    std::deque<OwnKeyboardCommand> pending;
+    {
+        std::lock_guard<std::mutex> lock(g_own_keyboard_mutex);
+        pending.swap(g_own_keyboard_queue);
+    }
+    for (const auto &cmd : pending) {
+        if (cmd.key == 0) {
+            handle_ime_text_input(emuenv, cmd.text.c_str());
+            continue;
+        }
+        SDL_KeyboardEvent key{};
+        switch (cmd.key) {
+        case ime_key_backspace: key.key = SDLK_BACKSPACE; break;
+        case ime_key_enter: key.key = SDLK_RETURN; break;
+        case ime_key_cancel: key.key = SDLK_ESCAPE; break;
+        case ime_key_left: key.key = SDLK_LEFT; break;
+        case ime_key_right: key.key = SDLK_RIGHT; break;
+        default: continue;
+        }
+        handle_ime_keydown(emuenv, key);
+    }
 }
 
 class AndroidFrameHost final : public renderer::FrameHost {
@@ -472,6 +516,8 @@ SDLMAIN_DECLSPEC int SDL_main(int argc, char *argv[]) {
                 poll_input_devices();
             }
 
+            apply_own_keyboard_commands(*emuenv);
+
             SDL_Event event;
             while (SDL_PollEvent(&event)) {
                 switch (event.type) {
@@ -566,6 +612,30 @@ SDLMAIN_DECLSPEC int SDL_main(int argc, char *argv[]) {
     } while (relaunch_requested);
 
     return exit_code;
+}
+
+} // extern "C"
+
+extern "C" {
+
+JNIEXPORT void JNICALL
+Java_org_vita3k_emulator_NativeLib_imeOwnText(JNIEnv *env, jclass, jstring text) {
+    if (!text)
+        return;
+    const char *chars = env->GetStringUTFChars(text, nullptr);
+    if (!chars)
+        return;
+    {
+        std::lock_guard<std::mutex> lock(g_own_keyboard_mutex);
+        g_own_keyboard_queue.push_back({ 0, chars });
+    }
+    env->ReleaseStringUTFChars(text, chars);
+}
+
+JNIEXPORT void JNICALL
+Java_org_vita3k_emulator_NativeLib_imeOwnKey(JNIEnv *, jclass, jint key) {
+    std::lock_guard<std::mutex> lock(g_own_keyboard_mutex);
+    g_own_keyboard_queue.push_back({ static_cast<int>(key), {} });
 }
 
 } // extern "C"

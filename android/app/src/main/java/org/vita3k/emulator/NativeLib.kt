@@ -201,6 +201,11 @@ object NativeLib {
     external fun getRunningAppTitle(): String
     /** Returns true while either SceIme or CommonDialog IME is active. */
     external fun isImeActive(): Boolean
+
+    /** text / key typed on the app's own keyboard goes straight to the emulated IME (keys: 1 backspace, 2 enter, 3 cancel, 4 left, 5 right) */
+    @JvmStatic external fun imeOwnText(text: String)
+
+    @JvmStatic external fun imeOwnKey(key: Int)
     /** Submits the currently active IME session as if the user pressed Enter/OK. */
     external fun submitIme(): Boolean
     /** Dismisses the currently active IME session as if the user pressed Close/Back. */

@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.TextButton
@@ -86,10 +88,25 @@ private fun NativeImeOverlay(
         && !uiState.showMenu
         && !uiState.isEditingControls
 
+    // the app's own keyboard is shown for every text request of the game (PKGj's search is a dialog, not a plain IME)
+    val keyboardVisible = state != null && !uiState.showMenu && !uiState.isEditingControls
+
     SideEffect {
-        hostView.visibility = if (visible) View.VISIBLE else View.GONE
+        hostView.visibility = if (visible || keyboardVisible) View.VISIBLE else View.GONE
+        OwnKeyboard.input.visible = keyboardVisible
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            OwnKeyboard.input.visible = false
+            OwnKeyboard.input.releaseAll()
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(keyboardVisible) {
+        if (!keyboardVisible) OwnKeyboard.input.releaseAll()
     }
 
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    val screenHeight = maxHeight
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tween(180)) + slideInVertically(initialOffsetY = { -it / 2 }),
@@ -179,6 +196,20 @@ private fun NativeImeOverlay(
             }
         }
     }
+    if (keyboardVisible) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(WindowInsets.displayCutout.asPaddingValues())
+                .padding(WindowInsets.navigationBars.asPaddingValues())
+        ) {
+            OwnKeyboardPanel(
+                enterLabel = state?.enterLabel.orEmpty(),
+                maxPanelHeight = screenHeight * 0.58f
+            )
+        }
+    }
+    } // BoxWithConstraints
 }
 
 private fun buildImePreview(state: NativeImeState): AnnotatedString {
