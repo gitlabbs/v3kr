@@ -1011,4 +1011,6 @@
     <string name="hotkey_touch_on">Touch: on</string>
     <string name="hotkey_touch_off">Touch: off</string>
     <string name="hotkey_rec_started">Recording video…</string>
+    <string name="hotkeys_title">Gamepad hotkeys</string>
+    <string name="hotkeys_text">SELECT, then START — pause menu\nSTART, then SELECT — touch on / off\nHold SELECT — screenshot\nHold START — screen recording on / off\nXbox (Guide) button — open / close the pause menu</string>
 </resources>

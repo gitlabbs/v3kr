@@ -112,6 +112,11 @@ internal fun OverlaySettingsRows(
         }
 
         org.vita3k.emulator.ui.screens.emulation.KeyboardStylePicker()
+        androidx.compose.material3.Text(
+            stringResource(R.string.hotkeys_title),
+            style = androidx.compose.material3.MaterialTheme.typography.titleSmall
+        )
+        SettingsNote(stringResource(R.string.hotkeys_text))
 
         SettingsToggleRow(
             title = stringResource(R.string.settings_controls_show),

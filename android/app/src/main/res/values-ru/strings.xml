@@ -1019,4 +1019,6 @@
     <string name="hotkey_touch_on">Сенсор: включён</string>
     <string name="hotkey_touch_off">Сенсор: выключен</string>
     <string name="hotkey_rec_started">Запись видео…</string>
+    <string name="hotkeys_title">Горячие кнопки геймпада</string>
+    <string name="hotkeys_text">SELECT, затем START — меню паузы\nSTART, затем SELECT — сенсор вкл / выкл\nУдержать SELECT — снимок экрана\nУдержать START — запись экрана вкл / выкл\nКнопка Xbox (Guide) — открыть / закрыть меню паузы</string>
 </resources>
