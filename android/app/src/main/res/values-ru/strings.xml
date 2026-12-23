@@ -1021,4 +1021,8 @@
     <string name="hotkey_rec_started">Запись видео…</string>
     <string name="hotkeys_title">Горячие кнопки геймпада</string>
     <string name="hotkeys_text">SELECT, затем START — меню паузы\nSTART, затем SELECT — сенсор вкл / выкл\nУдержать SELECT — снимок экрана\nУдержать START — запись экрана вкл / выкл\nКнопка Xbox (Guide) — открыть / закрыть меню паузы</string>
+    <string name="pm_h_move">выбор</string>
+    <string name="pm_h_press">нажать</string>
+    <string name="pm_h_close">закрыть</string>
+    <string name="pm_h_tabs">вкладки</string>
 </resources>

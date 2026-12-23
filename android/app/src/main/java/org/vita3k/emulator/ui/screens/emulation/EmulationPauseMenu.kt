@@ -207,9 +207,13 @@ private fun EmulationPauseMenu(
 
     LaunchedEffect(padActive) {
         if (padActive) {
-            if (!hostView.requestFocus()) {
-                hostView.getChildAt(0)?.requestFocus()
-            }
+            // Compose only gets keys while its view has the Android focus; the game surface has it until now
+            val child = hostView.getChildAt(0)
+            child?.isFocusable = true
+            child?.isFocusableInTouchMode = true
+            var ok = child?.requestFocus() ?: hostView.requestFocus()
+            if (!ok) ok = child?.requestFocusFromTouch() ?: false
+            padDiag("[PAUSEPAD] menu open: focus request=$ok, focused=${hostView.findFocus()?.javaClass?.simpleName}")
         } else {
             PauseMenuPad.input.releaseAll()
         }
@@ -217,6 +221,7 @@ private fun EmulationPauseMenu(
 
     LaunchedEffect(Unit) {
         PauseMenuPad.input.acts.collect { act ->
+            padDiag("[PAUSEPAD] $act, focused=${hostView.findFocus()?.javaClass?.simpleName}, dialog=${padRoute.handler != null}")
             val dialog = padRoute.handler
             if (dialog != null) {
                 dialog(act)
@@ -437,6 +442,10 @@ private fun PauseDrawer(
                 subtitle = uiState.titleId.ifBlank { stringResource(R.string.emulation_menu_subtitle) },
                 onClose = { sessionViewModel.closeMenu(activity) }
             )
+
+            if (org.vita3k.emulator.ui.bigpicture.BigPicture.padConnected) {
+                PauseHints()
+            }
 
             uiState.statusMessage?.let { message ->
                 PauseStatusBanner(message = message)

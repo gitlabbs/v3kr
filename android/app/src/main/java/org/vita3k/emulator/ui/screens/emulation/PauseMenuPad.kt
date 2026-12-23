@@ -48,6 +48,8 @@ import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.vita3k.emulator.R
 import kotlinx.coroutines.launch
 import org.vita3k.emulator.ui.bigpicture.BigPicture.Act
 import org.vita3k.emulator.ui.bigpicture.PadActs
@@ -251,5 +253,47 @@ fun Modifier.padFocusFrame(source: InteractionSource, shape: androidx.compose.ui
         this.border(3.dp, Color.White, shape).border(1.5.dp, accent, shape)
     } else {
         this
+    }
+}
+
+/** a line in the emulator log (the exported log files), for tracing what the gamepad does in the menu */
+internal fun padDiag(text: String) {
+    try {
+        if (org.vita3k.emulator.NativeLib.isInitialized()) org.vita3k.emulator.NativeLib.logDiagnostics(text)
+    } catch (_: Throwable) {
+    }
+}
+
+/** gamepad hints for the pause menu (Xbox button names), shown while a gamepad is connected */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+internal fun PauseHints() {
+    val chips = listOf(
+        Triple("D-pad", Color(0xFF5A5F78), R.string.pm_h_move),
+        Triple("A", Color(0xFF2E9E57), R.string.pm_h_press),
+        Triple("B", Color(0xFFD64F4F), R.string.pm_h_close),
+        Triple("L1/R1", Color(0xFF5A5F78), R.string.pm_h_tabs)
+    )
+    androidx.compose.foundation.layout.FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        chips.forEach { (label, color, text) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Box(
+                    modifier = Modifier
+                        .background(color, RoundedCornerShape(50))
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text(label, color = Color.White, fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                }
+                Text(
+                    androidx.compose.ui.res.stringResource(text),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 11.sp
+                )
+            }
+        }
     }
 }

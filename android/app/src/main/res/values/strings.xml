@@ -1013,4 +1013,8 @@
     <string name="hotkey_rec_started">Recording video…</string>
     <string name="hotkeys_title">Gamepad hotkeys</string>
     <string name="hotkeys_text">SELECT, then START — pause menu\nSTART, then SELECT — touch on / off\nHold SELECT — screenshot\nHold START — screen recording on / off\nXbox (Guide) button — open / close the pause menu</string>
+    <string name="pm_h_move">move</string>
+    <string name="pm_h_press">press</string>
+    <string name="pm_h_close">close</string>
+    <string name="pm_h_tabs">tabs</string>
 </resources>
