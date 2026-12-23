@@ -107,9 +107,15 @@ fun Vita3KTheme(
     }
 
     MaterialTheme(
-        colorScheme = colorSchemeFor(AppThemeState.theme),
-        content = content
-    )
+        colorScheme = colorSchemeFor(AppThemeState.theme)
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.foundation.LocalIndication provides
+                org.vita3k.emulator.ui.screens.emulation.rememberPadFocusIndication()
+        ) {
+            content()
+        }
+    }
 }
 
 /**

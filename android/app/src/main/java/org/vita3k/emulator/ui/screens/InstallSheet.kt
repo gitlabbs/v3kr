@@ -1,5 +1,6 @@
 package org.vita3k.emulator.ui.screens
 
+import org.vita3k.emulator.ui.components.AlertDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons

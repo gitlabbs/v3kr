@@ -1,5 +1,7 @@
 package org.vita3k.emulator.ui.screens.settings
 
+import androidx.compose.ui.focus.focusProperties
+import org.vita3k.emulator.ui.components.DropdownMenu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -30,14 +32,13 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.AlertDialog
+import org.vita3k.emulator.ui.components.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -194,7 +195,13 @@ internal fun SettingsToggleRow(
         help = help,
         onShowHelp = onShowHelp
     ) {
-        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            // the whole row is the focus stop (and shows the frame); the switch itself is not
+            modifier = Modifier.focusProperties { canFocus = false }
+        )
     }
 }
 
@@ -342,7 +349,7 @@ internal fun SettingsScrollableChoiceSelector(
                             .clickable(
                                 enabled = enabled,
                                 interactionSource = remember { MutableInteractionSource() },
-                                indication = null
+                                indication = androidx.compose.foundation.LocalIndication.current
                             ) { expanded = true }
                     )
                     DropdownMenu(
@@ -606,7 +613,7 @@ private fun SettingsRowContainer(
                     Modifier.clickable(
                         enabled = enabled,
                         interactionSource = interactionSource,
-                        indication = null,
+                        indication = androidx.compose.foundation.LocalIndication.current,
                         onClick = onClick
                     )
                 } else {

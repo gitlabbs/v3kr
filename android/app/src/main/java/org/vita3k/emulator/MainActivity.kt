@@ -1,5 +1,6 @@
 package org.vita3k.emulator
 
+import androidx.lifecycle.lifecycleScope
 import android.os.Build
 import android.os.Bundle
 import android.content.Intent
@@ -190,6 +191,11 @@ class MainActivity : AppCompatActivity() {
         prepareFrontendRuntime()
         setTheme(R.style.Theme_Vita3K)
         org.vita3k.emulator.ui.bigpicture.BigPicture.init(this)
+        lifecycleScope.launch {
+            appPad.acts.collect { act ->
+                org.vita3k.emulator.ui.components.PadNav.send(act) { e -> dispatchKeyEvent(e) }
+            }
+        }
 
         val storagePath = AppStorage.storageRootPath(this)
         appsListViewModel.initialize(storagePath)
@@ -281,18 +287,31 @@ class MainActivity : AppCompatActivity() {
     }
 
     // Big Picture takes the gamepad (buttons and sticks) while it is on screen
+    // Everywhere else in the app the gamepad works like a TV remote: D-pad / left stick move the focus, A presses,
+    // B goes back (dialogs and menus do the same inside their own windows, see PadWindowKeys)
+    private val appPad = org.vita3k.emulator.ui.bigpicture.PadActs()
+
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         if (org.vita3k.emulator.ui.bigpicture.BigPicture.onKey(event)) return true
+        if (appPad.onKey(event)) return true
         return super.dispatchKeyEvent(event)
     }
 
     override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean {
         if (org.vita3k.emulator.ui.bigpicture.BigPicture.onMotion(event)) return true
+        if (appPad.onMotion(event)) return true
         return super.dispatchGenericMotionEvent(event)
+    }
+
+    override fun onPause() {
+        appPad.visible = false
+        appPad.releaseAll()
+        super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
+        appPad.visible = true
         prepareFrontendRuntime()
         backupShaderCache()
     }

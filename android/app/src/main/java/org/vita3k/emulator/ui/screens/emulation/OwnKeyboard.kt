@@ -13,6 +13,7 @@ import androidx.compose.ui.zIndex
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -419,16 +420,18 @@ private fun KbKey(
         }
         // TV look: the letter under the cursor, magnified above the key
         if (tv && selected && key.kind == Kind.TEXT) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .offset(y = -(height + 8.dp))
-                    .size(54.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(key.label, color = Color(0xFF101010), fontSize = 32.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            // zero-size anchor: the bubble overflows it and never changes the size of the key (or of the row)
+            Box(modifier = Modifier.align(Alignment.TopCenter).size(0.dp)) {
+                Box(
+                    modifier = Modifier
+                        .requiredSize(54.dp)
+                        .offset(x = (-27).dp, y = -(54.dp + 10.dp))
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.White),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(key.label, color = Color(0xFF101010), fontSize = 32.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                }
             }
         }
     }

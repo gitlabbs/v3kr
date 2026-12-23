@@ -301,7 +301,7 @@ fun LiveHomeView(
             LiveGallery(theme = theme, startOnVideos = videos, onClose = { galleryVideos = null })
         }
         if (showExit) {
-            androidx.compose.material3.AlertDialog(
+            org.vita3k.emulator.ui.components.AlertDialog(
                 onDismissRequest = { showExit = false },
                 title = { Text(stringResource(R.string.live_exit_title)) },
                 confirmButton = {
