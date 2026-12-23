@@ -384,6 +384,8 @@ public class Emulator extends SDLActivity
         // the pause menu (and its dialogs) is driven by the gamepad too
         if (org.vita3k.emulator.ui.screens.emulation.PauseMenuPad.input.onKey(event))
             return true;
+        if (handleGamepadHotkeys(event))
+            return true;
         updateDirectPadKey(event);
         if (event.getKeyCode() == KeyEvent.KEYCODE_BACK && nativeKeyboardRequested) {
             if (event.getAction() == KeyEvent.ACTION_UP && event.getRepeatCount() == 0) {
@@ -1143,6 +1145,109 @@ public class Emulator extends SDLActivity
             restoreVitaTextInput();
             ensureOverlayUiOrder();
         }, IME_RESTORE_DELAY_MS);
+    }
+
+    // ---- gamepad hotkeys -------------------------------------------------------------------------------------
+    // SELECT, then START (while SELECT is held) = pause menu; START, then SELECT = touch input on / off;
+    // hold SELECT alone = screenshot; hold START alone = screen recording on / off.
+    private boolean hotkeySelectHeld;
+    private boolean hotkeyStartHeld;
+    private boolean hotkeySelectSwallowed;
+    private boolean hotkeyStartSwallowed;
+    private final android.os.Handler hotkeyHoldHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable selectHoldRunnable = () -> {
+        if (hotkeySelectHeld && !hotkeyStartHeld && !isPauseMenuShown()) takePhotoByHotkey();
+    };
+    private final Runnable startHoldRunnable = () -> {
+        if (hotkeyStartHeld && !hotkeySelectHeld && !isPauseMenuShown()) toggleVideoByHotkey();
+    };
+
+    /** @return true when the event was taken by a hotkey (the second key of a pair is not passed to the game) */
+    private boolean handleGamepadHotkeys(KeyEvent event) {
+        final int code = event.getKeyCode();
+        if ((code != KeyEvent.KEYCODE_BUTTON_SELECT && code != KeyEvent.KEYCODE_BUTTON_START)
+                || !isControllerSource(event.getSource())
+                || isEditingControlsNow()) {
+            return false;
+        }
+        final boolean isSelect = code == KeyEvent.KEYCODE_BUTTON_SELECT;
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            if (event.getRepeatCount() != 0) {
+                return isSelect ? hotkeySelectSwallowed : hotkeyStartSwallowed;
+            }
+            final boolean otherHeld = isSelect ? hotkeyStartHeld : hotkeySelectHeld;
+            if (otherHeld) {
+                hotkeyHoldHandler.removeCallbacks(selectHoldRunnable);
+                hotkeyHoldHandler.removeCallbacks(startHoldRunnable);
+                if (isSelect) {
+                    hotkeySelectSwallowed = true;
+                    toggleTouchByHotkey(); // START, then SELECT
+                } else {
+                    hotkeyStartSwallowed = true;
+                    openPauseMenuFromController(); // SELECT, then START
+                }
+                return true;
+            }
+            if (isSelect) hotkeySelectHeld = true;
+            else hotkeyStartHeld = true;
+            hotkeyHoldHandler.postDelayed(isSelect ? selectHoldRunnable : startHoldRunnable, 800L);
+        } else if (event.getAction() == KeyEvent.ACTION_UP) {
+            hotkeyHoldHandler.removeCallbacks(isSelect ? selectHoldRunnable : startHoldRunnable);
+            if (isSelect) {
+                hotkeySelectHeld = false;
+                if (hotkeySelectSwallowed) { hotkeySelectSwallowed = false; return true; }
+            } else {
+                hotkeyStartHeld = false;
+                if (hotkeyStartSwallowed) { hotkeyStartSwallowed = false; return true; }
+            }
+        }
+        return false;
+    }
+
+    private void takePhotoByHotkey() {
+        final String folder = org.vita3k.emulator.ui.live.GalleryStore.INSTANCE.photosDir().getAbsolutePath();
+        new Thread(() -> {
+            boolean ok = false;
+            try { ok = NativeLib.INSTANCE.takeScreenshot(folder); } catch (Throwable ignored) { }
+            final boolean saved = ok;
+            runOnUiThread(() -> Toast.makeText(this,
+                    getString(saved ? R.string.live_shot_saved : R.string.live_shot_failed),
+                    Toast.LENGTH_SHORT).show());
+        }).start();
+    }
+
+    private void toggleVideoByHotkey() {
+        if (org.vita3k.emulator.capture.RecorderState.INSTANCE.getRecording()) {
+            if (org.vita3k.emulator.capture.RecorderState.INSTANCE.getClean())
+                org.vita3k.emulator.capture.CleanRecorder.INSTANCE.stop();
+            else
+                org.vita3k.emulator.capture.ScreenRecordService.Companion.stop(this);
+            return;
+        }
+        Toast.makeText(this, R.string.hotkey_rec_started, Toast.LENGTH_SHORT).show();
+        org.vita3k.emulator.capture.CleanRecorder.INSTANCE.start(file -> {
+            runOnUiThread(() -> Toast.makeText(this,
+                    getString(file != null ? R.string.live_rec_saved : R.string.live_rec_failed),
+                    Toast.LENGTH_SHORT).show());
+            return kotlin.Unit.INSTANCE;
+        });
+    }
+
+    private boolean isEditingControlsNow() {
+        return sessionViewModel != null && sessionViewModel.getUiState().isEditingControls();
+    }
+
+    private boolean isPauseMenuShown() {
+        return sessionViewModel != null && sessionViewModel.getUiState().getShowMenu();
+    }
+
+    private void toggleTouchByHotkey() {
+        runOnUiThread(() -> {
+            InputOverlay overlay = getmOverlay();
+            if (overlay == null || isFinishing()) return;
+            final boolean off = overlay.toggleTouchOff();
+            Toast.makeText(this, off ? R.string.hotkey_touch_off : R.string.hotkey_touch_on, Toast.LENGTH_SHORT).show();
+        });
     }
 
     public void openPauseMenuFromController() {

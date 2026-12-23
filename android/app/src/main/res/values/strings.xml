@@ -1008,4 +1008,7 @@
     <string name="kb_look_g1">G1 · Frame</string>
     <string name="kb_look_g2">G2 · Row</string>
     <string name="kb_look_g3">G3 · TV style</string>
+    <string name="hotkey_touch_on">Touch: on</string>
+    <string name="hotkey_touch_off">Touch: off</string>
+    <string name="hotkey_rec_started">Recording video…</string>
 </resources>

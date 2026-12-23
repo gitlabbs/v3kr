@@ -1016,4 +1016,7 @@
     <string name="kb_look_g1">Г1 · Рамка</string>
     <string name="kb_look_g2">Г2 · Строка</string>
     <string name="kb_look_g3">Г3 · Как на ТВ</string>
+    <string name="hotkey_touch_on">Сенсор: включён</string>
+    <string name="hotkey_touch_off">Сенсор: выключен</string>
+    <string name="hotkey_rec_started">Запись видео…</string>
 </resources>

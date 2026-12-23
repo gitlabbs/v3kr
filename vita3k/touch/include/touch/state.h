@@ -21,6 +21,7 @@ struct TouchState {
     SceTouchPortType touchscreen_port = SCE_TOUCH_PORT_FRONT;
     bool touchscreen_both = false; // screen touches feed both ports
     bool touchscreen_tilt = false;
+    bool touchscreen_off = false; // hotkey: the game gets no touch input at all
     bool tilt_active = false;
     float tilt_x = 0.f;
     float tilt_y = 0.f;
