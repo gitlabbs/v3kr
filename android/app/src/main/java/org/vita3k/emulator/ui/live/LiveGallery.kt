@@ -1,5 +1,9 @@
 package org.vita3k.emulator.ui.live
 
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.focus.focusRequester
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -234,7 +238,31 @@ fun LiveGallery(theme: LiveTheme, startOnVideos: Boolean, onClose: () -> Unit) {
             var zoom by remember { mutableFloatStateOf(100f) }
             var pan by remember { mutableStateOf(Offset.Zero) }
             androidx.compose.runtime.LaunchedEffect(pager.currentPage) { zoom = 100f; pan = Offset.Zero }
-            Box(modifier = Modifier.fillMaxSize()) {
+            val viewerScope = androidx.compose.runtime.rememberCoroutineScope()
+            val viewerFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+            androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { viewerFocus.requestFocus() } }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .focusRequester(viewerFocus)
+                    .onPreviewKeyEvent { e ->
+                        // gamepad: left / right = the previous / next picture
+                        if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) {
+                            when (e.key) {
+                                androidx.compose.ui.input.key.Key.DirectionLeft -> {
+                                    viewerScope.launch { pager.animateScrollToPage((pager.currentPage - 1).coerceAtLeast(0)) }
+                                    true
+                                }
+                                androidx.compose.ui.input.key.Key.DirectionRight -> {
+                                    viewerScope.launch { pager.animateScrollToPage((pager.currentPage + 1).coerceAtMost(items.size - 1)) }
+                                    true
+                                }
+                                else -> false
+                            }
+                        } else false
+                    }
+                    .focusable()
+            ) {
                 HorizontalPager(
                     state = pager,
                     userScrollEnabled = zoom <= 100f,

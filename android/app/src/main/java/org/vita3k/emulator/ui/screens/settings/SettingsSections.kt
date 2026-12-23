@@ -1,5 +1,6 @@
 package org.vita3k.emulator.ui.screens.settings
 
+import org.vita3k.emulator.ui.screens.emulation.padFocusFrame
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -1306,14 +1307,17 @@ private fun CameraColorSlider(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            val sliderSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             androidx.compose.material3.Slider(
                 value = value.toFloat(),
                 onValueChange = { onValueChange(it.roundToInt().coerceIn(0, 255)) },
                 onValueChangeFinished = onValueChangeFinished,
                 valueRange = 0f..255f,
+                interactionSource = sliderSource,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp)
+                    .padFocusFrame(sliderSource)
             )
         }
     }

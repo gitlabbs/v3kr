@@ -6,8 +6,10 @@ import android.view.View
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.FocusInteraction
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -237,5 +239,17 @@ private fun PadDialogButton(
         border = if (selected) BorderStroke(3.dp, Color.White) else null
     ) {
         Text(text = text, color = color)
+    }
+}
+
+/** a frame around a control (a slider, say) while the gamepad focus is on it */
+@Composable
+fun Modifier.padFocusFrame(source: InteractionSource, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(14.dp)): Modifier {
+    val focused by source.collectIsFocusedAsState()
+    val accent = MaterialTheme.colorScheme.primary
+    return if (focused) {
+        this.border(3.dp, Color.White, shape).border(1.5.dp, accent, shape)
+    } else {
+        this
     }
 }

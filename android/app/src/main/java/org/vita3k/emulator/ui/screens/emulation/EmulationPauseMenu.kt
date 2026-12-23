@@ -755,8 +755,6 @@ private fun ControlsTab(
 ) {
     val uiState = sessionViewModel.uiState
 
-    KeyboardStylePicker()
-
     OverlaySettingsRows(
         overlayConfig = sessionViewModel.currentOverlayConfig(),
         onOverlayConfigChange = { updated ->

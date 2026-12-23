@@ -111,6 +111,8 @@ internal fun OverlaySettingsRows(
             }
         }
 
+        org.vita3k.emulator.ui.screens.emulation.KeyboardStylePicker()
+
         SettingsToggleRow(
             title = stringResource(R.string.settings_controls_show),
             checked = overlayConfig.controlsVisible,

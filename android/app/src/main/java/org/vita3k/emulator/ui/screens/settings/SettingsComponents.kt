@@ -1,6 +1,7 @@
 package org.vita3k.emulator.ui.screens.settings
 
 import androidx.compose.ui.focus.focusProperties
+import org.vita3k.emulator.ui.screens.emulation.padFocusFrame
 import org.vita3k.emulator.ui.components.DropdownMenu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -468,6 +469,7 @@ internal fun SettingsSliderRow(
                 enabled = enabled,
                 interactionSource = interactionSource,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                    .padFocusFrame(interactionSource)
             )
         }
     }
