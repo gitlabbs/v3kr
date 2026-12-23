@@ -10,6 +10,14 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.zIndex
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -63,6 +71,11 @@ private enum class Kind { TEXT, BACK, SHIFT, SYMBOLS, LANG, SPACE, ENTER, LEFT, 
 
 private class Key(val kind: Kind, val label: String, val weight: Float = 1f)
 
+/** the six looks: three for touch (T_*), three for the gamepad (P_*); see [KeyboardStyle] */
+private enum class KbLook(val pad: Boolean) {
+    T_GLASS(false), T_LIGHT(false), T_FLAT(false), P_FRAME(true), P_ROW(true), P_TV(true)
+}
+
 // codes of NativeLib.imeOwnKey
 private const val KEY_BACKSPACE = 1
 private const val KEY_ENTER = 2
@@ -115,6 +128,14 @@ fun OwnKeyboardPanel(enterLabel: String, maxPanelHeight: Dp) {
     var cx by remember { mutableStateOf(0.05f) } // where the cursor is horizontally (0..1): kept when moving up/down
     // two looks: gamepad (cursor, button hints, scaled selected key) and touch (big plain keys); follows the last input
     var padOn by remember { mutableStateOf(BigPicture.padConnected) }
+
+    val context = LocalContext.current
+    KeyboardStyle.ensure(context)
+    val look = if (padOn) {
+        when (KeyboardStyle.pad) { 2 -> KbLook.P_ROW; 3 -> KbLook.P_TV; else -> KbLook.P_FRAME }
+    } else {
+        when (KeyboardStyle.touch) { 2 -> KbLook.T_LIGHT; 3 -> KbLook.T_FLAT; else -> KbLook.T_GLASS }
+    }
 
     val label = enterLabel.ifBlank { "OK" }
     val rows = buildRows(russian, shift, symbols, label)
@@ -196,33 +217,47 @@ fun OwnKeyboardPanel(enterLabel: String, maxPanelHeight: Dp) {
     LaunchedEffect(Unit) { OwnKeyboard.input.acts.collect { handleState.value(it) } }
 
     val ring = MaterialTheme.colorScheme.primary
-    val gap = if (padOn) 5.dp else 6.dp
-    // touch: bigger keys; gamepad: room for the hint line
-    val hintH = if (padOn) 30f else 0f
-    val keyH = ((maxPanelHeight.value - 20f - hintH - 5 * gap.value) / 5f)
-        .coerceIn(30f, if (padOn) 46f else 54f).dp
+    val gap = when (look) {
+        KbLook.T_FLAT -> 0.dp
+        KbLook.P_TV -> 7.dp
+        KbLook.P_FRAME, KbLook.P_ROW -> 5.dp
+        else -> 6.dp
+    }
+    // the gamepad looks with a hint line need room for it; touch looks get bigger keys
+    val hintH = when (look) { KbLook.P_FRAME -> 30f; KbLook.P_TV -> 36f; else -> 0f }
+    val maxKey = when (look) { KbLook.P_FRAME, KbLook.P_ROW -> 46f; KbLook.P_TV -> 48f; else -> 54f }
+    val keyH = ((maxPanelHeight.value - 20f - hintH - 5 * gap.value) / 5f).coerceIn(30f, maxKey).dp
+    val panelBrush = when (look) {
+        KbLook.T_LIGHT -> Brush.verticalGradient(listOf(Color(0xF2E4E6EE), Color(0xF5D3D6E2)))
+        KbLook.T_FLAT -> Brush.verticalGradient(listOf(Color(0xF2111319), Color(0xF50B0C11)))
+        KbLook.P_TV -> Brush.verticalGradient(listOf(Color(0xF2050608), Color(0xF5000000)))
+        else -> Brush.verticalGradient(listOf(Color(0xF2181B2C), Color(0xF50E1019)))
+    }
 
     Column(
         modifier = Modifier
-            .widthIn(max = if (padOn) 720.dp else 780.dp)
+            .widthIn(max = if (look.pad) 720.dp else 780.dp)
             .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(listOf(Color(0xF2181B2C), Color(0xF50E1019))),
-                RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
-            )
+            .background(panelBrush, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
             // the panel must not pass touches to the game under it
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(gap)
     ) {
         rows.forEachIndexed { r, keys ->
-            Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.fillMaxWidth()) {
+            val rowLit = look == KbLook.P_ROW && r == rowC
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(gap),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (rowLit) Modifier.background(ring.copy(alpha = 0.16f), RoundedCornerShape(12.dp)) else Modifier)
+            ) {
                 keys.forEachIndexed { c, k ->
                     val lit = (k.kind == Kind.SHIFT && shift) || (k.kind == Kind.SYMBOLS && symbols)
                     KbKey(
                         key = k,
                         height = keyH,
-                        pad = padOn,
+                        look = look,
                         selected = padOn && r == rowC && c == colC,
                         lit = lit,
                         ring = ring,
@@ -237,7 +272,11 @@ fun OwnKeyboardPanel(enterLabel: String, maxPanelHeight: Dp) {
                 }
             }
         }
-        if (padOn) PadHints()
+        when (look) {
+            KbLook.P_FRAME -> PadHints(big = false)
+            KbLook.P_TV -> PadHints(big = true)
+            else -> Unit
+        }
     }
 }
 
@@ -245,7 +284,7 @@ fun OwnKeyboardPanel(enterLabel: String, maxPanelHeight: Dp) {
 private fun KbKey(
     key: Key,
     height: Dp,
-    pad: Boolean,
+    look: KbLook,
     selected: Boolean,
     lit: Boolean,
     ring: Color,
@@ -255,54 +294,149 @@ private fun KbKey(
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val haptic = LocalHapticFeedback.current
+    val light = look == KbLook.T_LIGHT
+    val flat = look == KbLook.T_FLAT
+    val tv = look == KbLook.P_TV
+    val rowLook = look == KbLook.P_ROW
     val scale by animateFloatAsState(
         when {
-            selected -> 1.1f
-            pressed -> 0.94f
+            selected -> if (tv) 1.12f else if (rowLook) 1.05f else 1.1f
+            pressed && !light -> 0.94f
             else -> 1f
         },
         label = "key"
     )
     val special = key.kind != Kind.TEXT && key.kind != Kind.SPACE
+    val enter = key.kind == Kind.ENTER
     val base = when {
-        key.kind == Kind.ENTER -> ring
+        enter -> ring
         lit -> ring.copy(alpha = 0.55f)
+        flat || tv -> Color.Transparent
+        light -> if (special) Color(0xFFC3C7D6) else Color.White
         special -> Color(0xFF3A3F58)
         else -> Color(0xFF2B2F42)
     }
     val face = when {
+        tv && selected -> Color.White
+        rowLook && selected -> ring
+        flat && pressed && !enter -> Color.White.copy(alpha = 0.16f)
+        light && pressed -> lerp(base, ring, 0.25f)
+        flat || tv -> base
         selected -> lerp(base, Color.White, 0.18f)
         pressed -> lerp(base, Color.White, 0.28f)
         else -> base
     }
-    val textColor = if (key.kind == Kind.ENTER && ring.luminance() > 0.5f) Color(0xFF101010) else Color.White
-    Box(
-        modifier = modifier
-            .zIndex(if (selected) 1f else 0f)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .height(height)
-            .clip(RoundedCornerShape(if (pad) 9.dp else 12.dp))
-            .background(face)
-            .clickable(interactionSource = source, indication = null) {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onClick()
+    val onRing = if (ring.luminance() > 0.5f) Color(0xFF101010) else Color.White
+    val textColor = when {
+        tv && selected -> Color(0xFF101010)
+        rowLook && selected -> onRing
+        enter -> onRing
+        light -> Color(0xFF1B1E2B)
+        else -> Color.White
+    }
+    val shape = RoundedCornerShape(
+        when (look) { KbLook.T_FLAT -> 0.dp; KbLook.T_LIGHT -> 8.dp; KbLook.T_GLASS -> 12.dp; KbLook.P_TV -> 10.dp; else -> 9.dp }
+    )
+    val legend = if (rowLook) when (key.kind) {
+        Kind.BACK -> "X"
+        Kind.SPACE -> "Y"
+        Kind.LANG -> "L1"
+        Kind.SYMBOLS -> "SEL"
+        Kind.ENTER -> "START"
+        else -> null
+    } else null
+    val fontSize = when {
+        flat -> if (key.kind == Kind.TEXT) 26.sp else 18.sp
+        tv -> 18.sp
+        look.pad -> 17.sp
+        key.kind == Kind.TEXT -> 21.sp
+        else -> 18.sp
+    }
+
+    Box(modifier = modifier.zIndex(if (selected) 1f else 0f)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(height)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    translationY = if (light && pressed) 2.dp.toPx() else 0f
+                }
+                .then(
+                    when {
+                        // a physical key: a darker edge under the cap
+                        light -> Modifier.drawBehind {
+                            drawRoundRect(
+                                Color(0xFF9DA2B6),
+                                topLeft = Offset(0f, 3.dp.toPx()),
+                                size = size,
+                                cornerRadius = CornerRadius(8.dp.toPx())
+                            )
+                        }
+                        // no keys, only thin dividers
+                        flat -> Modifier.drawBehind {
+                            val line = Color.White.copy(alpha = 0.10f)
+                            drawLine(line, Offset(size.width, 0f), Offset(size.width, size.height), 1.dp.toPx())
+                            drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+                        }
+                        else -> Modifier
+                    }
+                )
+                .clip(shape)
+                .background(face)
+                .then(
+                    if (tv && !selected && !enter) {
+                        Modifier.border(1.5.dp, Color.White.copy(alpha = 0.35f), shape)
+                    } else {
+                        Modifier
+                    }
+                )
+                .clickable(interactionSource = source, indication = null) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                }
+                .bpFrame(selected && look == KbLook.P_FRAME, ring, 9.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                key.label,
+                color = textColor,
+                fontSize = fontSize,
+                fontWeight = if (enter || (flat && key.kind == Kind.TEXT)) FontWeight.Medium else FontWeight.Normal,
+                maxLines = 1
+            )
+            if (legend != null) {
+                Text(
+                    legend,
+                    color = textColor.copy(alpha = 0.75f),
+                    fontSize = 8.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 3.dp, top = 1.dp)
+                )
             }
-            .bpFrame(selected, ring, 9.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            key.label,
-            color = textColor,
-            fontSize = if (pad) 17.sp else if (key.kind == Kind.TEXT) 21.sp else 18.sp,
-            fontWeight = if (key.kind == Kind.ENTER) FontWeight.Bold else FontWeight.Normal,
-            maxLines = 1
-        )
+        }
+        // TV look: the letter under the cursor, magnified above the key
+        if (tv && selected && key.kind == Kind.TEXT) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = -(height + 8.dp))
+                    .size(54.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.White),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(key.label, color = Color(0xFF101010), fontSize = 32.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            }
+        }
     }
 }
 
 /** the gamepad hint line: coloured button badges like on the controller */
 @Composable
-private fun PadHints() {
+private fun PadHints(big: Boolean) {
     val items = listOf(
         Triple("A", Color(0xFF2E9E5B), R.string.own_kb_h_type),
         Triple("B", Color(0xFFD9534F), R.string.own_kb_h_cancel),
@@ -323,12 +457,12 @@ private fun PadHints() {
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .background(color)
-                        .padding(horizontal = 7.dp, vertical = 1.dp),
+                        .padding(horizontal = if (big) 9.dp else 7.dp, vertical = if (big) 2.dp else 1.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(label, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(label, color = Color.White, fontSize = if (big) 13.sp else 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
-                Text(stringResource(text), color = Color(0xFFC4C7DA), fontSize = 10.sp, maxLines = 1)
+                Text(stringResource(text), color = Color(0xFFC4C7DA), fontSize = if (big) 13.sp else 10.sp, maxLines = 1)
             }
         }
     }

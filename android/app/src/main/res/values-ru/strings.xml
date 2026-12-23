@@ -1007,4 +1007,13 @@
     <string name="own_kb_h_lang">язык</string>
     <string name="own_kb_h_digits">цифры</string>
     <string name="own_kb_h_done">готово</string>
+    <string name="kb_style_title">Вид клавиатуры</string>
+    <string name="kb_style_touch">Для сенсора</string>
+    <string name="kb_style_pad">Для геймпада</string>
+    <string name="kb_look_t1">Т1 · Стекло</string>
+    <string name="kb_look_t2">Т2 · Светлая</string>
+    <string name="kb_look_t3">Т3 · Плоская</string>
+    <string name="kb_look_g1">Г1 · Рамка</string>
+    <string name="kb_look_g2">Г2 · Строка</string>
+    <string name="kb_look_g3">Г3 · Как на ТВ</string>
 </resources>

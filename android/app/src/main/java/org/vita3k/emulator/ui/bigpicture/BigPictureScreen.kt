@@ -82,6 +82,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
 import org.vita3k.emulator.R
+import org.vita3k.emulator.ui.screens.emulation.KeyboardStyle
 import org.vita3k.emulator.data.AppInfo
 import org.vita3k.emulator.data.CompatibilityState
 import org.vita3k.emulator.ui.components.AmbientBackground
@@ -195,9 +196,18 @@ private fun BigPictureScreen(
     val textOn = stringResource(R.string.bp_on)
     val textOff = stringResource(R.string.bp_off)
     val noteTouch = stringResource(R.string.bp_set_touch_note)
+    KeyboardStyle.ensure(context)
     val items = listOf(
         SettingItem(itemOrientation, if (landscapeNow) textLandscape else textPortrait) { toggleOrientation(context) },
         SettingItem(textAuto, if (BigPicture.auto) textOn else textOff) { BigPicture.setAuto(context, !BigPicture.auto) },
+        SettingItem(
+            stringResource(R.string.kb_style_touch),
+            stringResource(KeyboardStyle.touchNames[KeyboardStyle.touch - 1])
+        ) { KeyboardStyle.setTouch(context, KeyboardStyle.touch % 3 + 1) },
+        SettingItem(
+            stringResource(R.string.kb_style_pad),
+            stringResource(KeyboardStyle.padNames[KeyboardStyle.pad - 1])
+        ) { KeyboardStyle.setPad(context, KeyboardStyle.pad % 3 + 1) },
         SettingItem(stringResource(R.string.bp_set_full), note = noteTouch, action = onFullSettings),
         SettingItem(stringResource(R.string.bp_set_trophies), note = noteTouch, action = onTrophies),
         SettingItem(stringResource(R.string.bp_set_saves), note = noteTouch, action = onSaves),
