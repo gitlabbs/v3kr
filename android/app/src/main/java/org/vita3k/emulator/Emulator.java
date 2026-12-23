@@ -381,6 +381,9 @@ public class Emulator extends SDLActivity
         // the app's own keyboard owns the gamepad while it is on screen
         if (org.vita3k.emulator.ui.screens.emulation.OwnKeyboard.input.onKey(event))
             return true;
+        // the pause menu (and its dialogs) is driven by the gamepad too
+        if (org.vita3k.emulator.ui.screens.emulation.PauseMenuPad.input.onKey(event))
+            return true;
         updateDirectPadKey(event);
         if (event.getKeyCode() == KeyEvent.KEYCODE_BACK && nativeKeyboardRequested) {
             if (event.getAction() == KeyEvent.ACTION_UP && event.getRepeatCount() == 0) {
@@ -402,7 +405,11 @@ public class Emulator extends SDLActivity
         if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_MODE
                 && event.getAction() == KeyEvent.ACTION_DOWN
                 && event.getRepeatCount() == 0) {
-            openPauseMenuFromController();
+            if (sessionViewModel != null && sessionViewModel.getUiState().getShowMenu()) {
+                sessionViewModel.closeMenu(this);
+            } else {
+                openPauseMenuFromController();
+            }
             return true;
         }
 
@@ -417,6 +424,8 @@ public class Emulator extends SDLActivity
     @Override
     public boolean dispatchGenericMotionEvent(MotionEvent event) {
         if (org.vita3k.emulator.ui.screens.emulation.OwnKeyboard.input.onMotion(event))
+            return true;
+        if (org.vita3k.emulator.ui.screens.emulation.PauseMenuPad.input.onMotion(event))
             return true;
         updateDirectPadMotion(event);
         if (isControllerSource(event.getSource()) && mSurface != null && !mSurface.hasFocus()) {

@@ -1,5 +1,6 @@
 package org.vita3k.emulator.ui.screens.emulation
 
+import android.view.KeyEvent
 import android.view.View
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -11,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,6 +56,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -74,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import org.vita3k.emulator.Emulator
 import org.vita3k.emulator.R
 import org.vita3k.emulator.data.RestartRequiredSetting
+import org.vita3k.emulator.ui.bigpicture.BigPicture.Act
 import org.vita3k.emulator.ui.components.OverlayEditorPalette
 import org.vita3k.emulator.ui.rememberConnectedGamepads
 import org.vita3k.emulator.ui.screens.settings.ControllerMappingSections
@@ -189,6 +193,59 @@ private fun EmulationPauseMenu(
         hostView.visibility = if (hostVisible) View.VISIBLE else View.GONE
     }
 
+    // gamepad: while the menu (or one of its dialogs) is up the pad belongs to it
+    val dialogShowing = uiState.showExitConfirmation ||
+        settingsViewModel.operationResult != null ||
+        globalSettingsViewModel.operationResult != null ||
+        pendingRestartSettings != null ||
+        pendingHelp != null
+    val padActive = (uiState.showMenu && !uiState.isEditingControls) || dialogShowing
+    val padRoute = remember { PadDialogRoute() }
+    val padIndication = rememberPadFocusIndication()
+
+    SideEffect { PauseMenuPad.input.visible = padActive }
+
+    LaunchedEffect(padActive) {
+        if (padActive) {
+            if (!hostView.requestFocus()) {
+                hostView.getChildAt(0)?.requestFocus()
+            }
+        } else {
+            PauseMenuPad.input.releaseAll()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        PauseMenuPad.input.acts.collect { act ->
+            val dialog = padRoute.handler
+            if (dialog != null) {
+                dialog(act)
+                return@collect
+            }
+            when (act) {
+                Act.Up -> hostView.sendPadKey(KeyEvent.KEYCODE_DPAD_UP)
+                Act.Down -> hostView.sendPadKey(KeyEvent.KEYCODE_DPAD_DOWN)
+                Act.Left -> hostView.sendPadKey(KeyEvent.KEYCODE_DPAD_LEFT)
+                Act.Right -> hostView.sendPadKey(KeyEvent.KEYCODE_DPAD_RIGHT)
+                Act.Select -> hostView.sendPadKey(KeyEvent.KEYCODE_DPAD_CENTER)
+                Act.Back, Act.Start -> if (sessionViewModel.uiState.showMenu) {
+                    sessionViewModel.closeMenu(activity)
+                }
+                Act.Prev, Act.Next -> {
+                    val tabs = PauseMenuTab.entries
+                    val step = if (act == Act.Next) 1 else tabs.size - 1
+                    val next = tabs[(selectedTab.ordinal + step) % tabs.size]
+                    if (next != PauseMenuTab.Settings) {
+                        requestedSettingsScope = null
+                    }
+                    selectedTab = next
+                }
+                else -> Unit
+            }
+        }
+    }
+
+    CompositionLocalProvider(LocalIndication provides padIndication) {
     Box(modifier = Modifier.fillMaxSize()) {
         ControlsEditorBar(
             visibleState = controlsVisibilityState,
@@ -255,38 +312,20 @@ private fun EmulationPauseMenu(
                 )
             }
         }
-    }
 
-    if (uiState.showExitConfirmation) {
-        AlertDialog(
-            onDismissRequest = { sessionViewModel.dismissExitConfirmation() },
-            title = { Text(stringResource(R.string.emulation_exit_title)) },
-            text = {
-                ApplyDialogDim()
-                Text(stringResource(R.string.emulation_exit_message))
-            },
-            confirmButton = {
-                TextButton(onClick = { sessionViewModel.confirmExit(activity) }) {
-                    Text(
-                        text = stringResource(R.string.emulation_exit),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { sessionViewModel.dismissExitConfirmation() }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            }
-        )
-    }
-
-    pendingRestartSettings?.let { settings ->
-        AlertDialog(
-            onDismissRequest = { },
-            title = { Text(stringResource(R.string.settings_restart_required_title)) },
-            text = {
-                ApplyDialogDim()
+        if (pendingRestartSettings != null) {
+            val settings = pendingRestartSettings.orEmpty()
+            PadDialog(
+                route = padRoute,
+                title = stringResource(R.string.settings_restart_required_title),
+                confirmText = stringResource(R.string.settings_restart_app),
+                onConfirm = {
+                    pendingRestartSettings = null
+                    activity.restartApp(uiState.titleId, "", "")
+                },
+                dismissText = stringResource(R.string.settings_restart_later),
+                onDismiss = { pendingRestartSettings = null }
+            ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.settings_restart_required_summary))
                     Text(
@@ -296,75 +335,59 @@ private fun EmulationPauseMenu(
                         )
                     )
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    pendingRestartSettings = null
-                    activity.restartApp(uiState.titleId, "", "")
-                }) {
-                    Text(stringResource(R.string.settings_restart_app))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    pendingRestartSettings = null
-                }) {
-                    Text(stringResource(R.string.settings_restart_later))
-                }
             }
-        )
-    }
-
-    settingsViewModel.operationResult?.let { result ->
-        AlertDialog(
-            onDismissRequest = { settingsViewModel.dismissOperationResult() },
-            title = {
-                Text(
-                    if (result.isError) {
-                        stringResource(R.string.settings_opt_error)
-                    } else {
-                        stringResource(R.string.settings_success_title)
-                    }
-                )
-            },
-            text = {
-                ApplyDialogDim()
+        } else if (settingsViewModel.operationResult != null) {
+            val result = settingsViewModel.operationResult!!
+            PadDialog(
+                route = padRoute,
+                title = stringResource(
+                    if (result.isError) R.string.settings_opt_error else R.string.settings_success_title
+                ),
+                confirmText = stringResource(R.string.action_ok),
+                onConfirm = { settingsViewModel.dismissOperationResult() }
+            ) {
                 Text(result.message)
-            },
-            confirmButton = {
-                TextButton(onClick = { settingsViewModel.dismissOperationResult() }) {
-                    Text(stringResource(R.string.action_ok))
-                }
             }
-        )
-    }
-
-    globalSettingsViewModel.operationResult?.let { result ->
-        AlertDialog(
-            onDismissRequest = { globalSettingsViewModel.dismissOperationResult() },
-            title = {
-                Text(
-                    if (result.isError) {
-                        stringResource(R.string.settings_opt_error)
-                    } else {
-                        stringResource(R.string.settings_success_title)
-                    }
-                )
-            },
-            text = {
-                ApplyDialogDim()
+        } else if (globalSettingsViewModel.operationResult != null) {
+            val result = globalSettingsViewModel.operationResult!!
+            PadDialog(
+                route = padRoute,
+                title = stringResource(
+                    if (result.isError) R.string.settings_opt_error else R.string.settings_success_title
+                ),
+                confirmText = stringResource(R.string.action_ok),
+                onConfirm = { globalSettingsViewModel.dismissOperationResult() }
+            ) {
                 Text(result.message)
-            },
-            confirmButton = {
-                TextButton(onClick = { globalSettingsViewModel.dismissOperationResult() }) {
-                    Text(stringResource(R.string.action_ok))
-                }
             }
-        )
+        } else if (pendingHelp != null) {
+            val help = pendingHelp!!
+            PadDialog(
+                route = padRoute,
+                title = help.title,
+                confirmText = stringResource(R.string.action_ok),
+                onConfirm = { pendingHelp = null }
+            ) {
+                Text(
+                    text = help.body,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else if (uiState.showExitConfirmation) {
+            PadDialog(
+                route = padRoute,
+                title = stringResource(R.string.emulation_exit_title),
+                confirmText = stringResource(R.string.emulation_exit),
+                onConfirm = { sessionViewModel.confirmExit(activity) },
+                dismissText = stringResource(R.string.action_cancel),
+                onDismiss = { sessionViewModel.dismissExitConfirmation() },
+                confirmColor = MaterialTheme.colorScheme.error
+            ) {
+                Text(stringResource(R.string.emulation_exit_message))
+            }
+        }
     }
-
-    pendingHelp?.let { help ->
-        SettingsHelpSheet(help = help, onDismiss = { pendingHelp = null })
     }
 }
 
