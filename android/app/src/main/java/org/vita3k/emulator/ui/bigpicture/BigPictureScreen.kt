@@ -1,5 +1,7 @@
 package org.vita3k.emulator.ui.bigpicture
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -295,7 +297,7 @@ private fun BigPictureScreen(
                 .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
                 .padding(horizontal = 20.dp)
         ) {
-            TopBar(tab)
+            TopBar(tab) { tab = it }
             Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)) {
                 when (tab) {
                     0 -> GamesPage(
@@ -354,7 +356,7 @@ internal fun Modifier.bpFrame(selected: Boolean, ring: Color, corner: Dp): Modif
 }
 
 @Composable
-private fun TopBar(tab: Int) {
+private fun TopBar(tab: Int, onTab: (Int) -> Unit) {
     val context = LocalContext.current
     val clock by produceState("--:--", context) {
         val fmt = DateTimeFormatter.ofPattern("HH:mm")
@@ -365,36 +367,80 @@ private fun TopBar(tab: Int) {
             delay(20_000)
         }
     }
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text("Vita3R", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
-        Spacer(Modifier.weight(1f))
-        KeyBadge("L1")
-        Spacer(Modifier.width(8.dp))
-        val labels = listOf(R.string.bp_tab_games, R.string.bp_tab_store, R.string.bp_tab_settings)
-        labels.forEachIndexed { i, res ->
-            val on = i == tab
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val narrow = maxWidth < 640.dp
+        val tabs: @Composable () -> Unit = {
+            val labels = listOf(R.string.bp_tab_games, R.string.bp_tab_store, R.string.bp_tab_settings)
+            labels.forEachIndexed { i, res ->
+                val on = i == tab
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 4.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(if (on) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.08f))
+                        // touch: a tap on the tab switches the section
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onTab(i) }
+                        .padding(horizontal = if (narrow) 14.dp else 18.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        stringResource(res),
+                        fontSize = if (narrow) 15.sp else 17.sp,
+                        fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                        color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onBackground
+                    )
+                }
+            }
+        }
+        val close: @Composable () -> Unit = {
+            // touch: the way out (the gamepad uses B, the system gesture also works)
             Box(
                 modifier = Modifier
-                    .padding(horizontal = 4.dp)
+                    .padding(start = 10.dp)
+                    .size(40.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(if (on) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.08f))
-                    .padding(horizontal = 18.dp, vertical = 8.dp)
+                    .background(Color.White.copy(alpha = 0.12f))
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { BigPicture.close() },
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    stringResource(res),
-                    fontSize = 17.sp,
-                    fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
-                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onBackground
+                androidx.compose.material3.Icon(
+                    Icons.Default.Close,
+                    contentDescription = stringResource(R.string.bp_set_exit),
+                    tint = MaterialTheme.colorScheme.onBackground
                 )
             }
         }
-        Spacer(Modifier.width(8.dp))
-        KeyBadge("R1")
-        Spacer(Modifier.weight(1f))
-        Text(clock, fontSize = 17.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f))
+        if (narrow) {
+            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text("Vita3R", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                    Spacer(Modifier.weight(1f))
+                    Text(clock, fontSize = 15.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f))
+                    close()
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Spacer(Modifier.weight(1f))
+                    tabs()
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Vita3R", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                Spacer(Modifier.weight(1f))
+                KeyBadge("L1")
+                Spacer(Modifier.width(8.dp))
+                tabs()
+                Spacer(Modifier.width(8.dp))
+                KeyBadge("R1")
+                Spacer(Modifier.weight(1f))
+                Text(clock, fontSize = 17.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f))
+                close()
+            }
+        }
     }
 }
 
