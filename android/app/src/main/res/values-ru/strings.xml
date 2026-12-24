@@ -1020,7 +1020,7 @@
     <string name="hotkey_touch_off">Сенсор: выключен</string>
     <string name="hotkey_rec_started">Запись видео…</string>
     <string name="hotkeys_title">Горячие кнопки геймпада</string>
-    <string name="hotkeys_text">SELECT, затем START — меню паузы\nSTART, затем SELECT — сенсор вкл / выкл\nУдержать SELECT — снимок экрана\nУдержать START — запись экрана вкл / выкл\nКнопка Xbox (Guide) — открыть / закрыть меню паузы</string>
+    <string name="hotkeys_text">SELECT, затем START — меню паузы\nSTART, затем SELECT — показать / скрыть кнопки снимка и записи\nУдержать SELECT — снимок экрана\nУдержать START — запись экрана вкл / выкл\nКнопка Xbox (Guide) — открыть / закрыть меню паузы</string>
     <string name="pm_h_move">выбор</string>
     <string name="pm_h_press">нажать</string>
     <string name="pm_h_close">закрыть</string>
@@ -1033,4 +1033,6 @@
     <string name="bp_set_theme_bg">Фон по теме Live</string>
     <string name="settings_capture_buttons">Кнопки снимка и записи на экране</string>
     <string name="settings_capture_buttons_note">Круглые кнопки поверх игры. Горячие кнопки (удержание SELECT / START) работают и без них.</string>
+    <string name="hotkey_capture_on">Кнопки снимка и записи: показаны</string>
+    <string name="hotkey_capture_off">Кнопки снимка и записи: скрыты</string>
 </resources>

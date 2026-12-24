@@ -1012,7 +1012,7 @@
     <string name="hotkey_touch_off">Touch: off</string>
     <string name="hotkey_rec_started">Recording video…</string>
     <string name="hotkeys_title">Gamepad hotkeys</string>
-    <string name="hotkeys_text">SELECT, then START — pause menu\nSTART, then SELECT — touch on / off\nHold SELECT — screenshot\nHold START — screen recording on / off\nXbox (Guide) button — open / close the pause menu</string>
+    <string name="hotkeys_text">SELECT, then START — pause menu\nSTART, then SELECT — show / hide the photo and video buttons\nHold SELECT — screenshot\nHold START — screen recording on / off\nXbox (Guide) button — open / close the pause menu</string>
     <string name="pm_h_move">move</string>
     <string name="pm_h_press">press</string>
     <string name="pm_h_close">close</string>
@@ -1025,4 +1025,6 @@
     <string name="bp_set_theme_bg">Live theme background</string>
     <string name="settings_capture_buttons">Photo and video buttons on screen</string>
     <string name="settings_capture_buttons_note">Round buttons over the game. Hotkeys (hold SELECT / START) keep working without them.</string>
+    <string name="hotkey_capture_on">Photo / video buttons: shown</string>
+    <string name="hotkey_capture_off">Photo / video buttons: hidden</string>
 </resources>

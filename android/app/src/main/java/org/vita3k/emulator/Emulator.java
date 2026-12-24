@@ -1296,11 +1296,12 @@ public class Emulator extends SDLActivity
     }
 
     private void toggleTouchByHotkey() {
+        // START, then SELECT: show / hide the round photo and video buttons over the game
         runOnUiThread(() -> {
-            InputOverlay overlay = getmOverlay();
-            if (overlay == null || isFinishing()) return;
-            final boolean off = overlay.toggleTouchOff();
-            Toast.makeText(this, off ? R.string.hotkey_touch_off : R.string.hotkey_touch_on, Toast.LENGTH_SHORT).show();
+            if (isFinishing()) return;
+            final boolean show = !org.vita3k.emulator.ui.screens.emulation.CaptureButtonsPref.INSTANCE.getVisible();
+            org.vita3k.emulator.ui.screens.emulation.CaptureButtonsPref.INSTANCE.set(this, show);
+            Toast.makeText(this, show ? R.string.hotkey_capture_on : R.string.hotkey_capture_off, Toast.LENGTH_SHORT).show();
         });
     }
 
