@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.clickable
@@ -303,7 +304,7 @@ private fun EmulationPauseMenu(
                     .background(Color.Black.copy(alpha = 0.28f))
                     // not focusable: a clickable scrim would be the first stop of the pad's focus search
                     .pointerInput(Unit) {
-                        androidx.compose.foundation.gestures.detectTapGestures { sessionViewModel.closeMenu(activity) }
+                        detectTapGestures { sessionViewModel.closeMenu(activity) }
                     }
             )
         }
