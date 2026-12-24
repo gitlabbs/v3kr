@@ -2970,6 +2970,13 @@ TrappedBuffer *BufferTrapping::access_buffer(Address addr, uint32_t size, MemSta
         temp_buffer.mapped_location += addr - mem_it->first;
         temp_buffer.extra = ~0;
 
+        if (!is_valid_addr_range(mem, addr, addr + size)) {
+            // the game already freed this block (e.g. across sceAppMgrLoadExec): nothing to copy, do not crash
+            static uint32_t stale_small = 0;
+            if (++stale_small <= 8)
+                LOG_WARN("[STALE-BUFFER] small buffer {} (+{}) is no longer mapped in the guest, copy skipped", log_hex(addr), size);
+            return &temp_buffer;
+        }
         memcpy(temp_buffer.mapped_location, Ptr<void>(addr).get(mem), size);
         return &temp_buffer;
     }
@@ -3012,6 +3019,16 @@ TrappedBuffer *BufferTrapping::access_buffer(Address addr, uint32_t size, MemSta
 
         it->second.mapped_location = reinterpret_cast<uint8_t *>(std::get<vkutil::Buffer>(mem_it->second.buffer_impl).mapped_data);
         it->second.mapped_location += addr - mem_it->first;
+    }
+
+    if (!is_valid_addr_range(mem, addr, addr + size)) {
+        // the guest memory behind this buffer is gone (freed by the game, e.g. around sceAppMgrLoadExec on Mali):
+        // keep the old mirror and look again next time instead of faulting on the read
+        it->second.dirty = true;
+        static uint32_t stale = 0;
+        if (++stale <= 8)
+            LOG_WARN("[STALE-BUFFER] buffer {} (+{}) is no longer mapped in the guest, copy skipped", log_hex(addr), size);
+        return &it->second;
     }
 
     Address aligned_addr;

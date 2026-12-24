@@ -20,9 +20,11 @@
 #include <algorithm>
 #include <cmath>
 #include <mutex>
+#include <vector>
 #include <set>
 
 #include <gxm/functions.h>
+#include <mem/functions.h>
 #include <renderer/functions.h>
 #include <renderer/vulkan/gxm_to_vulkan.h>
 #include <shader/spirv_recompiler.h>
@@ -375,6 +377,16 @@ static void bind_vertex_streams(VKContext &context, MemState &mem, uint32_t inst
                 if (!context.vertex_stream_ring_buffer.handle())
                     context.vertex_stream_ring_buffer.create();
                 const uint8_t *stream = snapshot ? snapshot : state.vertex_streams[i].data.get(mem);
+                if (!snapshot && !is_valid_addr_range(mem, state.vertex_streams[i].data.address(), state.vertex_streams[i].data.address() + stream_size)) {
+                    // the guest block was freed under us (the game restarted itself with sceAppMgrLoadExec): draw from zeros, do not fault
+                    static thread_local std::vector<uint8_t> zeros;
+                    if (zeros.size() < stream_size)
+                        zeros.assign(stream_size, 0);
+                    static uint32_t gone = 0;
+                    if (++gone <= 8)
+                        LOG_WARN("[STALE-BUFFER] vertex stream {} at 0x{:08X} ({} bytes) is no longer mapped in the guest, zeros used", i, state.vertex_streams[i].data.address(), stream_size);
+                    stream = zeros.data();
+                }
                 if (restride) {
                     const uint32_t repacked = repacked_size(stream_size, vertex_program.streams[i].stride, layouts[i]);
                     context.vertex_ring_make_room(repacked);
