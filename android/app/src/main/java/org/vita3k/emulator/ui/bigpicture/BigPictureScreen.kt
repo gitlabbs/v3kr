@@ -209,6 +209,10 @@ private fun BigPictureScreen(
             stringResource(R.string.bp_set_layout),
             stringResource(if (BigPicture.layout == 2) R.string.bp_layout_ps else R.string.bp_layout_xbox)
         ) { BigPicture.setLayout(context, if (BigPicture.layout == 2) 1 else 2) },
+        SettingItem(
+            stringResource(R.string.bp_set_theme_bg),
+            if (BigPicture.themeBg) textOn else textOff
+        ) { BigPicture.setThemeBg(context, !BigPicture.themeBg) },
         SettingItem(textAuto, if (BigPicture.auto) textOn else textOff) { BigPicture.setAuto(context, !BigPicture.auto) },
         SettingItem(
             stringResource(R.string.kb_style_touch),
@@ -298,7 +302,20 @@ private fun BigPictureScreen(
             // the list underneath must not receive touches
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
     ) {
-        AmbientBackground()
+        val liveTheme = remember { org.vita3k.emulator.ui.live.LiveThemes.selected(context) }
+        val themePic = remember(liveTheme) {
+            (liveTheme.pages.mapNotNull { it.image } + listOfNotNull(liveTheme.backgroundImage, liveTheme.lockImage))
+                .distinct().randomOrNull()
+        }
+        if (BigPicture.themeBg && themePic != null) {
+            AsyncImage(
+                model = themePic, contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.58f)))
+        } else {
+            AmbientBackground()
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -454,11 +471,25 @@ private fun TopBar(tab: Int, onTab: (Int) -> Unit) {
 
 @Composable
 private fun KeyBadge(label: String) {
+    val glyph = if (BigPicture.layout == 2) psGlyphOf(label) else null
+    if (glyph != null) {
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(Color.White.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center
+        ) {
+            PsGlyph(glyph, 20.dp)
+        }
+        return
+    }
     Box(
         modifier = Modifier
+            .height(32.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(Color.White.copy(alpha = 0.16f))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+            .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
@@ -472,9 +503,9 @@ private fun HintBar(tab: Int) {
         horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Hint(BigPicture.btn("A"), stringResource(if (tab == 0) R.string.bp_hint_play else R.string.bp_hint_select))
-        if (tab == 0) Hint(BigPicture.btn("Y"), stringResource(R.string.bp_hint_menu))
-        Hint(BigPicture.btn("B"), stringResource(R.string.bp_hint_exit))
+        Hint("A", stringResource(if (tab == 0) R.string.bp_hint_play else R.string.bp_hint_select))
+        if (tab == 0) Hint("Y", stringResource(R.string.bp_hint_menu))
+        Hint("B", stringResource(R.string.bp_hint_exit))
         Hint("L1/R1", stringResource(R.string.bp_hint_tabs))
         Hint("SELECT", stringResource(R.string.bp_hint_rotate))
     }
@@ -718,7 +749,7 @@ private fun StorePage(store: AppInfo?, ring: Color, onOpen: () -> Unit) {
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f)
                     )
                     Text(
-                        stringResource(R.string.bp_store_press),
+                        stringResource(R.string.bp_store_press, BigPicture.btn("A")),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = ring
@@ -822,6 +853,60 @@ private fun GameMenu(app: AppInfo, sel: Int, ring: Color, onTap: (Int) -> Unit) 
     }
 }
 
+enum class PsSym { Cross, Circle, Square, Triangle }
+
+/** A B X Y -> the PlayStation symbol on the same position */
+internal fun psGlyphOf(xbox: String): PsSym? = when (xbox) {
+    "A" -> PsSym.Cross
+    "B" -> PsSym.Circle
+    "X" -> PsSym.Square
+    "Y" -> PsSym.Triangle
+    else -> null
+}
+
+/** PlayStation symbol drawn by hand: every one has the same size, weight and centre, in its usual colour */
+@Composable
+internal fun PsGlyph(sym: PsSym, size: Dp, tint: Color? = null) {
+    val color = tint ?: when (sym) {
+        PsSym.Cross -> Color(0xFF6EA8FE)
+        PsSym.Circle -> Color(0xFFFF6B6B)
+        PsSym.Square -> Color(0xFFE79AD6)
+        PsSym.Triangle -> Color(0xFF5CD6A0)
+    }
+    androidx.compose.foundation.Canvas(Modifier.size(size)) {
+        val w = this.size.minDimension
+        val st = androidx.compose.ui.graphics.drawscope.Stroke(
+            width = w * 0.12f,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+            join = androidx.compose.ui.graphics.StrokeJoin.Round
+        )
+        val m = w * 0.18f
+        when (sym) {
+            PsSym.Cross -> {
+                drawLine(color, androidx.compose.ui.geometry.Offset(m, m), androidx.compose.ui.geometry.Offset(w - m, w - m), st.width, st.cap)
+                drawLine(color, androidx.compose.ui.geometry.Offset(w - m, m), androidx.compose.ui.geometry.Offset(m, w - m), st.width, st.cap)
+            }
+            PsSym.Circle -> drawCircle(color, radius = w / 2 - m * 0.8f, style = st)
+            PsSym.Square -> drawRoundRect(
+                color,
+                topLeft = androidx.compose.ui.geometry.Offset(m, m),
+                size = androidx.compose.ui.geometry.Size(w - 2 * m, w - 2 * m),
+                cornerRadius = CornerRadius(w * 0.05f),
+                style = st
+            )
+            PsSym.Triangle -> {
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w / 2, m * 0.9f)
+                    lineTo(w - m * 0.9f, w - m * 1.15f)
+                    lineTo(m * 0.9f, w - m * 1.15f)
+                    close()
+                }
+                drawPath(path, color, style = st)
+            }
+        }
+    }
+}
+
 /** first entry: which gamepad the person holds, so the hints name its buttons */
 @Composable
 private fun LayoutChooser() {
@@ -873,7 +958,13 @@ private fun LayoutChooser() {
                     ) {
                         Text(name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
                         Spacer(Modifier.height(8.dp))
-                        Text(glyphs, fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f))
+                        if (i == 1) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                PsSym.values().forEach { PsGlyph(it, 26.dp) }
+                            }
+                        } else {
+                            Text(glyphs, fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f))
+                        }
                     }
                 }
             }

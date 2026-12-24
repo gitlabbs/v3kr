@@ -980,7 +980,7 @@
     <string name="bp_empty">Игр пока нет. Скачайте их в магазине (R1 — раздел «Магазин») или установите файлами: «Настройки» → «Установка игр и файлов».</string>
     <string name="bp_store_title">Магазин PKGj</string>
     <string name="bp_store_desc">Игры, DLC, темы и обновления прямо на устройство.</string>
-    <string name="bp_store_press">A — открыть магазин</string>
+    <string name="bp_store_press">%1$s — открыть магазин</string>
     <string name="bp_store_missing">Магазин не установлен. Добавьте расширение PKGj обычным экраном.</string>
     <string name="bp_menu_play">Играть</string>
     <string name="bp_menu_prepare">Подготовить шейдеры</string>
@@ -1030,4 +1030,5 @@
     <string name="bp_layout_note">Подсказки кнопок будут с его названиями. Потом можно сменить в настройках Big Picture.</string>
     <string name="bp_layout_xbox">Xbox</string>
     <string name="bp_layout_ps">PlayStation</string>
+    <string name="bp_set_theme_bg">Фон по теме Live</string>
 </resources>

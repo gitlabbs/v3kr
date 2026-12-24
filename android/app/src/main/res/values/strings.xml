@@ -972,7 +972,7 @@
     <string name="bp_empty">No games yet. Download them in the store (R1 - the Store section) or install files: Settings &gt; Install games and files.</string>
     <string name="bp_store_title">PKGj store</string>
     <string name="bp_store_desc">Games, DLC, themes and updates straight to the device.</string>
-    <string name="bp_store_press">A - open the store</string>
+    <string name="bp_store_press">%1$s - open the store</string>
     <string name="bp_store_missing">The store is not installed. Add the PKGj extension from the regular screen.</string>
     <string name="bp_menu_play">Play</string>
     <string name="bp_menu_prepare">Prepare shaders</string>
@@ -1022,4 +1022,5 @@
     <string name="bp_layout_note">Button hints will use its names. You can change this later in Big Picture settings.</string>
     <string name="bp_layout_xbox">Xbox</string>
     <string name="bp_layout_ps">PlayStation</string>
+    <string name="bp_set_theme_bg">Live theme background</string>
 </resources>

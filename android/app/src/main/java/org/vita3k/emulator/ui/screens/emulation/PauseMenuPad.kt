@@ -270,8 +270,8 @@ internal fun padDiag(text: String) {
 internal fun PauseHints() {
     val chips = listOf(
         Triple("D-pad", Color(0xFF5A5F78), R.string.pm_h_move),
-        Triple(org.vita3k.emulator.ui.bigpicture.BigPicture.btn("A"), Color(0xFF2E9E57), R.string.pm_h_press),
-        Triple(org.vita3k.emulator.ui.bigpicture.BigPicture.btn("B"), Color(0xFFD64F4F), R.string.pm_h_close),
+        Triple("A", Color(0xFF2E9E57), R.string.pm_h_press),
+        Triple("B", Color(0xFFD64F4F), R.string.pm_h_close),
         Triple("L1/R1", Color(0xFF5A5F78), R.string.pm_h_tabs)
     )
     androidx.compose.foundation.layout.FlowRow(
@@ -286,7 +286,13 @@ internal fun PauseHints() {
                         .background(color, RoundedCornerShape(50))
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
-                    Text(label, color = Color.White, fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    val sym = if (org.vita3k.emulator.ui.bigpicture.BigPicture.layout == 2)
+                        org.vita3k.emulator.ui.bigpicture.psGlyphOf(label) else null
+                    if (sym != null) {
+                        org.vita3k.emulator.ui.bigpicture.PsGlyph(sym, 16.dp, Color.White)
+                    } else {
+                        Text(label, color = Color.White, fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    }
                 }
                 Text(
                     androidx.compose.ui.res.stringResource(text),

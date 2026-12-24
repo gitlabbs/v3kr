@@ -25,6 +25,7 @@ object BigPicture {
     private const val PREFS = "big_picture"
     private const val KEY_AUTO = "auto"
     private const val KEY_LAYOUT = "layout"
+    private const val KEY_THEME_BG = "theme_bg"
 
     private val pad = PadActs()
 
@@ -57,6 +58,15 @@ object BigPicture {
         else -> xbox
     }
 
+    /** the background is the picture of the chosen Live theme (otherwise the plain dark one) */
+    var themeBg by mutableStateOf(true)
+        private set
+
+    fun setThemeBg(context: Context, value: Boolean) {
+        themeBg = value
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_THEME_BG, value).apply()
+    }
+
     /** opened with the button, works without a gamepad */
     var manual by mutableStateOf(false)
 
@@ -79,6 +89,7 @@ object BigPicture {
     fun init(context: Context) {
         auto = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_AUTO, true)
         layout = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_LAYOUT, 0)
+        themeBg = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_THEME_BG, true)
         refreshPads()
         if (listener != null) return
         val im = context.applicationContext.getSystemService(Context.INPUT_SERVICE) as InputManager
