@@ -32,6 +32,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -93,10 +97,15 @@ import java.time.format.DateTimeFormatter
 
 private const val STORE_ID = "PKGJ00000"
 
+/** the Live theme the screen is drawn with (null: the plain dark look) */
+private val LocalBpTheme = androidx.compose.runtime.staticCompositionLocalOf<org.vita3k.emulator.ui.live.LiveTheme?> { null }
+
 private class SettingItem(
     val label: String,
     val value: String? = null,
     val note: String? = null,
+    /** name of the theme's system bubble shown in front of the row (Live look) */
+    val icon: String? = null,
     val action: () -> Unit
 )
 
@@ -138,10 +147,27 @@ fun BigPictureHost(
         LayoutChooser()
         return
     }
-    BigPictureScreen(
-        apps, onLaunch, onPrepare, onInfo, onGameSettings,
-        onFullSettings, onTrophies, onSaves, onUsers, onInstall
-    )
+    val context = LocalContext.current
+    val live = remember { org.vita3k.emulator.ui.live.LiveThemes.selected(context) }
+    val theme = if (BigPicture.themeBg && live.id.isNotEmpty()) live else null
+    val base = MaterialTheme.colorScheme
+    val scheme = if (theme == null) base else {
+        val accent = theme.accent
+        base.copy(
+            primary = accent,
+            onPrimary = if (accent.luminance() > 0.5f) Color(0xFF14141A) else Color.White,
+            onBackground = theme.textColor,
+            onSurface = theme.textColor
+        )
+    }
+    androidx.compose.runtime.CompositionLocalProvider(LocalBpTheme provides theme) {
+        MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+            BigPictureScreen(
+                apps, onLaunch, onPrepare, onInfo, onGameSettings,
+                onFullSettings, onTrophies, onSaves, onUsers, onInstall
+            )
+        }
+    }
 }
 
 private fun Context.findActivity(): Activity? {
@@ -222,12 +248,12 @@ private fun BigPictureScreen(
             stringResource(R.string.kb_style_pad),
             stringResource(KeyboardStyle.padNames[KeyboardStyle.pad - 1])
         ) { KeyboardStyle.setPad(context, KeyboardStyle.pad % 3 + 1) },
-        SettingItem(stringResource(R.string.bp_set_full), note = noteTouch, action = onFullSettings),
-        SettingItem(stringResource(R.string.bp_set_trophies), note = noteTouch, action = onTrophies),
-        SettingItem(stringResource(R.string.bp_set_saves), note = noteTouch, action = onSaves),
-        SettingItem(stringResource(R.string.bp_set_users), note = noteTouch, action = onUsers),
-        SettingItem(stringResource(R.string.bp_set_install), note = noteTouch, action = onInstall),
-        SettingItem(stringResource(R.string.bp_set_exit)) { BigPicture.close() }
+        SettingItem(stringResource(R.string.bp_set_full), note = noteTouch, icon = "Settings", action = onFullSettings),
+        SettingItem(stringResource(R.string.bp_set_trophies), note = noteTouch, icon = "Trophy", action = onTrophies),
+        SettingItem(stringResource(R.string.bp_set_saves), note = noteTouch, icon = "Calendar", action = onSaves),
+        SettingItem(stringResource(R.string.bp_set_users), note = noteTouch, icon = "Settings", action = onUsers),
+        SettingItem(stringResource(R.string.bp_set_install), note = noteTouch, icon = "ContentsManager", action = onInstall),
+        SettingItem(stringResource(R.string.bp_set_exit), icon = "Power") { BigPicture.close() }
     )
 
     val handle: (BigPicture.Act) -> Unit = handle@{ a ->
@@ -302,12 +328,13 @@ private fun BigPictureScreen(
             // the list underneath must not receive touches
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
     ) {
-        val liveTheme = remember { org.vita3k.emulator.ui.live.LiveThemes.selected(context) }
+        val liveTheme = LocalBpTheme.current
         val themePic = remember(liveTheme) {
-            (liveTheme.pages.mapNotNull { it.image } + listOfNotNull(liveTheme.backgroundImage, liveTheme.lockImage))
-                .distinct().randomOrNull()
+            liveTheme?.let { t ->
+                (t.pages.mapNotNull { it.image } + listOfNotNull(t.backgroundImage, t.lockImage)).distinct().randomOrNull()
+            }
         }
-        if (BigPicture.themeBg && themePic != null) {
+        if (themePic != null) {
             AsyncImage(
                 model = themePic, contentDescription = null, contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
@@ -322,7 +349,12 @@ private fun BigPictureScreen(
                 .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
                 .padding(horizontal = 20.dp)
         ) {
-            TopBar(tab) { tab = it }
+            Box(
+                Modifier.fillMaxWidth().background(
+                    LocalBpTheme.current?.barColor ?: Color.Transparent,
+                    RoundedCornerShape(18.dp)
+                ).padding(horizontal = if (LocalBpTheme.current != null) 12.dp else 0.dp)
+            ) { TopBar(tab) { tab = it } }
             Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)) {
                 when (tab) {
                     0 -> GamesPage(
@@ -591,6 +623,46 @@ private fun GamesPage(
 @Composable
 private fun GameTile(app: AppInfo, selected: Boolean, ring: Color, onClick: () -> Unit) {
     val scale by animateFloatAsState(if (selected) 1.08f else 1f, label = "tile")
+    val theme = LocalBpTheme.current
+    if (theme != null) {
+        // Live look: a round bubble with the caption under it
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .zIndex(if (selected) 1f else 0f)
+                .graphicsLayer { scaleX = scale; scaleY = scale }
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.82f)
+                    .aspectRatio(1f)
+                    .shadow(8.dp, CircleShape)
+                    .clip(CircleShape)
+                    .background(theme.accent.copy(alpha = 0.35f))
+                    .border(2.dp, theme.textColor.copy(alpha = 0.55f), CircleShape)
+                    .bpFrame(selected, ring, 200.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                val icon = app.iconFile
+                if (icon != null) {
+                    AsyncImage(model = icon, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                } else {
+                    Text(app.title.take(2).uppercase(), color = theme.textColor, fontWeight = FontWeight.Bold, fontSize = 26.sp)
+                }
+            }
+            Text(
+                app.title,
+                color = theme.textColor,
+                fontSize = 12.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+        }
+        return
+    }
     Box(
         modifier = Modifier
             .zIndex(if (selected) 1f else 0f)
@@ -660,7 +732,7 @@ private fun Hero(app: AppInfo, landscape: Boolean) {
         Box(
             modifier = Modifier
                 .size(if (landscape) 150.dp else 110.dp)
-                .clip(RoundedCornerShape(18.dp))
+                .clip(if (LocalBpTheme.current != null) CircleShape else RoundedCornerShape(18.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
         ) {
             if (icon != null) {
@@ -728,7 +800,7 @@ private fun StorePage(store: AppInfo?, ring: Color, onOpen: () -> Unit) {
                 Box(
                     modifier = Modifier
                         .size(120.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(if (LocalBpTheme.current != null) CircleShape else RoundedCornerShape(18.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     store.iconFile?.let {
@@ -788,6 +860,11 @@ private fun SettingsPage(items: List<SettingItem>, sel: Int, ring: Color, onTap:
                         .padding(horizontal = 18.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val bubble = LocalBpTheme.current?.icons?.get(item.icon ?: "")
+                    if (bubble != null) {
+                        AsyncImage(model = bubble, contentDescription = null, modifier = Modifier.size(44.dp))
+                        Spacer(Modifier.width(14.dp))
+                    }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(item.label, fontSize = 18.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onBackground)
                         item.note?.let {
