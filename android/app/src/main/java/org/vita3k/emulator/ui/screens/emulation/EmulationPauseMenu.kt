@@ -11,6 +11,9 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -206,6 +209,7 @@ private fun EmulationPauseMenu(
     SideEffect { PauseMenuPad.input.visible = padActive }
 
     val composeFocus = androidx.compose.ui.platform.LocalFocusManager.current
+    val drawerFocus = remember { androidx.compose.ui.focus.FocusRequester() }
 
     // Compose takes the Android focus only when it has something focusable on screen (the menu animates in),
     // so one try at the moment of opening is not enough: ask again until it sticks
@@ -226,8 +230,11 @@ private fun EmulationPauseMenu(
                 tries++
                 kotlinx.coroutines.delay(80)
             }
+            // Compose's own focus must sit on an element inside the drawer (not on the scrim or nowhere)
+            kotlinx.coroutines.delay(300)
+            val inside = runCatching { drawerFocus.requestFocus() }.isSuccess
             padDiag(
-                "[PAUSEPAD] menu open: tries=$tries, focused=${hostView.findFocus()?.javaClass?.simpleName}, " +
+                "[PAUSEPAD] menu open: drawerFocus=$inside, tries=$tries, focused=${hostView.findFocus()?.javaClass?.simpleName}, " +
                     "shown=${hostView.isShown}, size=${hostView.width}x${hostView.height}, child=${hostView.getChildAt(0)?.javaClass?.simpleName}"
             )
         } else {
@@ -294,11 +301,10 @@ private fun EmulationPauseMenu(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color.Black.copy(alpha = 0.28f))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = { sessionViewModel.closeMenu(activity) }
-                    )
+                    // not focusable: a clickable scrim would be the first stop of the pad's focus search
+                    .pointerInput(Unit) {
+                        androidx.compose.foundation.gestures.detectTapGestures { sessionViewModel.closeMenu(activity) }
+                    }
             )
         }
 
@@ -311,6 +317,8 @@ private fun EmulationPauseMenu(
             Row(
                 modifier = Modifier
                     .fillMaxSize()
+                    .focusRequester(drawerFocus)
+                    .focusGroup()
                     .padding(WindowInsets.displayCutout.asPaddingValues())
                     .padding(WindowInsets.statusBars.asPaddingValues())
                     .padding(WindowInsets.navigationBars.asPaddingValues())
