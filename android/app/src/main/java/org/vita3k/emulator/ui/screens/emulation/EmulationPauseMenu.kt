@@ -205,15 +205,31 @@ private fun EmulationPauseMenu(
 
     SideEffect { PauseMenuPad.input.visible = padActive }
 
+    val composeFocus = androidx.compose.ui.platform.LocalFocusManager.current
+
+    // Compose takes the Android focus only when it has something focusable on screen (the menu animates in),
+    // so one try at the moment of opening is not enough: ask again until it sticks
+    fun grabFocus(): Boolean {
+        if (hostView.findFocus() != null) return true
+        val child = hostView.getChildAt(0)
+        child?.isFocusable = true
+        child?.isFocusableInTouchMode = true
+        var ok = child?.requestFocus() ?: hostView.requestFocus()
+        if (!ok) ok = child?.requestFocusFromTouch() ?: false
+        return ok && hostView.findFocus() != null
+    }
+
     LaunchedEffect(padActive) {
         if (padActive) {
-            // Compose only gets keys while its view has the Android focus; the game surface has it until now
-            val child = hostView.getChildAt(0)
-            child?.isFocusable = true
-            child?.isFocusableInTouchMode = true
-            var ok = child?.requestFocus() ?: hostView.requestFocus()
-            if (!ok) ok = child?.requestFocusFromTouch() ?: false
-            padDiag("[PAUSEPAD] menu open: focus request=$ok, focused=${hostView.findFocus()?.javaClass?.simpleName}")
+            var tries = 0
+            while (tries < 25 && !grabFocus()) {
+                tries++
+                kotlinx.coroutines.delay(80)
+            }
+            padDiag(
+                "[PAUSEPAD] menu open: tries=$tries, focused=${hostView.findFocus()?.javaClass?.simpleName}, " +
+                    "shown=${hostView.isShown}, size=${hostView.width}x${hostView.height}, child=${hostView.getChildAt(0)?.javaClass?.simpleName}"
+            )
         } else {
             PauseMenuPad.input.releaseAll()
         }
@@ -227,11 +243,20 @@ private fun EmulationPauseMenu(
                 dialog(act)
                 return@collect
             }
+            val hadFocus = hostView.findFocus() != null
+            val gotFocus = hadFocus || grabFocus()
+            // the key that merely gave the menu its focus is spent on that (the first element lights up)
+            if (!hadFocus && gotFocus && (act == Act.Up || act == Act.Down || act == Act.Left || act == Act.Right)) {
+                return@collect
+            }
+            fun move(code: Int, dir: androidx.compose.ui.focus.FocusDirection) {
+                if (gotFocus) hostView.sendPadKey(code) else composeFocus.moveFocus(dir)
+            }
             when (act) {
-                Act.Up -> hostView.sendPadKey(KeyEvent.KEYCODE_DPAD_UP)
-                Act.Down -> hostView.sendPadKey(KeyEvent.KEYCODE_DPAD_DOWN)
-                Act.Left -> hostView.sendPadKey(KeyEvent.KEYCODE_DPAD_LEFT)
-                Act.Right -> hostView.sendPadKey(KeyEvent.KEYCODE_DPAD_RIGHT)
+                Act.Up -> move(KeyEvent.KEYCODE_DPAD_UP, androidx.compose.ui.focus.FocusDirection.Up)
+                Act.Down -> move(KeyEvent.KEYCODE_DPAD_DOWN, androidx.compose.ui.focus.FocusDirection.Down)
+                Act.Left -> move(KeyEvent.KEYCODE_DPAD_LEFT, androidx.compose.ui.focus.FocusDirection.Left)
+                Act.Right -> move(KeyEvent.KEYCODE_DPAD_RIGHT, androidx.compose.ui.focus.FocusDirection.Right)
                 Act.Select -> hostView.sendPadKey(KeyEvent.KEYCODE_DPAD_CENTER)
                 Act.Back, Act.Start -> if (sessionViewModel.uiState.showMenu) {
                     sessionViewModel.closeMenu(activity)
