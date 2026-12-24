@@ -1562,7 +1562,14 @@ void VKState::render_frame(DisplayState &display, const GxmState &gxm, MemState 
 
             // copy surface to staging buffer
             const vk::DeviceSize texture_data_size = frame.pitch * frame.image_size.y * 4;
-            memcpy(screen_renderer.vita_surface_staging_info.pMappedData, frame.base.get(mem), texture_data_size);
+            if (is_valid_addr_range(mem, frame.base.address(), frame.base.address() + static_cast<uint32_t>(texture_data_size))) {
+                memcpy(screen_renderer.vita_surface_staging_info.pMappedData, frame.base.get(mem), texture_data_size);
+            } else {
+                // the game released its framebuffer (e.g. restarting itself with sceAppMgrLoadExec): keep the previous picture
+                static uint32_t stale_frames = 0;
+                if (++stale_frames <= 8)
+                    LOG_WARN("[STALE-BUFFER] display frame {} ({} bytes) is no longer mapped in the guest, upload skipped", log_hex(frame.base.address()), texture_data_size);
+            }
 
             // copy staging buffer to image
             auto &cmd_buffer = screen_renderer.current_cmd_buffer;
