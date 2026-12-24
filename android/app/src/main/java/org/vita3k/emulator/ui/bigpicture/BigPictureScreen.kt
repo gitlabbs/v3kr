@@ -134,6 +134,10 @@ fun BigPictureHost(
         }
     }
     if (!open) return
+    if (BigPicture.layout == 0) {
+        LayoutChooser()
+        return
+    }
     BigPictureScreen(
         apps, onLaunch, onPrepare, onInfo, onGameSettings,
         onFullSettings, onTrophies, onSaves, onUsers, onInstall
@@ -201,6 +205,10 @@ private fun BigPictureScreen(
     KeyboardStyle.ensure(context)
     val items = listOf(
         SettingItem(itemOrientation, if (landscapeNow) textLandscape else textPortrait) { toggleOrientation(context) },
+        SettingItem(
+            stringResource(R.string.bp_set_layout),
+            stringResource(if (BigPicture.layout == 2) R.string.bp_layout_ps else R.string.bp_layout_xbox)
+        ) { BigPicture.setLayout(context, if (BigPicture.layout == 2) 1 else 2) },
         SettingItem(textAuto, if (BigPicture.auto) textOn else textOff) { BigPicture.setAuto(context, !BigPicture.auto) },
         SettingItem(
             stringResource(R.string.kb_style_touch),
@@ -464,9 +472,9 @@ private fun HintBar(tab: Int) {
         horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Hint("A", stringResource(if (tab == 0) R.string.bp_hint_play else R.string.bp_hint_select))
-        if (tab == 0) Hint("Y", stringResource(R.string.bp_hint_menu))
-        Hint("B", stringResource(R.string.bp_hint_exit))
+        Hint(BigPicture.btn("A"), stringResource(if (tab == 0) R.string.bp_hint_play else R.string.bp_hint_select))
+        if (tab == 0) Hint(BigPicture.btn("Y"), stringResource(R.string.bp_hint_menu))
+        Hint(BigPicture.btn("B"), stringResource(R.string.bp_hint_exit))
         Hint("L1/R1", stringResource(R.string.bp_hint_tabs))
         Hint("SELECT", stringResource(R.string.bp_hint_rotate))
     }
@@ -808,6 +816,65 @@ private fun GameMenu(app: AppInfo, sel: Int, ring: Color, onTap: (Int) -> Unit) 
                         .padding(horizontal = 16.dp, vertical = 13.dp)
                 ) {
                     Text(label, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+        }
+    }
+}
+
+/** first entry: which gamepad the person holds, so the hints name its buttons */
+@Composable
+private fun LayoutChooser() {
+    val context = LocalContext.current
+    var sel by remember { mutableIntStateOf(0) }
+    val choose = rememberUpdatedState({ v: Int -> BigPicture.setLayout(context, v) })
+    val selState = rememberUpdatedState(sel)
+    LaunchedEffect(Unit) {
+        BigPicture.acts.collect { a ->
+            when (a) {
+                BigPicture.Act.Left, BigPicture.Act.Up -> sel = 0
+                BigPicture.Act.Right, BigPicture.Act.Down -> sel = 1
+                BigPicture.Act.Select -> choose.value(selState.value + 1)
+                else -> {}
+            }
+        }
+    }
+    Box(
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+            Text(
+                stringResource(R.string.bp_layout_title),
+                fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.bp_layout_note),
+                fontSize = 13.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+            )
+            Spacer(Modifier.height(22.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                listOf(
+                    stringResource(R.string.bp_layout_xbox) to "A  B  X  Y",
+                    stringResource(R.string.bp_layout_ps) to "\u2715  \u25CB  \u25A1  \u25B3"
+                ).forEachIndexed { i, (name, glyphs) ->
+                    val on = sel == i
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                                else Color.White.copy(alpha = 0.10f)
+                            )
+                            .clickable { sel = i; choose.value(i + 1) }
+                            .padding(horizontal = 26.dp, vertical = 18.dp)
+                    ) {
+                        Text(name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                        Spacer(Modifier.height(8.dp))
+                        Text(glyphs, fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f))
+                    }
                 }
             }
         }

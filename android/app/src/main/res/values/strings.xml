@@ -1017,4 +1017,9 @@
     <string name="pm_h_press">press</string>
     <string name="pm_h_close">close</string>
     <string name="pm_h_tabs">tabs</string>
+    <string name="bp_set_layout">Gamepad layout</string>
+    <string name="bp_layout_title">Which gamepad do you use?</string>
+    <string name="bp_layout_note">Button hints will use its names. You can change this later in Big Picture settings.</string>
+    <string name="bp_layout_xbox">Xbox</string>
+    <string name="bp_layout_ps">PlayStation</string>
 </resources>

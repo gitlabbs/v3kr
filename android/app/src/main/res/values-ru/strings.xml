@@ -1025,4 +1025,9 @@
     <string name="pm_h_press">нажать</string>
     <string name="pm_h_close">закрыть</string>
     <string name="pm_h_tabs">вкладки</string>
+    <string name="bp_set_layout">Раскладка геймпада</string>
+    <string name="bp_layout_title">Какой у вас геймпад?</string>
+    <string name="bp_layout_note">Подсказки кнопок будут с его названиями. Потом можно сменить в настройках Big Picture.</string>
+    <string name="bp_layout_xbox">Xbox</string>
+    <string name="bp_layout_ps">PlayStation</string>
 </resources>

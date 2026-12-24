@@ -24,6 +24,7 @@ object BigPicture {
 
     private const val PREFS = "big_picture"
     private const val KEY_AUTO = "auto"
+    private const val KEY_LAYOUT = "layout"
 
     private val pad = PadActs()
 
@@ -37,6 +38,24 @@ object BigPicture {
     /** the mode opens by itself when a gamepad is connected */
     var auto by mutableStateOf(true)
         private set
+
+    /** gamepad layout used for button names: 0 = not chosen yet (asked on the first entry), 1 = Xbox, 2 = PlayStation */
+    var layout by mutableStateOf(0)
+        private set
+
+    fun setLayout(context: Context, value: Int) {
+        layout = value
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_LAYOUT, value).apply()
+    }
+
+    /** the name of a button as the chosen layout calls it; names are given in the Xbox way (A B X Y, L1/R1) */
+    fun btn(xbox: String): String = if (layout != 2) xbox else when (xbox) {
+        "A" -> "\u2715"
+        "B" -> "\u25CB"
+        "X" -> "\u25A1"
+        "Y" -> "\u25B3"
+        else -> xbox
+    }
 
     /** opened with the button, works without a gamepad */
     var manual by mutableStateOf(false)
@@ -59,6 +78,7 @@ object BigPicture {
 
     fun init(context: Context) {
         auto = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_AUTO, true)
+        layout = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_LAYOUT, 0)
         refreshPads()
         if (listener != null) return
         val im = context.applicationContext.getSystemService(Context.INPUT_SERVICE) as InputManager

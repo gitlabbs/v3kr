@@ -467,6 +467,9 @@ public class Emulator extends SDLActivity
 
     // Sony pads already carry the Vita symbols, so only other pads (Xbox & co.) get letters
     private static String padKindOf(InputDevice d) {
+        int chosen = org.vita3k.emulator.ui.bigpicture.BigPicture.INSTANCE.getLayout();
+        if (chosen != 0)
+            return chosen == 2 ? "ps" : "pad";
         return d != null && d.getVendorId() == 0x054c ? "ps" : "pad";
     }
 

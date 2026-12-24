@@ -270,8 +270,8 @@ internal fun padDiag(text: String) {
 internal fun PauseHints() {
     val chips = listOf(
         Triple("D-pad", Color(0xFF5A5F78), R.string.pm_h_move),
-        Triple("A", Color(0xFF2E9E57), R.string.pm_h_press),
-        Triple("B", Color(0xFFD64F4F), R.string.pm_h_close),
+        Triple(org.vita3k.emulator.ui.bigpicture.BigPicture.btn("A"), Color(0xFF2E9E57), R.string.pm_h_press),
+        Triple(org.vita3k.emulator.ui.bigpicture.BigPicture.btn("B"), Color(0xFFD64F4F), R.string.pm_h_close),
         Triple("L1/R1", Color(0xFF5A5F78), R.string.pm_h_tabs)
     )
     androidx.compose.foundation.layout.FlowRow(
