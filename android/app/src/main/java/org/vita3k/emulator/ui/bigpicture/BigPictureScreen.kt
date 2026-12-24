@@ -244,6 +244,14 @@ private fun BigPictureScreen(
             stringResource(if (BigPicture.layout == 2) R.string.bp_layout_ps else R.string.bp_layout_xbox)
         ) { BigPicture.setLayout(context, if (BigPicture.layout == 2) 1 else 2) },
         SettingItem(
+            stringResource(R.string.settings_capture_buttons),
+            if (org.vita3k.emulator.ui.screens.emulation.CaptureButtonsPref.visible) textOn else textOff
+        ) {
+            org.vita3k.emulator.ui.screens.emulation.CaptureButtonsPref.set(
+                context, !org.vita3k.emulator.ui.screens.emulation.CaptureButtonsPref.visible
+            )
+        },
+        SettingItem(
             stringResource(R.string.bp_set_theme_bg),
             if (BigPicture.themeBg) textOn else textOff
         ) { BigPicture.setThemeBg(context, !BigPicture.themeBg) },

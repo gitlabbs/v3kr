@@ -44,6 +44,29 @@ import org.vita3k.emulator.NativeLib
 import org.vita3k.emulator.R
 import org.vita3k.emulator.ui.live.GalleryStore
 
+/** Whether the photo / video buttons are drawn over the game (a setting; the SELECT / START holds work either way). */
+object CaptureButtonsPref {
+    private const val PREFS = "own_keyboard"
+    private var loaded = false
+
+    var visible by androidx.compose.runtime.mutableStateOf(true)
+        private set
+
+    fun ensure(context: android.content.Context) {
+        if (loaded) return
+        loaded = true
+        visible = context.applicationContext.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+            .getBoolean("capture_buttons", true)
+    }
+
+    fun set(context: android.content.Context, value: Boolean) {
+        ensure(context)
+        visible = value
+        context.applicationContext.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+            .edit().putBoolean("capture_buttons", value).apply()
+    }
+}
+
 /** The two round buttons at the top of the game screen on both sides of the F button: photo and (later) video. */
 object CaptureOverlayHost {
     @JvmStatic
@@ -55,6 +78,8 @@ object CaptureOverlayHost {
 @Composable
 private fun CaptureButtons() {
     val context = LocalContext.current
+    CaptureButtonsPref.ensure(context)
+    if (!CaptureButtonsPref.visible) return
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier

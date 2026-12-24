@@ -118,6 +118,17 @@ internal fun OverlaySettingsRows(
         )
         SettingsNote(stringResource(R.string.hotkeys_text))
 
+        run {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            org.vita3k.emulator.ui.screens.emulation.CaptureButtonsPref.ensure(ctx)
+            SettingsToggleRow(
+                title = stringResource(R.string.settings_capture_buttons),
+                checked = org.vita3k.emulator.ui.screens.emulation.CaptureButtonsPref.visible,
+                onCheckedChange = { org.vita3k.emulator.ui.screens.emulation.CaptureButtonsPref.set(ctx, it) },
+                summary = stringResource(R.string.settings_capture_buttons_note),
+                onShowHelp = onShowHelp
+            )
+        }
         SettingsToggleRow(
             title = stringResource(R.string.settings_controls_show),
             checked = overlayConfig.controlsVisible,

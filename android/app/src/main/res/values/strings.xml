@@ -1023,4 +1023,6 @@
     <string name="bp_layout_xbox">Xbox</string>
     <string name="bp_layout_ps">PlayStation</string>
     <string name="bp_set_theme_bg">Live theme background</string>
+    <string name="settings_capture_buttons">Photo and video buttons on screen</string>
+    <string name="settings_capture_buttons_note">Round buttons over the game. Hotkeys (hold SELECT / START) keep working without them.</string>
 </resources>
