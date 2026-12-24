@@ -378,6 +378,8 @@ public class Emulator extends SDLActivity
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (isControllerSource(event.getSource()) && event.getAction() == KeyEvent.ACTION_DOWN)
+            noteInputMode(true);
         // the app's own keyboard owns the gamepad while it is on screen
         if (org.vita3k.emulator.ui.screens.emulation.OwnKeyboard.input.onKey(event))
             return true;
@@ -425,6 +427,8 @@ public class Emulator extends SDLActivity
 
     @Override
     public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if (isControllerSource(event.getSource()) && isStickDeflected(event))
+            noteInputMode(true);
         if (org.vita3k.emulator.ui.screens.emulation.OwnKeyboard.input.onMotion(event))
             return true;
         if (org.vita3k.emulator.ui.screens.emulation.PauseMenuPad.input.onMotion(event))
@@ -439,6 +443,45 @@ public class Emulator extends SDLActivity
             }
         }
         return super.dispatchGenericMotionEvent(event);
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN)
+            noteInputMode(false);
+        return super.dispatchTouchEvent(event);
+    }
+
+    private static boolean isStickDeflected(MotionEvent e) {
+        return Math.abs(e.getAxisValue(MotionEvent.AXIS_X)) > 0.5f
+                || Math.abs(e.getAxisValue(MotionEvent.AXIS_Y)) > 0.5f
+                || Math.abs(e.getAxisValue(MotionEvent.AXIS_Z)) > 0.5f
+                || Math.abs(e.getAxisValue(MotionEvent.AXIS_RZ)) > 0.5f
+                || Math.abs(e.getAxisValue(MotionEvent.AXIS_HAT_X)) > 0.5f
+                || Math.abs(e.getAxisValue(MotionEvent.AXIS_HAT_Y)) > 0.5f;
+    }
+
+    // Last input kind, mirrored to ux0/data/vita3r/input_mode.txt ("pad" / "touch") so the in-emulator PKGj
+    // store can show Xbox letters for a gamepad and the Vita symbols for touch. Written only on change.
+    private static volatile String lastInputMode = null;
+
+    private static void noteInputMode(boolean pad) {
+        final String mode = pad ? "pad" : "touch";
+        if (mode.equals(lastInputMode))
+            return;
+        lastInputMode = mode;
+        try {
+            File dir = new File(NativeLib.INSTANCE.getCurrentEmulatorPath(), "ux0/data/vita3r");
+            if (!dir.isDirectory() && !dir.mkdirs())
+                return;
+            java.io.FileOutputStream out = new java.io.FileOutputStream(new File(dir, "input_mode.txt"));
+            try {
+                out.write(mode.getBytes("UTF-8"));
+            } finally {
+                out.close();
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private static boolean isControllerSource(int source) {
