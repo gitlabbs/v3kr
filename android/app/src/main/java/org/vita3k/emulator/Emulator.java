@@ -380,6 +380,10 @@ public class Emulator extends SDLActivity
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (isControllerSource(event.getSource()) && event.getAction() == KeyEvent.ACTION_DOWN)
             noteInputMode(padKindOf(event.getDevice()));
+        // SELECT/START releases are always booked first: the keyboard or the pause menu may swallow the event
+        // afterwards and the hotkey state would stay "held" for good
+        if (event.getAction() == KeyEvent.ACTION_UP && handleGamepadHotkeys(event))
+            return true;
         // the app's own keyboard owns the gamepad while it is on screen
         if (org.vita3k.emulator.ui.screens.emulation.OwnKeyboard.input.onKey(event))
             return true;

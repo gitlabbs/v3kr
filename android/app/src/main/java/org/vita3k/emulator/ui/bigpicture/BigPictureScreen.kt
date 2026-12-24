@@ -148,7 +148,15 @@ fun BigPictureHost(
         return
     }
     val context = LocalContext.current
-    val live = remember { org.vita3k.emulator.ui.live.LiveThemes.selected(context) }
+    // the theme may not be readable yet while the app starts: ask again for a few seconds
+    val live by produceState(org.vita3k.emulator.ui.live.LiveTheme.Default, open) {
+        repeat(40) {
+            val t = org.vita3k.emulator.ui.live.LiveThemes.selected(context)
+            value = t
+            if (t.id.isNotEmpty()) return@produceState
+            delay(250)
+        }
+    }
     val theme = if (BigPicture.themeBg && live.id.isNotEmpty()) live else null
     val base = MaterialTheme.colorScheme
     val scheme = if (theme == null) base else {
@@ -997,12 +1005,17 @@ private fun LayoutChooser() {
                 BigPicture.Act.Left, BigPicture.Act.Up -> sel = 0
                 BigPicture.Act.Right, BigPicture.Act.Down -> sel = 1
                 BigPicture.Act.Select -> choose.value(selState.value + 1)
+                BigPicture.Act.Back -> BigPicture.close()
                 else -> {}
             }
         }
     }
     Box(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            // taps must not reach the games list underneath
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
