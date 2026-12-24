@@ -379,7 +379,7 @@ public class Emulator extends SDLActivity
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (isControllerSource(event.getSource()) && event.getAction() == KeyEvent.ACTION_DOWN)
-            noteInputMode(true);
+            noteInputMode(padKindOf(event.getDevice()));
         // the app's own keyboard owns the gamepad while it is on screen
         if (org.vita3k.emulator.ui.screens.emulation.OwnKeyboard.input.onKey(event))
             return true;
@@ -428,7 +428,7 @@ public class Emulator extends SDLActivity
     @Override
     public boolean dispatchGenericMotionEvent(MotionEvent event) {
         if (isControllerSource(event.getSource()) && isStickDeflected(event))
-            noteInputMode(true);
+            noteInputMode(padKindOf(event.getDevice()));
         if (org.vita3k.emulator.ui.screens.emulation.OwnKeyboard.input.onMotion(event))
             return true;
         if (org.vita3k.emulator.ui.screens.emulation.PauseMenuPad.input.onMotion(event))
@@ -448,7 +448,7 @@ public class Emulator extends SDLActivity
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN)
-            noteInputMode(false);
+            noteInputMode("touch");
         return super.dispatchTouchEvent(event);
     }
 
@@ -465,8 +465,12 @@ public class Emulator extends SDLActivity
     // store can show Xbox letters for a gamepad and the Vita symbols for touch. Written only on change.
     private static volatile String lastInputMode = null;
 
-    private static void noteInputMode(boolean pad) {
-        final String mode = pad ? "pad" : "touch";
+    // Sony pads already carry the Vita symbols, so only other pads (Xbox & co.) get letters
+    private static String padKindOf(InputDevice d) {
+        return d != null && d.getVendorId() == 0x054c ? "ps" : "pad";
+    }
+
+    private static void noteInputMode(String mode) {
         if (mode.equals(lastInputMode))
             return;
         lastInputMode = mode;
