@@ -507,6 +507,12 @@ SDLMAIN_DECLSPEC int SDL_main(int argc, char *argv[]) {
         LOG_INFO("Game started: {} ({})", emuenv->current_app_title, launch_request.app_path);
         app::LaunchRuntimeMetrics runtime_metrics{};
 
+        {
+            // keys typed while no game was running must not reach this game's keyboard
+            std::lock_guard<std::mutex> lock(g_own_keyboard_mutex);
+            g_own_keyboard_queue.clear();
+        }
+
         bool running = !pending_launch_request.has_value();
         auto next_device_poll = std::chrono::steady_clock::now() + std::chrono::seconds(3);
         while (running) {
