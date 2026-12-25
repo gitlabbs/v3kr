@@ -1026,4 +1026,25 @@
     <string name="settings_capture_buttons">Photo and video buttons on screen</string>
     <string name="settings_capture_buttons_note">Round buttons over the game. Hotkeys (hold SELECT / START) keep working without them.</string>
     <string name="overlay_editor_reset">Reset</string>
+    <string name="hk_pause">Pause menu</string>
+    <string name="hk_touch">Show / hide touch controls</string>
+    <string name="hk_shot">Screenshot</string>
+    <string name="hk_rec">Screen recording on / off</string>
+    <string name="hk_capbtn">Show / hide the photo and video buttons</string>
+    <string name="hk_not_set">Not set</string>
+    <string name="hk_hold_fmt">Hold %1$s</string>
+    <string name="hk_pair_fmt">%1$s, then %2$s</string>
+    <string name="hk_pair_any_fmt">%1$s + %2$s (any order)</string>
+    <string name="hk_default">Default</string>
+    <string name="hk_reset_all">Reset all hotkeys</string>
+    <string name="hk_note">Tap an action, then press the combination on the gamepad: hold one button for about a second, or press one button and, without releasing it, a second one. The first button of a pair and a held button still reach the game; the second button of a pair does not.</string>
+    <string name="hk_dialog_prompt">Press the combination on the gamepad</string>
+    <string name="hk_any_order">Pair works in either order</string>
+    <string name="hk_turn_off">Turn off</string>
+    <string name="hk_err_single">Hold the button for about a second, or press two buttons together</string>
+    <string name="hk_err_pair">Press the second button without releasing the first</string>
+    <string name="hk_replace_q">This combination is already used by \u201c%1$s\u201d. Replace it?</string>
+    <string name="hk_replace">Replace</string>
+    <string name="hotkey_capture_on">Photo / video buttons: shown</string>
+    <string name="hotkey_capture_off">Photo / video buttons: hidden</string>
 </resources>

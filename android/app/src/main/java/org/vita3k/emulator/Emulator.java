@@ -373,6 +373,7 @@ public class Emulator extends SDLActivity
             focusGameSurface();
         } else {
             clearDirectPads("the game window lost focus");
+            Hotkeys.INSTANCE.reset();
         }
     }
 
@@ -1202,60 +1203,47 @@ public class Emulator extends SDLActivity
     }
 
     // ---- gamepad hotkeys -------------------------------------------------------------------------------------
-    // SELECT, then START (while SELECT is held) = pause menu; START, then SELECT = touch input on / off;
-    // hold SELECT alone = screenshot; hold START alone = screen recording on / off.
-    private boolean hotkeySelectHeld;
-    private boolean hotkeyStartHeld;
-    private boolean hotkeySelectSwallowed;
-    private boolean hotkeyStartSwallowed;
-    private final android.os.Handler hotkeyHoldHandler = new android.os.Handler(android.os.Looper.getMainLooper());
-    private final Runnable selectHoldRunnable = () -> {
-        if (hotkeySelectHeld && !hotkeyStartHeld && !isPauseMenuShown()) takePhotoByHotkey();
-    };
-    private final Runnable startHoldRunnable = () -> {
-        if (hotkeyStartHeld && !hotkeySelectHeld && !isPauseMenuShown()) toggleVideoByHotkey();
-    };
+    // The bindings (a pair of buttons or a long press) are set by the user, see Hotkeys.kt; the defaults are
+    // SELECT then START = pause menu, START then SELECT = touch controls, hold SELECT = screenshot,
+    // hold START = screen recording.
 
     /** @return true when the event was taken by a hotkey (the second key of a pair is not passed to the game) */
     private boolean handleGamepadHotkeys(KeyEvent event) {
-        final int code = event.getKeyCode();
-        if ((code != KeyEvent.KEYCODE_BUTTON_SELECT && code != KeyEvent.KEYCODE_BUTTON_START)
-                || !isControllerSource(event.getSource())
-                || isEditingControlsNow()) {
+        Hotkeys.INSTANCE.ensure(this);
+        if (!isControllerSource(event.getSource()) || isEditingControlsNow()) {
             return false;
         }
-        final boolean isSelect = code == KeyEvent.KEYCODE_BUTTON_SELECT;
-        if (event.getAction() == KeyEvent.ACTION_DOWN) {
-            if (event.getRepeatCount() != 0) {
-                return isSelect ? hotkeySelectSwallowed : hotkeyStartSwallowed;
-            }
-            final boolean otherHeld = isSelect ? hotkeyStartHeld : hotkeySelectHeld;
-            if (otherHeld) {
-                hotkeyHoldHandler.removeCallbacks(selectHoldRunnable);
-                hotkeyHoldHandler.removeCallbacks(startHoldRunnable);
-                if (isSelect) {
-                    hotkeySelectSwallowed = true;
-                    toggleTouchByHotkey(); // START, then SELECT
-                } else {
-                    hotkeyStartSwallowed = true;
-                    openPauseMenuFromController(); // SELECT, then START
-                }
-                return true;
-            }
-            if (isSelect) hotkeySelectHeld = true;
-            else hotkeyStartHeld = true;
-            hotkeyHoldHandler.postDelayed(isSelect ? selectHoldRunnable : startHoldRunnable, 800L);
-        } else if (event.getAction() == KeyEvent.ACTION_UP) {
-            hotkeyHoldHandler.removeCallbacks(isSelect ? selectHoldRunnable : startHoldRunnable);
-            if (isSelect) {
-                hotkeySelectHeld = false;
-                if (hotkeySelectSwallowed) { hotkeySelectSwallowed = false; return true; }
-            } else {
-                hotkeyStartHeld = false;
-                if (hotkeyStartSwallowed) { hotkeyStartSwallowed = false; return true; }
-            }
+        return Hotkeys.INSTANCE.onKey(event, this::runHotkey);
+    }
+
+    private void runHotkey(HotkeyAction action) {
+        if (isEditingControlsNow()) return;
+        switch (action) {
+            case PAUSE_MENU:
+                openPauseMenuFromController();
+                break;
+            case TOUCH:
+                toggleTouchByHotkey();
+                break;
+            case SCREENSHOT:
+                if (!isPauseMenuShown()) takePhotoByHotkey();
+                break;
+            case RECORD:
+                if (!isPauseMenuShown()) toggleVideoByHotkey();
+                break;
+            case CAPTURE_BUTTONS:
+                toggleCaptureButtonsByHotkey();
+                break;
         }
-        return false;
+    }
+
+    private void toggleCaptureButtonsByHotkey() {
+        runOnUiThread(() -> {
+            if (isFinishing()) return;
+            final boolean show = !org.vita3k.emulator.ui.screens.emulation.CaptureButtonsPref.INSTANCE.getVisible();
+            org.vita3k.emulator.ui.screens.emulation.CaptureButtonsPref.INSTANCE.set(this, show);
+            Toast.makeText(this, show ? R.string.hotkey_capture_on : R.string.hotkey_capture_off, Toast.LENGTH_SHORT).show();
+        });
     }
 
     private void takePhotoByHotkey() {

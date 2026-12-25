@@ -1034,4 +1034,25 @@
     <string name="settings_capture_buttons">Кнопки снимка и записи на экране</string>
     <string name="settings_capture_buttons_note">Круглые кнопки поверх игры. Горячие кнопки (удержание SELECT / START) работают и без них.</string>
     <string name="overlay_editor_reset">Сбросить</string>
+    <string name="hk_pause">Меню паузы</string>
+    <string name="hk_touch">Показать / скрыть сенсорное управление</string>
+    <string name="hk_shot">Снимок экрана</string>
+    <string name="hk_rec">Запись экрана вкл / выкл</string>
+    <string name="hk_capbtn">Показать / скрыть кнопки снимка и записи</string>
+    <string name="hk_not_set">Не задано</string>
+    <string name="hk_hold_fmt">Удержание %1$s</string>
+    <string name="hk_pair_fmt">%1$s, затем %2$s</string>
+    <string name="hk_pair_any_fmt">%1$s + %2$s (в любом порядке)</string>
+    <string name="hk_default">По умолч.</string>
+    <string name="hk_reset_all">Сбросить все горячие кнопки</string>
+    <string name="hk_note">Нажмите на действие и выполните комбинацию на геймпаде: удержите одну кнопку около секунды или нажмите одну кнопку и, не отпуская её, вторую. Первая кнопка пары и удерживаемая кнопка всё равно доходят до игры, вторая кнопка пары — нет.</string>
+    <string name="hk_dialog_prompt">Нажмите комбинацию на геймпаде</string>
+    <string name="hk_any_order">Пара работает в любом порядке</string>
+    <string name="hk_turn_off">Отключить</string>
+    <string name="hk_err_single">Удержите кнопку около секунды или нажмите две кнопки вместе</string>
+    <string name="hk_err_pair">Нажмите вторую кнопку, не отпуская первую</string>
+    <string name="hk_replace_q">Эта комбинация уже занята действием «%1$s». Заменить?</string>
+    <string name="hk_replace">Заменить</string>
+    <string name="hotkey_capture_on">Кнопки снимка и записи: показаны</string>
+    <string name="hotkey_capture_off">Кнопки снимка и записи: скрыты</string>
 </resources>
