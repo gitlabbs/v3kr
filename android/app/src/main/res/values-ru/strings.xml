@@ -1044,7 +1044,7 @@
     <string name="hk_pair_fmt">%1$s, затем %2$s</string>
     <string name="hk_pair_any_fmt">%1$s + %2$s (в любом порядке)</string>
     <string name="hk_default">По умолч.</string>
-    <string name="hk_reset_all">Сбросить все горячие кнопки</string>
+    <string name="hk_reset_all">Сбросить кнопки по умолчанию</string>
     <string name="hk_note">Нажмите на действие и выполните комбинацию на геймпаде: удержите одну кнопку около секунды или нажмите одну кнопку и, не отпуская её, вторую. Первая кнопка пары и удерживаемая кнопка всё равно доходят до игры, вторая кнопка пары — нет.</string>
     <string name="hk_dialog_prompt">Нажмите комбинацию на геймпаде</string>
     <string name="hk_any_order">Пара работает в любом порядке</string>

@@ -100,6 +100,24 @@ private const val STORE_ID = "PKGJ00000"
 /** the Live theme the screen is drawn with (null: the plain dark look) */
 private val LocalBpTheme = androidx.compose.runtime.staticCompositionLocalOf<org.vita3k.emulator.ui.live.LiveTheme?> { null }
 
+@Composable
+private fun hotkeyItems(context: android.content.Context): Array<SettingItem> {
+    org.vita3k.emulator.Hotkeys.ensure(context)
+    val ps = BigPicture.layout == 2
+    val bindings = org.vita3k.emulator.Hotkeys.bindings
+    val out = ArrayList<SettingItem>()
+    for (action in org.vita3k.emulator.HotkeyAction.values()) {
+        out.add(
+            SettingItem(
+                stringResource(action.labelRes),
+                org.vita3k.emulator.ui.screens.settings.describeBinding(bindings[action], ps)
+            ) { org.vita3k.emulator.ui.screens.settings.HotkeyUi.begin(context, action) }
+        )
+    }
+    out.add(SettingItem(stringResource(R.string.hk_reset_all)) { org.vita3k.emulator.Hotkeys.resetAll(context) })
+    return out.toTypedArray()
+}
+
 private class SettingItem(
     val label: String,
     val value: String? = null,
@@ -174,6 +192,7 @@ fun BigPictureHost(
                 apps, onLaunch, onPrepare, onInfo, onGameSettings,
                 onFullSettings, onTrophies, onSaves, onUsers, onInstall
             )
+            org.vita3k.emulator.ui.screens.settings.HotkeyDialogs()
         }
     }
 }
@@ -264,6 +283,7 @@ private fun BigPictureScreen(
             stringResource(R.string.kb_style_pad),
             stringResource(KeyboardStyle.padNames[KeyboardStyle.pad - 1])
         ) { KeyboardStyle.setPad(context, KeyboardStyle.pad % 3 + 1) },
+        *hotkeyItems(context),
         SettingItem(stringResource(R.string.bp_set_full), note = noteTouch, icon = "Settings", action = onFullSettings),
         SettingItem(stringResource(R.string.bp_set_trophies), note = noteTouch, icon = "Trophy", action = onTrophies),
         SettingItem(stringResource(R.string.bp_set_saves), note = noteTouch, icon = "Calendar", action = onSaves),

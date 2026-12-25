@@ -37,11 +37,25 @@ import org.vita3k.emulator.R
 import org.vita3k.emulator.ui.bigpicture.BigPicture
 
 @Composable
-private fun describeBinding(b: HotkeyBinding?, ps: Boolean): String = when {
+internal fun describeBinding(b: HotkeyBinding?, ps: Boolean): String = when {
     b == null -> stringResource(R.string.hk_not_set)
     b.hold -> stringResource(R.string.hk_hold_fmt, Hotkeys.keyName(b.a, ps))
     b.anyOrder -> stringResource(R.string.hk_pair_any_fmt, Hotkeys.keyName(b.a, ps), Hotkeys.keyName(b.b, ps))
     else -> stringResource(R.string.hk_pair_fmt, Hotkeys.keyName(b.a, ps), Hotkeys.keyName(b.b, ps))
+}
+
+/** the "this combination is taken, replace?" question; lives here so Big Picture and the settings share it */
+internal object HotkeyUi {
+    var pending by mutableStateOf<Triple<HotkeyAction, HotkeyBinding, HotkeyAction>?>(null)
+
+    fun begin(ctx: android.content.Context, action: HotkeyAction) {
+        Hotkeys.ensure(ctx)
+        HotkeyRecorder.start(action) { binding ->
+            val clash = Hotkeys.conflictOf(binding, action)
+            if (clash == null) Hotkeys.set(ctx, action, binding)
+            else pending = Triple(action, binding, clash)
+        }
+    }
 }
 
 /** The dialog window never reaches the activity's key handler: hand its gamepad keys to the recorder. */
@@ -74,7 +88,6 @@ internal fun HotkeySettingsBlock(onShowHelp: (SettingsHelpEntry) -> Unit) {
     Hotkeys.ensure(ctx)
     val ps = BigPicture.layout == 2
     val bindings = Hotkeys.bindings
-    var pending by remember { mutableStateOf<Triple<HotkeyAction, HotkeyBinding, HotkeyAction>?>(null) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.hotkeys_title), style = MaterialTheme.typography.titleSmall)
@@ -83,13 +96,7 @@ internal fun HotkeySettingsBlock(onShowHelp: (SettingsHelpEntry) -> Unit) {
             SettingsActionRow(
                 title = stringResource(action.labelRes),
                 value = describeBinding(bindings[action], ps),
-                onClick = {
-                    HotkeyRecorder.start(action) { binding ->
-                        val clash = Hotkeys.conflictOf(binding, action)
-                        if (clash == null) Hotkeys.set(ctx, action, binding)
-                        else pending = Triple(action, binding, clash)
-                    }
-                },
+                onClick = { HotkeyUi.begin(ctx, action) },
                 actionLabel = stringResource(R.string.hk_default),
                 onActionClick = { Hotkeys.resetToDefault(ctx, action) },
                 onShowHelp = onShowHelp
@@ -100,6 +107,14 @@ internal fun HotkeySettingsBlock(onShowHelp: (SettingsHelpEntry) -> Unit) {
         }
     }
 
+    HotkeyDialogs()
+}
+
+/** the recording dialog and the replace question; shown wherever the hotkeys can be edited */
+@Composable
+internal fun HotkeyDialogs() {
+    val ctx = LocalContext.current
+    val ps = BigPicture.layout == 2
     val target = HotkeyRecorder.target
     if (target != null) {
         val pressed = HotkeyRecorder.pressed
@@ -143,20 +158,20 @@ internal fun HotkeySettingsBlock(onShowHelp: (SettingsHelpEntry) -> Unit) {
         )
     }
 
-    pending?.let { (action, binding, clash) ->
+    HotkeyUi.pending?.let { (action, binding, clash) ->
         AlertDialog(
-            onDismissRequest = { pending = null },
+            onDismissRequest = { HotkeyUi.pending = null },
             title = { Text(stringResource(action.labelRes)) },
             text = { Text(stringResource(R.string.hk_replace_q, stringResource(clash.labelRes))) },
             confirmButton = {
                 TextButton(onClick = {
                     Hotkeys.set(ctx, clash, null)
                     Hotkeys.set(ctx, action, binding)
-                    pending = null
+                    HotkeyUi.pending = null
                 }) { Text(stringResource(R.string.hk_replace)) }
             },
             dismissButton = {
-                TextButton(onClick = { pending = null }) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(onClick = { HotkeyUi.pending = null }) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }
