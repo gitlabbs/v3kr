@@ -1030,7 +1030,6 @@
     <string name="hk_touch">Show / hide touch controls</string>
     <string name="hk_shot">Screenshot</string>
     <string name="hk_rec">Screen recording on / off</string>
-    <string name="hk_capbtn">Show / hide the photo and video buttons</string>
     <string name="hk_not_set">Not set</string>
     <string name="hk_hold_fmt">Hold %1$s</string>
     <string name="hk_pair_fmt">%1$s, then %2$s</string>
@@ -1045,6 +1044,4 @@
     <string name="hk_err_pair">Press the second button without releasing the first</string>
     <string name="hk_replace_q">This combination is already used by \u201c%1$s\u201d. Replace it?</string>
     <string name="hk_replace">Replace</string>
-    <string name="hotkey_capture_on">Photo / video buttons: shown</string>
-    <string name="hotkey_capture_off">Photo / video buttons: hidden</string>
 </resources>

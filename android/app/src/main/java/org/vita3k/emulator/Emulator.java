@@ -1231,19 +1231,7 @@ public class Emulator extends SDLActivity
             case RECORD:
                 if (!isPauseMenuShown()) toggleVideoByHotkey();
                 break;
-            case CAPTURE_BUTTONS:
-                toggleCaptureButtonsByHotkey();
-                break;
         }
-    }
-
-    private void toggleCaptureButtonsByHotkey() {
-        runOnUiThread(() -> {
-            if (isFinishing()) return;
-            final boolean show = !org.vita3k.emulator.ui.screens.emulation.CaptureButtonsPref.INSTANCE.getVisible();
-            org.vita3k.emulator.ui.screens.emulation.CaptureButtonsPref.INSTANCE.set(this, show);
-            Toast.makeText(this, show ? R.string.hotkey_capture_on : R.string.hotkey_capture_off, Toast.LENGTH_SHORT).show();
-        });
     }
 
     private void takePhotoByHotkey() {

@@ -15,8 +15,7 @@ enum class HotkeyAction(val prefKey: String, val labelRes: Int) {
     PAUSE_MENU("pause", R.string.hk_pause),
     TOUCH("touch", R.string.hk_touch),
     SCREENSHOT("shot", R.string.hk_shot),
-    RECORD("rec", R.string.hk_rec),
-    CAPTURE_BUTTONS("capbtn", R.string.hk_capbtn)
+    RECORD("rec", R.string.hk_rec)
 }
 
 /**
@@ -63,8 +62,7 @@ object Hotkeys {
         HotkeyAction.PAUSE_MENU to HotkeyBinding(false, KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_BUTTON_START),
         HotkeyAction.TOUCH to HotkeyBinding(false, KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT),
         HotkeyAction.SCREENSHOT to HotkeyBinding(true, KeyEvent.KEYCODE_BUTTON_SELECT),
-        HotkeyAction.RECORD to HotkeyBinding(true, KeyEvent.KEYCODE_BUTTON_START),
-        HotkeyAction.CAPTURE_BUTTONS to null
+        HotkeyAction.RECORD to HotkeyBinding(true, KeyEvent.KEYCODE_BUTTON_START)
     )
 
     /** the current bindings (null = switched off); read by the key handler and by the settings screen */

@@ -1038,7 +1038,6 @@
     <string name="hk_touch">Показать / скрыть сенсорное управление</string>
     <string name="hk_shot">Снимок экрана</string>
     <string name="hk_rec">Запись экрана вкл / выкл</string>
-    <string name="hk_capbtn">Показать / скрыть кнопки снимка и записи</string>
     <string name="hk_not_set">Не задано</string>
     <string name="hk_hold_fmt">Удержание %1$s</string>
     <string name="hk_pair_fmt">%1$s, затем %2$s</string>
@@ -1053,6 +1052,4 @@
     <string name="hk_err_pair">Нажмите вторую кнопку, не отпуская первую</string>
     <string name="hk_replace_q">Эта комбинация уже занята действием «%1$s». Заменить?</string>
     <string name="hk_replace">Заменить</string>
-    <string name="hotkey_capture_on">Кнопки снимка и записи: показаны</string>
-    <string name="hotkey_capture_off">Кнопки снимка и записи: скрыты</string>
 </resources>
