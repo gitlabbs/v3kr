@@ -1044,4 +1044,5 @@
     <string name="hk_err_pair">Press the second button without releasing the first</string>
     <string name="hk_replace_q">This combination is already used by \u201c%1$s\u201d. Replace it?</string>
     <string name="hk_replace">Replace</string>
+    <string name="hk_dialog_timeout">The window closes by itself after 20 seconds without presses; Cancel and Turn off are pressed on the screen</string>
 </resources>

@@ -6,6 +6,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -47,6 +48,32 @@ data class HotkeyBinding(val hold: Boolean, val a: Int, val b: Int = 0, val anyO
             null
         }
     }
+}
+
+/**
+ * Analog triggers (L2 / R2) as buttons: some pads send them only as axes. A pad that sends both a key and an axis
+ * is counted once: while the real key is held (or the axis already counted), the other source is ignored.
+ */
+class TriggerAxes {
+    val down = HashSet<Int>()
+
+    fun update(e: MotionEvent, keyHeld: Set<Int>, emit: (Int, Boolean) -> Unit) {
+        check(KeyEvent.KEYCODE_BUTTON_L2, maxOf(e.getAxisValue(MotionEvent.AXIS_LTRIGGER), e.getAxisValue(MotionEvent.AXIS_BRAKE)), keyHeld, emit)
+        check(KeyEvent.KEYCODE_BUTTON_R2, maxOf(e.getAxisValue(MotionEvent.AXIS_RTRIGGER), e.getAxisValue(MotionEvent.AXIS_GAS)), keyHeld, emit)
+    }
+
+    private fun check(code: Int, v: Float, keyHeld: Set<Int>, emit: (Int, Boolean) -> Unit) {
+        val isDown = code in down
+        if (!isDown && v > 0.6f && code !in keyHeld) {
+            down.add(code)
+            emit(code, true)
+        } else if (isDown && v < 0.3f) {
+            down.remove(code)
+            emit(code, false)
+        }
+    }
+
+    fun clear() = down.clear()
 }
 
 fun interface HotkeyRunner {
@@ -140,6 +167,8 @@ object Hotkeys {
     private val held = LinkedHashSet<Int>()
     private val swallowed = HashSet<Int>()
     private val holdTimers = HashMap<Int, Runnable>()
+    private val realDown = HashSet<Int>()
+    private val axes = TriggerAxes()
 
     private fun isController(source: Int): Boolean =
         (source and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
@@ -157,6 +186,8 @@ object Hotkeys {
         cancelTimers()
         held.clear()
         swallowed.clear()
+        realDown.clear()
+        axes.clear()
     }
 
     /**
@@ -166,26 +197,41 @@ object Hotkeys {
     fun onKey(event: KeyEvent, runner: HotkeyRunner): Boolean {
         if (!isController(event.source)) return false
         val code = event.keyCode
-        when (event.action) {
+        if (event.action == KeyEvent.ACTION_DOWN) realDown.add(code)
+        else if (event.action == KeyEvent.ACTION_UP) realDown.remove(code)
+        if (code in axes.down) return false // this trigger is already counted from its axis
+        return handle(code, event.action, event.repeatCount, runner)
+    }
+
+    /** analog triggers of pads that report them only as axes */
+    fun onMotion(event: MotionEvent, runner: HotkeyRunner) {
+        if (!isController(event.source)) return
+        axes.update(event, realDown) { code, isDown ->
+            handle(code, if (isDown) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, 0, runner)
+        }
+    }
+
+    private fun handle(code: Int, action: Int, repeat: Int, runner: HotkeyRunner): Boolean {
+        when (action) {
             KeyEvent.ACTION_DOWN -> {
-                if (event.repeatCount != 0) return code in swallowed
+                if (repeat != 0) return code in swallowed
                 if (!used(code)) return false
-                for ((action, b) in bindings) {
+                for ((act, b) in bindings) {
                     if (b == null || b.hold) continue
                     val hit = (code == b.b && b.a in held) || (b.anyOrder && code == b.a && b.b in held)
                     if (hit) {
                         cancelTimers()
                         swallowed.add(code)
-                        runner.run(action)
+                        runner.run(act)
                         return true
                     }
                 }
                 held.add(code)
-                for ((action, b) in bindings) {
+                for ((act, b) in bindings) {
                     if (b == null || !b.hold || b.a != code) continue
                     val r = Runnable {
                         holdTimers.remove(code)
-                        if (code in held && held.size == 1) runner.run(action)
+                        if (code in held && held.size == 1) runner.run(act)
                     }
                     holdTimers[code]?.let { handler.removeCallbacks(it) }
                     holdTimers[code] = r
@@ -239,9 +285,12 @@ object HotkeyRecorder {
     }
 
     private fun clear() {
-        downAt.clear(); upAt.clear(); order.clear(); down.clear()
+        downAt.clear(); upAt.clear(); order.clear(); down.clear(); realDown.clear(); axes.clear()
         pressed = emptyList()
     }
+
+    private val realDown = HashSet<Int>()
+    private val axes = TriggerAxes()
 
     /** @return true when the key was taken (every gamepad key while the dialog is open) */
     fun onKey(event: KeyEvent): Boolean {
@@ -251,20 +300,32 @@ object HotkeyRecorder {
             (source and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
         val code = event.keyCode
         if (!pad || !Hotkeys.isCapturable(code)) return false
+        if (event.action == KeyEvent.ACTION_DOWN) realDown.add(code) else if (event.action == KeyEvent.ACTION_UP) realDown.remove(code)
+        if (code in axes.down) return true
+        handle(code, event.action == KeyEvent.ACTION_DOWN, event.action == KeyEvent.ACTION_UP, event.repeatCount)
+        return true
+    }
+
+    /** L2 / R2 of pads that send them only as axes */
+    fun onMotion(event: MotionEvent) {
+        if (target == null) return
+        axes.update(event, realDown) { code, isDown -> handle(code, isDown, !isDown, 0) }
+    }
+
+    private fun handle(code: Int, isDown: Boolean, isUp: Boolean, repeat: Int) {
         val now = SystemClock.uptimeMillis()
-        if (event.action == KeyEvent.ACTION_DOWN) {
-            if (event.repeatCount == 0 && down.add(code)) {
+        if (isDown) {
+            if (repeat == 0 && down.add(code)) {
                 errorRes = 0
                 if (code !in order) order.add(code)
                 downAt[code] = now
                 upAt.remove(code)
                 pressed = order.toList()
             }
-        } else if (event.action == KeyEvent.ACTION_UP && down.remove(code)) {
+        } else if (isUp && down.remove(code)) {
             upAt[code] = now
             if (down.isEmpty()) finish()
         }
-        return true
     }
 
     private fun finish() {

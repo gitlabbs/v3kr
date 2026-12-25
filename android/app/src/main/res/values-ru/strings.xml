@@ -1052,4 +1052,5 @@
     <string name="hk_err_pair">Нажмите вторую кнопку, не отпуская первую</string>
     <string name="hk_replace_q">Эта комбинация уже занята действием «%1$s». Заменить?</string>
     <string name="hk_replace">Заменить</string>
+    <string name="hk_dialog_timeout">Окно закроется само через 20 секунд без нажатий; «Отмена» и «Отключить» нажимаются на экране</string>
 </resources>

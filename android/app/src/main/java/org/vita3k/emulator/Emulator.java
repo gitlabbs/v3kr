@@ -434,6 +434,9 @@ public class Emulator extends SDLActivity
     public boolean dispatchGenericMotionEvent(MotionEvent event) {
         if (isControllerSource(event.getSource()) && isStickDeflected(event))
             noteInputMode(padKindOf(event.getDevice()));
+        // analog triggers (L2 / R2) count as buttons for the hotkeys on pads that report them only as axes
+        if (isControllerSource(event.getSource()) && !isEditingControlsNow())
+            Hotkeys.INSTANCE.onMotion(event, this::runHotkey);
         if (org.vita3k.emulator.ui.screens.emulation.OwnKeyboard.input.onMotion(event))
             return true;
         if (org.vita3k.emulator.ui.screens.emulation.PauseMenuPad.input.onMotion(event))
@@ -1217,7 +1220,7 @@ public class Emulator extends SDLActivity
     }
 
     private void runHotkey(HotkeyAction action) {
-        if (isEditingControlsNow()) return;
+        if (isEditingControlsNow() || isPauseMenuShown()) return;
         switch (action) {
             case PAUSE_MENU:
                 openPauseMenuFromController();

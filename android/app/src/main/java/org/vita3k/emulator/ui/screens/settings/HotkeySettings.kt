@@ -72,8 +72,10 @@ private fun HotkeyWindowKeys() {
                 override fun dispatchKeyEvent(event: KeyEvent): Boolean =
                     HotkeyRecorder.onKey(event) || original.dispatchKeyEvent(event)
 
-                override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean =
-                    original.dispatchGenericMotionEvent(event)
+                override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+                    HotkeyRecorder.onMotion(event)
+                    return original.dispatchGenericMotionEvent(event)
+                }
             }
         }
         onDispose {
@@ -129,6 +131,7 @@ internal fun HotkeyDialogs() {
                 HotkeyWindowKeys()
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(stringResource(R.string.hk_dialog_prompt))
+                    Text(stringResource(R.string.hk_dialog_timeout), style = MaterialTheme.typography.bodySmall)
                     Text(
                         text = if (pressed.isEmpty()) "…" else pressed.joinToString(" + ") { Hotkeys.keyName(it, ps) },
                         style = MaterialTheme.typography.titleLarge
