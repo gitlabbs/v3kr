@@ -896,9 +896,11 @@ private fun SearchBar(
             navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
         ),
         title = {
+            org.vita3k.emulator.ui.components.PadKeyboardHost(query, onQueryChange, stringResource(R.string.apps_list_search_placeholder)) { padMod, padRo ->
             TextField(
                 value = query,
                 onValueChange = onQueryChange,
+                readOnly = padRo,
                 placeholder = { Text(stringResource(R.string.apps_list_search_placeholder)) },
                 singleLine = true,
                 colors = TextFieldDefaults.colors(
@@ -907,10 +909,11 @@ private fun SearchBar(
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent
                 ),
-                modifier = Modifier
+                modifier = padMod
                     .fillMaxWidth()
                     .focusRequester(focusRequester)
             )
+            }
         },
         navigationIcon = {
             IconButton(onClick = {

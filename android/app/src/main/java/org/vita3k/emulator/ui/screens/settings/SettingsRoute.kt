@@ -769,13 +769,16 @@ private fun SettingsTopBarSearchField(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                org.vita3k.emulator.ui.components.PadKeyboardHost(query, onQueryChange, stringResource(R.string.settings_search_placeholder)) { padMod, padRo ->
                 BasicTextField(
                     value = query,
                     onValueChange = onQueryChange,
+                    readOnly = padRo,
                     singleLine = true,
                     textStyle = textStyle,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = padMod.fillMaxWidth()
                 )
+                }
             }
         }
     }

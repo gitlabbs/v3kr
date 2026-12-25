@@ -81,8 +81,15 @@ fun PadWindowKeys() {
             target[0] = original
             pad.visible = true
             window.callback = object : Window.Callback by original {
-                override fun dispatchKeyEvent(event: KeyEvent): Boolean =
-                    pad.onKey(event) || original.dispatchKeyEvent(event)
+                override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+                    PadInput.noteKey(event)
+                    return pad.onKey(event) || original.dispatchKeyEvent(event)
+                }
+
+                override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+                    PadInput.noteTouch(event)
+                    return original.dispatchTouchEvent(event)
+                }
 
                 override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean =
                     pad.onMotion(event) || original.dispatchGenericMotionEvent(event)

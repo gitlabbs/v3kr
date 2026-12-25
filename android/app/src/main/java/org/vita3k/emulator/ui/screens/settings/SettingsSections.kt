@@ -386,14 +386,17 @@ private fun CoreSettingsSection(
         if (modulesList.isEmpty()) {
             SettingsNote(text = stringResource(R.string.settings_modules_no_firmware))
         } else {
+            org.vita3k.emulator.ui.components.PadKeyboardHost(modulesSearch, onModulesSearchChange, stringResource(R.string.settings_modules_search), enabled = cfg.modulesMode != 0) { padMod, padRo ->
             androidx.compose.material3.OutlinedTextField(
                 value = modulesSearch,
                 onValueChange = onModulesSearchChange,
+                readOnly = padRo,
                 placeholder = { Text(stringResource(R.string.settings_modules_search)) },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = padMod.fillMaxWidth(),
                 enabled = cfg.modulesMode != 0
             )
+            }
             val filteredModules = modulesList.filter {
                 modulesSearch.isBlank() || it.first.contains(modulesSearch, ignoreCase = true)
             }

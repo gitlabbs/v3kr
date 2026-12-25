@@ -397,13 +397,16 @@ private fun CreateUserDialog(
             ApplyDialogDim()
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.user_management_create_prompt))
+                org.vita3k.emulator.ui.components.PadKeyboardHost(userName, { userName = it }, stringResource(R.string.user_management_name_label)) { padMod, padRo ->
                 OutlinedTextField(
                     value = userName,
                     onValueChange = { userName = it },
+                    readOnly = padRo,
                     singleLine = true,
                     label = { Text(stringResource(R.string.user_management_name_label)) },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = padMod.fillMaxWidth()
                 )
+                }
             }
         },
         confirmButton = {

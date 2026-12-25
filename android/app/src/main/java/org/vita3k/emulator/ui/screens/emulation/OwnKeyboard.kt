@@ -78,11 +78,11 @@ private enum class KbLook(val pad: Boolean) {
 }
 
 // codes of NativeLib.imeOwnKey
-private const val KEY_BACKSPACE = 1
-private const val KEY_ENTER = 2
-private const val KEY_CANCEL = 3
-private const val KEY_LEFT = 4
-private const val KEY_RIGHT = 5
+internal const val KEY_BACKSPACE = 1
+internal const val KEY_ENTER = 2
+internal const val KEY_CANCEL = 3
+internal const val KEY_LEFT = 4
+internal const val KEY_RIGHT = 5
 
 private fun buildRows(russian: Boolean, shift: Boolean, symbols: Boolean, enterLabel: String): List<List<Key>> {
     fun text(s: String) = s.map { Key(Kind.TEXT, if (shift) it.toString().uppercase() else it.toString()) }
@@ -119,8 +119,25 @@ private fun buildRows(russian: Boolean, shift: Boolean, symbols: Boolean, enterL
     )
 }
 
+/** where the keyboard's text and keys go: the emulated IME of a game, or an ordinary text field of the app */
+interface OwnKeyboardSink {
+    fun text(s: String)
+    fun key(code: Int)
+}
+
+/** the emulated IME of the running game / the PKGj store */
+object NativeKeyboardSink : OwnKeyboardSink {
+    override fun text(s: String) { NativeLib.imeOwnText(s) }
+    override fun key(code: Int) { NativeLib.imeOwnKey(code) }
+}
+
 @Composable
-fun OwnKeyboardPanel(enterLabel: String, maxPanelHeight: Dp) {
+fun OwnKeyboardPanel(
+    enterLabel: String,
+    maxPanelHeight: Dp,
+    sink: OwnKeyboardSink = NativeKeyboardSink,
+    input: PadActs = OwnKeyboard.input
+) {
     var russian by remember { mutableStateOf(false) }
     var shift by remember { mutableStateOf(false) }
     var symbols by remember { mutableStateOf(false) }
@@ -153,14 +170,14 @@ fun OwnKeyboardPanel(enterLabel: String, maxPanelHeight: Dp) {
     fun press(k: Key) {
         when (k.kind) {
             Kind.TEXT -> {
-                NativeLib.imeOwnText(k.label)
+                sink.text(k.label)
                 shift = false
             }
-            Kind.SPACE -> NativeLib.imeOwnText(" ")
-            Kind.BACK -> NativeLib.imeOwnKey(KEY_BACKSPACE)
-            Kind.ENTER -> NativeLib.imeOwnKey(KEY_ENTER)
-            Kind.LEFT -> NativeLib.imeOwnKey(KEY_LEFT)
-            Kind.RIGHT -> NativeLib.imeOwnKey(KEY_RIGHT)
+            Kind.SPACE -> sink.text(" ")
+            Kind.BACK -> sink.key(KEY_BACKSPACE)
+            Kind.ENTER -> sink.key(KEY_ENTER)
+            Kind.LEFT -> sink.key(KEY_LEFT)
+            Kind.RIGHT -> sink.key(KEY_RIGHT)
             Kind.SHIFT -> shift = !shift
             Kind.SYMBOLS -> {
                 symbols = !symbols
@@ -199,10 +216,10 @@ fun OwnKeyboardPanel(enterLabel: String, maxPanelHeight: Dp) {
                 }
             }
             BigPicture.Act.Select -> press(rows[rowC][colC])
-            BigPicture.Act.Secondary -> NativeLib.imeOwnKey(KEY_BACKSPACE) // X
-            BigPicture.Act.Menu -> NativeLib.imeOwnText(" ") // Y
-            BigPicture.Act.Start -> NativeLib.imeOwnKey(KEY_ENTER)
-            BigPicture.Act.Back -> NativeLib.imeOwnKey(KEY_CANCEL) // B
+            BigPicture.Act.Secondary -> sink.key(KEY_BACKSPACE) // X
+            BigPicture.Act.Menu -> sink.text(" ") // Y
+            BigPicture.Act.Start -> sink.key(KEY_ENTER)
+            BigPicture.Act.Back -> sink.key(KEY_CANCEL) // B
             BigPicture.Act.Prev, BigPicture.Act.Next -> {
                 russian = !russian
                 symbols = false
@@ -215,7 +232,7 @@ fun OwnKeyboardPanel(enterLabel: String, maxPanelHeight: Dp) {
         Unit
     }
     val handleState = rememberUpdatedState(handle)
-    LaunchedEffect(Unit) { OwnKeyboard.input.acts.collect { handleState.value(it) } }
+    LaunchedEffect(Unit) { input.acts.collect { handleState.value(it) } }
 
     val ring = MaterialTheme.colorScheme.primary
     val gap = when (look) {

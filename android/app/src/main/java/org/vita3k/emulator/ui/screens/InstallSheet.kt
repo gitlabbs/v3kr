@@ -199,13 +199,16 @@ fun LicenseSourceDialog(
             onDismissRequest = { showManualEntry = false },
             title = { Text(stringResource(R.string.zrif_dialog_title)) },
             text = {
+                org.vita3k.emulator.ui.components.PadKeyboardHost(zrif, { zrif = it.trim() }, stringResource(R.string.zrif_dialog_hint)) { padMod, padRo ->
                 OutlinedTextField(
                     value = zrif,
                     onValueChange = { zrif = it.trim() },
+                    readOnly = padRo,
                     label = { Text(stringResource(R.string.zrif_dialog_hint)) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = padMod.fillMaxWidth()
                 )
+                }
             },
             confirmButton = {
                 TextButton(

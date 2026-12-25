@@ -291,7 +291,13 @@ class MainActivity : AppCompatActivity() {
     // B goes back (dialogs and menus do the same inside their own windows, see PadWindowKeys)
     private val appPad = org.vita3k.emulator.ui.bigpicture.PadActs()
 
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        org.vita3k.emulator.ui.components.PadInput.noteTouch(event)
+        return super.dispatchTouchEvent(event)
+    }
+
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        org.vita3k.emulator.ui.components.PadInput.noteKey(event)
         if (org.vita3k.emulator.ui.bigpicture.BigPicture.onKey(event)) return true
         if (appPad.onKey(event)) return true
         return super.dispatchKeyEvent(event)
