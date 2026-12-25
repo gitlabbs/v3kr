@@ -46,6 +46,9 @@ object PadNav {
         Act.Right -> KeyEvent.KEYCODE_DPAD_RIGHT
         Act.Select -> KeyEvent.KEYCODE_DPAD_CENTER
         Act.Back -> KeyEvent.KEYCODE_BACK
+        // shoulder buttons: screens may use them (the calendar switches the month); Compose ignores them otherwise
+        Act.Prev -> KeyEvent.KEYCODE_BUTTON_L1
+        Act.Next -> KeyEvent.KEYCODE_BUTTON_R1
         else -> 0
     }
 

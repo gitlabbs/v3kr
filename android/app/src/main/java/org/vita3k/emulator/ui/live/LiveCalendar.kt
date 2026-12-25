@@ -32,6 +32,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.nativeKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -70,6 +75,15 @@ fun LiveCalendar(theme: LiveTheme, apps: List<AppInfo>, onClose: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xEE000000))
+            // gamepad: L1 / R1 switch the month
+            .onPreviewKeyEvent { e ->
+                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (e.nativeKeyEvent.keyCode) {
+                    android.view.KeyEvent.KEYCODE_BUTTON_L1 -> { month = month.minusMonths(1); true }
+                    android.view.KeyEvent.KEYCODE_BUTTON_R1 -> { month = month.plusMonths(1); true }
+                    else -> false
+                }
+            }
             .padding(horizontal = 12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
@@ -125,6 +139,8 @@ fun LiveCalendar(theme: LiveTheme, apps: List<AppInfo>, onClose: () -> Unit) {
                                         if (date == selected) Modifier.border(1.5.dp, theme.accent, RoundedCornerShape(10.dp))
                                         else Modifier
                                     )
+                                    // moving the focus with the gamepad selects the day
+                                    .onFocusChanged { if (it.isFocused) selected = date }
                                     .clickable { selected = date }
                                     .padding(horizontal = 6.dp, vertical = 4.dp)
                             ) {
