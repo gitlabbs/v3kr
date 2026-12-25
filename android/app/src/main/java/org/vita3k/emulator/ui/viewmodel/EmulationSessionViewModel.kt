@@ -32,6 +32,8 @@ data class EmulationSessionUiState(
     val hideOverlayWhenControllerConnected: Boolean = true,
     val touchSwitchTilt: Boolean = false,
     val controllerConnected: Boolean = false,
+    // START then SELECT: null = automatic (hidden while a pad is connected), true = shown, false = hidden
+    val overlayHotkeyOverride: Boolean? = null,
     val statusMessage: String? = null
 )
 
@@ -82,6 +84,8 @@ class EmulationSessionViewModel(application: Application) : AndroidViewModel(app
         val visibleMask = when {
             uiState.showMenu -> 0
             uiState.isEditingControls -> activeOverlayMask()
+            uiState.overlayHotkeyOverride == false -> 0
+            uiState.overlayHotkeyOverride == true -> uiState.overlayMask
             uiState.hideOverlayWhenControllerConnected && uiState.controllerConnected -> 0
             else -> uiState.overlayMask
         }
@@ -216,8 +220,18 @@ class EmulationSessionViewModel(application: Application) : AndroidViewModel(app
             return
         }
 
-        uiState = uiState.copy(controllerConnected = connected)
+        uiState = uiState.copy(controllerConnected = connected, overlayHotkeyOverride = null)
         applyOverlayState(emulator)
+    }
+
+    /** Gamepad hotkey: show / hide the on-screen controls. Returns true when they are now shown. */
+    fun toggleOverlayByHotkey(emulator: Emulator): Boolean {
+        val shownNow = uiState.overlayHotkeyOverride
+            ?: !(uiState.hideOverlayWhenControllerConnected && uiState.controllerConnected)
+        val show = !shownNow
+        uiState = uiState.copy(overlayHotkeyOverride = show)
+        applyOverlayState(emulator)
+        return show
     }
 
     fun startControlsEditor(emulator: Emulator) {

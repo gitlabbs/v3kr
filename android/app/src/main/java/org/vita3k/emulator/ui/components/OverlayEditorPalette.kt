@@ -58,7 +58,7 @@ internal fun OverlayEditorPalette(
             modifier = Modifier
                 .align(Alignment.Center)
                 .offset { IntOffset(offsetX, offsetY) }
-                .widthIn(min = 220.dp, max = 280.dp)
+                .widthIn(min = 260.dp, max = 360.dp)
                 .onSizeChanged { panelSize = it }
                 .pointerInput(maxOffsetX, maxOffsetY) {
                     detectDragGestures { change, dragAmount ->
@@ -86,8 +86,10 @@ internal fun OverlayEditorPalette(
                 ) {
                     Icon(Icons.Default.Restore, contentDescription = null)
                     Text(
-                        text = stringResource(R.string.action_reset),
-                        modifier = Modifier.padding(start = 6.dp)
+                        text = stringResource(R.string.overlay_editor_reset),
+                        modifier = Modifier.padding(start = 6.dp),
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
                 FilledTonalButton(
@@ -97,7 +99,9 @@ internal fun OverlayEditorPalette(
                     Icon(Icons.Default.Done, contentDescription = null)
                     Text(
                         text = stringResource(R.string.action_done),
-                        modifier = Modifier.padding(start = 6.dp)
+                        modifier = Modifier.padding(start = 6.dp),
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }

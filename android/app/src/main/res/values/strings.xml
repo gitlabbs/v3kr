@@ -1008,11 +1008,11 @@
     <string name="kb_look_g1">G1 · Frame</string>
     <string name="kb_look_g2">G2 · Row</string>
     <string name="kb_look_g3">G3 · TV style</string>
-    <string name="hotkey_touch_on">Touch: on</string>
-    <string name="hotkey_touch_off">Touch: off</string>
+    <string name="hotkey_touch_on">Touch controls: shown</string>
+    <string name="hotkey_touch_off">Touch controls: hidden</string>
     <string name="hotkey_rec_started">Recording video…</string>
     <string name="hotkeys_title">Gamepad hotkeys</string>
-    <string name="hotkeys_text">SELECT, then START — pause menu\nSTART, then SELECT — touch on / off\nHold SELECT — screenshot\nHold START — screen recording on / off\nXbox (Guide) button — open / close the pause menu</string>
+    <string name="hotkeys_text">SELECT, then START — pause menu\nSTART, then SELECT — show / hide touch controls (pad keeps working)\nHold SELECT — screenshot\nHold START — screen recording on / off\nXbox (Guide) button — open / close the pause menu</string>
     <string name="pm_h_move">move</string>
     <string name="pm_h_press">press</string>
     <string name="pm_h_close">close</string>
@@ -1025,4 +1025,5 @@
     <string name="bp_set_theme_bg">Live theme background</string>
     <string name="settings_capture_buttons">Photo and video buttons on screen</string>
     <string name="settings_capture_buttons_note">Round buttons over the game. Hotkeys (hold SELECT / START) keep working without them.</string>
+    <string name="overlay_editor_reset">Reset</string>
 </resources>

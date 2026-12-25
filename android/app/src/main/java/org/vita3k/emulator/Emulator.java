@@ -1296,12 +1296,13 @@ public class Emulator extends SDLActivity
     }
 
     private void toggleTouchByHotkey() {
-        // START, then SELECT: touch input on / off
+        // START, then SELECT: show / hide the on-screen touch controls (the pad keeps working either way)
         runOnUiThread(() -> {
-            InputOverlay overlay = getmOverlay();
-            if (overlay == null || isFinishing()) return;
-            final boolean off = overlay.toggleTouchOff();
-            Toast.makeText(this, off ? R.string.hotkey_touch_off : R.string.hotkey_touch_on, Toast.LENGTH_SHORT).show();
+            if (sessionViewModel == null || isFinishing() || sessionViewModel.getUiState().getShowMenu()
+                    || sessionViewModel.getUiState().isEditingControls()) return;
+            final boolean show = sessionViewModel.toggleOverlayByHotkey(this);
+            syncOverlayFromSession();
+            Toast.makeText(this, show ? R.string.hotkey_touch_on : R.string.hotkey_touch_off, Toast.LENGTH_SHORT).show();
         });
     }
 
