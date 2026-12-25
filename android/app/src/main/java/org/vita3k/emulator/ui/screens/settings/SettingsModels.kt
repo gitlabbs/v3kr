@@ -2,6 +2,7 @@ package org.vita3k.emulator.ui.screens.settings
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.GraphicEq
@@ -40,6 +41,7 @@ internal enum class SettingsCategory(
     Interface(R.string.settings_tab_interface, Icons.Default.Settings),
     Emulator(R.string.settings_tab_emulator, Icons.Default.SettingsSuggest),
     Network(R.string.settings_tab_network, Icons.Default.Public),
+    Faq(R.string.settings_tab_faq, Icons.Default.Info),
     Debug(R.string.settings_tab_debug, Icons.Default.BugReport)
 }
 
@@ -55,6 +57,7 @@ private val SETTINGS_TAB_ORDER = listOf(
     SettingsCategory.Camera,
     SettingsCategory.Emulator,
     SettingsCategory.Interface,
+    SettingsCategory.Faq,
     SettingsCategory.Debug
 )
 
@@ -62,7 +65,7 @@ internal fun settingsCategories(isPerApp: Boolean): List<SettingsCategory> {
     // the Interface tab only holds the language picker: it is hidden together with it in the Russian-only release
     val hideInterface = UiLanguages.RUSSIAN_ONLY
     val visible = if (isPerApp) {
-        SettingsCategory.entries.filter { it != SettingsCategory.Camera && it != SettingsCategory.Interface }
+        SettingsCategory.entries.filter { it != SettingsCategory.Camera && it != SettingsCategory.Interface && it != SettingsCategory.Faq }
     } else {
         SettingsCategory.entries.filter { !(hideInterface && it == SettingsCategory.Interface) }
     }

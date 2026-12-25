@@ -323,6 +323,7 @@ internal fun SettingsCategoryBody(
             )
             if (!isPerApp) LogExportSection(onShowHelp = onShowHelp)
         }
+        SettingsCategory.Faq -> FaqSection(onShowHelp = onShowHelp)
         SettingsCategory.Emulator -> EmulatorSettingsSection(
             cfg = cfg,
             isPerApp = isPerApp,
