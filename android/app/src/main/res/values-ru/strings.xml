@@ -1066,4 +1066,9 @@
     <string name="faq_screens_body">Вне Big Picture геймпад работает как пульт: крестовина или левый стик перемещают фокус, A нажимает, B идёт назад. Это же действует в диалогах, настройках, на экранах сохранений, пользователей и установки. Окна выбора файла и папки рисует сама Android, там управление зависит от системы. Поля ввода текста пока требуют системной клавиатуры.</string>
     <string name="faq_capture_title">Кнопки снимка и записи на экране</string>
     <string name="faq_capture_body">Круглые кнопки поверх игры скрываются переключателем «Кнопки снимка и записи на экране» в настройках (общих и в Big Picture). Снимок (удержание SELECT) и запись (удержание START) работают и без этих кнопок.</string>
+    <string name="picker_title_file">Выберите файл</string>
+    <string name="picker_title_folder">Выберите папку</string>
+    <string name="picker_up">▴  Вверх</string>
+    <string name="picker_empty">Здесь ничего нет</string>
+    <string name="picker_select_folder">Выбрать эту папку</string>
 </resources>

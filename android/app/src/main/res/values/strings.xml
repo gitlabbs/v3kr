@@ -1058,4 +1058,9 @@
     <string name="faq_screens_body">Outside Big Picture the gamepad works like a remote: the D-pad or left stick moves the focus, A presses, B goes back. This also applies in dialogs, settings, and the saves, users and install screens. File and folder pickers are drawn by Android itself, so their controls depend on the system. Text fields still need the system keyboard.</string>
     <string name="faq_capture_title">On-screen photo and video buttons</string>
     <string name="faq_capture_body">The round buttons over the game are hidden with the “On-screen photo and video buttons” switch in settings (general and Big Picture). The screenshot (hold SELECT) and recording (hold START) work without these buttons too.</string>
+    <string name="picker_title_file">Choose a file</string>
+    <string name="picker_title_folder">Choose a folder</string>
+    <string name="picker_up">▴  Up</string>
+    <string name="picker_empty">Nothing here</string>
+    <string name="picker_select_folder">Choose this folder</string>
 </resources>

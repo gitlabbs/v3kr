@@ -269,7 +269,16 @@ fun SaveDataScreen(onBack: () -> Unit) {
                         modifier = Modifier.weight(1f)
                     ) { Text(stringResource(R.string.backup_create)) }
                     OutlinedButton(
-                        onClick = { restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
+                        onClick = {
+                            if (org.vita3k.emulator.ui.components.PadInput.pad && org.vita3k.emulator.StorageAccess.hasStorageAccess(context)) {
+                                // gamepad: the app's own chooser (a file:// address is read by the same restore code)
+                                org.vita3k.emulator.ui.components.PadPicker.pick(false, setOf(".zip")) { path ->
+                                    if (path != null) confirmRestore = android.net.Uri.fromFile(java.io.File(path))
+                                }
+                            } else {
+                                restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                            }
+                        },
                         enabled = !busy,
                         modifier = Modifier.weight(1f)
                     ) { Text(stringResource(R.string.backup_restore)) }

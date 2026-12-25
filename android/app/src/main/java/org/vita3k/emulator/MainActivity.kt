@@ -222,6 +222,7 @@ class MainActivity : AppCompatActivity() {
                     onCreateAppShortcut = { app -> createAppShortcut(app) },
                     onPrepareGame = { app -> prepareTarget = app }
                 )
+                org.vita3k.emulator.ui.components.PadFilePickerHost()
                 prepareTarget?.let { app ->
                     ShaderPrepareDialog(
                         app = app,
@@ -388,19 +389,42 @@ class MainActivity : AppCompatActivity() {
         Toast.makeText(this, getString(messageResId), Toast.LENGTH_SHORT).show()
     }
 
+    /**
+     * With the gamepad in use (and access to all files) the app's own chooser replaces the system one;
+     * both end in the same path-based result handlers.
+     */
+    private fun tryOwnPicker(folder: Boolean): Boolean {
+        if (!org.vita3k.emulator.ui.components.PadInput.pad || !StorageAccess.hasStorageAccess(this)) return false
+        val extensions = (if (folder) pendingArchiveFolderExtensions else pendingInstallFileExtensions) ?: emptySet()
+        org.vita3k.emulator.ui.components.PadPicker.pick(folder, extensions) { path ->
+            when {
+                folder && pendingArchiveFolderCallback != null -> dispatchArchiveFolderResult(
+                    path?.let { org.vita3k.emulator.ui.components.PadPicker.filesIn(java.io.File(it), extensions) } ?: emptyList()
+                )
+                folder -> dispatchFolderResult(path)
+                else -> dispatchFileResult(path)
+            }
+        }
+        return true
+    }
+
     private fun launchFilePicker(mimeTypes: Array<String>) {
+        if (tryOwnPicker(false)) return
         filePickerLauncher.launch(StorageAccess.createFilePickerIntent(mimeTypes))
     }
 
     private fun launchInstallFilePicker() {
+        if (tryOwnPicker(false)) return
         filePickerLauncher.launch(StorageAccess.createInstallFilePickerIntent())
     }
 
     private fun launchFolderPicker() {
+        if (tryOwnPicker(true)) return
         folderPickerLauncher.launch(StorageAccess.createFolderPickerIntent())
     }
 
     private fun launchInstallFolderPicker() {
+        if (tryOwnPicker(true)) return
         folderPickerLauncher.launch(StorageAccess.createInstallFolderPickerIntent())
     }
 
