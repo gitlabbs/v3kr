@@ -82,12 +82,13 @@ std::string describe(uint64_t bits, cheat::ScanType type, uint32_t size) {
         return cheat::format_scan_value(bits, type);
 
     std::string text;
-    for (uint32_t i = 0; i < std::min<uint32_t>(size, 8); ++i) {
+    // up to 64 bytes in full: the text is also fed back as the value to edit or freeze, which needs it complete
+    for (uint32_t i = 0; i < std::min<uint32_t>(size, 64); ++i) {
         char buffer[8];
         std::snprintf(buffer, sizeof(buffer), "%s%02X", i ? " " : "", static_cast<unsigned>((bits >> (i * 8)) & 0xFF));
         text += buffer;
     }
-    if (size > 8)
+    if (size > 64)
         text += " ...";
     return text;
 }
@@ -335,9 +336,12 @@ Java_org_vita3k_emulator_NativeLib_cheatFindPointers(JNIEnv *env, jclass, jlong 
     if (auto *emuenv = running_emu()) {
         static std::atomic<bool> busy{ false };
         if (!busy.exchange(true)) {
+            // the flag is released on every way out, also when the search throws
+            struct Release {
+                ~Release() { busy.store(false); }
+            } release;
             const auto hits = cheat::find_pointers(emuenv->mem, static_cast<uint32_t>(target), static_cast<uint32_t>(std::max<jint>(max_offset, 0)),
                 static_cast<size_t>(std::clamp<jint>(limit, 1, 500)));
-            busy.store(false);
             for (const auto &hit : hits)
                 lines.push_back(hex(hit.address) + "\t" + hex(hit.value) + "\t" + hex(hit.offset));
         }
@@ -554,24 +558,38 @@ Java_org_vita3k_emulator_NativeLib_cheatImportFile(JNIEnv *env, jclass, jstring 
 
     boost::system::error_code ec;
     fs::create_directories(emuenv->cheat_path, ec);
+    const std::string title_upper = string_utils::toupper(title_id);
+    const fs::path target = emuenv->cheat_path / (title_upper + ".psv");
+
+    // Only a file of this game alone (TITLE.psv / TITLE.txt) is put aside; a database with the cheats of many games stays
+    // where it is, as TITLE.psv is looked up before it.
     const fs::path existing = cheat::find_cheat_file(emuenv->cheat_path, title_id);
-    if (!existing.empty() && fs::exists(existing, ec)) {
-        fs::path backup = existing;
+    fs::path backup;
+    if (!existing.empty() && fs::exists(existing, ec) && string_utils::toupper(existing.stem().string()) == title_upper) {
+        backup = existing;
         backup += ".bak";
         fs::remove(backup, ec);
         fs::rename(existing, backup, ec);
         if (ec)
             return 2;
     }
+    const auto restore_backup = [&] {
+        if (!backup.empty()) {
+            boost::system::error_code ignored;
+            fs::remove(target, ignored);
+            fs::rename(backup, existing, ignored);
+        }
+    };
 
-    const fs::path target = emuenv->cheat_path / (string_utils::toupper(title_id) + ".psv");
-    std::ofstream out(target.string(), std::ios::binary | std::ios::trunc);
-    if (!out)
-        return 2;
-    out.write(content.data(), static_cast<std::streamsize>(content.size()));
-    out.close();
-    if (!out)
-        return 2;
+    {
+        std::ofstream out(target.string(), std::ios::binary | std::ios::trunc);
+        if (out)
+            out.write(content.data(), static_cast<std::streamsize>(content.size()));
+        if (!out || (out.close(), !out)) {
+            restore_backup();
+            return 2;
+        }
+    }
 
     cheat::reload(emuenv->cheat, emuenv->cheat_path, title_id, emuenv->mem, jit_invalidator(*emuenv));
     return 0;

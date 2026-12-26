@@ -1524,36 +1524,48 @@ public class Emulator extends SDLActivity
     }
 
     private void importCheatFile(Uri uri) {
-        // the native side reads a plain file, so the chosen document goes through the cache folder
-        java.io.File copy = new java.io.File(getCacheDir(), "cheat_import.psv");
-        int code = 2;
-        try (java.io.InputStream in = getContentResolver().openInputStream(uri);
-             java.io.OutputStream out = new java.io.FileOutputStream(copy)) {
-            if (in != null) {
-                byte[] buffer = new byte[16 * 1024];
-                long total = 0;
-                int read;
-                while ((read = in.read(buffer)) > 0 && total < 8L * 1024 * 1024) {
-                    out.write(buffer, 0, read);
-                    total += read;
+        // a document provider can be slow (cloud storage), so the copy and the import run off the UI thread
+        new Thread(() -> {
+            // the native side reads a plain file, so the chosen document goes through the cache folder
+            java.io.File copy = new java.io.File(getCacheDir(), "cheat_import.psv");
+            int code = 2;
+            try (java.io.InputStream in = getContentResolver().openInputStream(uri);
+                 java.io.OutputStream out = new java.io.FileOutputStream(copy)) {
+                if (in != null) {
+                    final long limit = 8L * 1024 * 1024;
+                    byte[] buffer = new byte[16 * 1024];
+                    long total = 0;
+                    int read;
+                    boolean tooBig = false;
+                    while ((read = in.read(buffer)) != -1) {
+                        total += read;
+                        if (total > limit) {
+                            tooBig = true;
+                            break;
+                        }
+                        out.write(buffer, 0, read);
+                    }
+                    out.flush();
+                    if (!tooBig)
+                        code = NativeLib.INSTANCE.cheatImportFile(copy.getAbsolutePath());
                 }
-                out.flush();
-                code = NativeLib.INSTANCE.cheatImportFile(copy.getAbsolutePath());
+            } catch (Exception e) {
+                code = 2;
+            } finally {
+                //noinspection ResultOfMethodCallIgnored
+                copy.delete();
             }
-        } catch (Exception e) {
-            code = 2;
-        } finally {
-            //noinspection ResultOfMethodCallIgnored
-            copy.delete();
-        }
 
-        int message = code == 0 ? R.string.cheat_import_ok
-                : code == 1 ? R.string.cheat_err_no_game
-                : code == 3 ? R.string.cheat_import_empty
-                : R.string.cheat_import_failed;
-        if (sessionViewModel != null) {
-            sessionViewModel.showStatusMessage(getString(message));
-        }
+            final int message = code == 0 ? R.string.cheat_import_ok
+                    : code == 1 ? R.string.cheat_err_no_game
+                    : code == 3 ? R.string.cheat_import_empty
+                    : R.string.cheat_import_failed;
+            runOnUiThread(() -> {
+                if (sessionViewModel != null) {
+                    sessionViewModel.showStatusMessage(getString(message));
+                }
+            });
+        }, "cheat-import").start();
     }
 
     @Override

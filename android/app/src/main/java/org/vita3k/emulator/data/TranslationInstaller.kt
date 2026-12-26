@@ -170,6 +170,8 @@ object TranslationInstaller {
             if (ur0.isFile) ur0.copyTo(config, overwrite = true)
         }
         val lines = if (config.isFile) config.readLines().toMutableList() else ArrayList()
+        // only the lines this call really adds are recorded: lines the person wrote by hand stay when it is removed
+        val inserted = LinkedHashMap<String, MutableList<String>>()
         for ((section, paths) in wanted) {
             var start = lines.indexOfFirst { it.trim() == section }
             if (start < 0) {
@@ -186,6 +188,7 @@ object TranslationInstaller {
                 val present = (start + 1 until end).any { lines[it].trim().equals(path, ignoreCase = true) }
                 if (!present) {
                     lines.add(insertAt, path)
+                    inserted.getOrPut(section) { ArrayList() }.add(path)
                     insertAt++
                     end++
                 }
@@ -193,7 +196,7 @@ object TranslationInstaller {
         }
         config.writeText(lines.joinToString("\n") + "\n")
         // remember our config lines per title, so that [remove] takes the plugin out again
-        for ((section, paths) in wanted) {
+        for ((section, paths) in inserted) {
             val titleId = section.removePrefix("*")
             if (!titleIdRegex.matches(titleId)) continue
             try {
