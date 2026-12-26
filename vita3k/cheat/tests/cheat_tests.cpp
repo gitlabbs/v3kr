@@ -16,6 +16,7 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
 #include <cheat/functions.h>
+#include <cheat/scan.h>
 #include <cheat/search.h>
 
 #include <mem/functions.h>
@@ -833,4 +834,83 @@ TEST_F(CheatTest, float_search_tolerates_rounding) {
     cheat::MemorySearch search;
     search.new_search(mem, cheat::SearchType::f32, *cheat::parse_search_value("3.14159", cheat::SearchType::f32));
     EXPECT_NE(std::ranges::find(search.results(), at(0x30)), search.results().end());
+}
+
+TEST_F(CheatTest, scan_values_parse_and_format) {
+    EXPECT_EQ(cheat::parse_scan_value("-1", cheat::ScanType::s32), 0xFFFFFFFFull);
+    EXPECT_FALSE(cheat::parse_scan_value("256", cheat::ScanType::u8));
+    EXPECT_EQ(cheat::parse_scan_value("-9223372036854775808", cheat::ScanType::s64), 1ull << 63);
+    EXPECT_EQ(cheat::parse_scan_value("2,5", cheat::ScanType::f32), 0x40200000ull);
+    EXPECT_EQ(cheat::format_scan_value(0xFFFFFFFFull, cheat::ScanType::s32), "-1");
+    EXPECT_EQ(cheat::format_scan_value(0x3DCCCCCDull, cheat::ScanType::f32), "0.1");
+}
+
+TEST_F(CheatTest, scan_narrows_down_with_changed_and_increased) {
+    const auto write32 = [&](uint32_t offset, uint32_t value) { *Ptr<uint32_t>(at(offset)).get(mem) = value; };
+    write32(0x10, 1234);
+    write32(0x20, 1234);
+    write32(0x30, 1234);
+
+    cheat::MemoryScanner scanner;
+    cheat::ScanParams params;
+    params.type = cheat::ScanType::s32;
+    params.value = 1234;
+    ASSERT_EQ(scanner.start_first(mem, params), cheat::ScanError::none);
+    scanner.wait();
+    ASSERT_EQ(scanner.state(), cheat::ScanState::done);
+    EXPECT_GE(scanner.result_count(), 3u);
+
+    write32(0x20, 1300);
+    write32(0x30, 1000);
+    ASSERT_EQ(scanner.start_next(mem, cheat::ScanMode::changed), cheat::ScanError::none);
+    scanner.wait();
+    EXPECT_EQ(scanner.result_count(), 2u);
+
+    ASSERT_EQ(scanner.start_next(mem, cheat::ScanMode::increased), cheat::ScanError::none);
+    scanner.wait();
+    ASSERT_EQ(scanner.result_count(), 0u);
+    ASSERT_TRUE(scanner.undo());
+    ASSERT_EQ(scanner.start_next(mem, cheat::ScanMode::exact, 1300), cheat::ScanError::none);
+    scanner.wait();
+    ASSERT_EQ(scanner.result_count(), 1u);
+    EXPECT_EQ(scanner.addresses(0, 1).front(), at(0x20));
+}
+
+TEST_F(CheatTest, scan_unknown_value_compares_with_the_snapshot) {
+    const auto write32 = [&](uint32_t offset, uint32_t value) { *Ptr<uint32_t>(at(offset)).get(mem) = value; };
+    write32(0x40, 10);
+    write32(0x44, 20);
+
+    cheat::MemoryScanner scanner;
+    cheat::ScanParams params;
+    params.type = cheat::ScanType::s32;
+    params.mode = cheat::ScanMode::unknown;
+    ASSERT_EQ(scanner.start_first(mem, params), cheat::ScanError::none);
+    scanner.wait();
+    EXPECT_TRUE(scanner.has_snapshot());
+
+    write32(0x40, 11);
+    ASSERT_EQ(scanner.start_next(mem, cheat::ScanMode::increased_by, 1), cheat::ScanError::none);
+    scanner.wait();
+    ASSERT_EQ(scanner.result_count(), 1u);
+    EXPECT_EQ(scanner.addresses(0, 1).front(), at(0x40));
+}
+
+TEST_F(CheatTest, scan_finds_text_and_wildcard_patterns) {
+    memcpy(Ptr<uint8_t>(at(0x50)).get(mem), "HELLO", 5);
+
+    cheat::MemoryScanner scanner;
+    cheat::ScanParams params;
+    params.type = cheat::ScanType::bytes;
+    params.pattern = *cheat::make_scan_pattern("48 45 ?? 4C 4F", cheat::PatternKind::hex);
+    ASSERT_EQ(scanner.start_first(mem, params), cheat::ScanError::none);
+    scanner.wait();
+    ASSERT_EQ(scanner.result_count(), 1u);
+    EXPECT_EQ(scanner.addresses(0, 1).front(), at(0x50));
+}
+
+TEST_F(CheatTest, scan_writes_wide_values) {
+    ASSERT_TRUE(cheat::write_scan_value(mem, at(0x60), cheat::ScanType::s64, 0x0102030405060708ull));
+    EXPECT_EQ(cheat::read_scan_value(mem, at(0x60), cheat::ScanType::s64), 0x0102030405060708ull);
+    EXPECT_FALSE(cheat::write_scan_value(mem, 0x100, cheat::ScanType::s32, 1));
 }

@@ -3,10 +3,13 @@ add_library(
 	STATIC
 	include/cheat/cheat.h
 	include/cheat/functions.h
+	include/cheat/scan.h
+	include/cheat/scan_match.h
 	include/cheat/search.h
 	include/cheat/state.h
 	src/cheat.cpp
 	src/parser.cpp
+	src/scan.cpp
 	src/search.cpp
 )
 
