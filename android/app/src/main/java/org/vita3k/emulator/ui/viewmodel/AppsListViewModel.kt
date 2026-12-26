@@ -64,7 +64,7 @@ class AppsListViewModel(application: Application) : AndroidViewModel(application
 
     var searchQuery by mutableStateOf("")
         private set
-    var sortOption by mutableStateOf(SortOption.TITLE)
+    var sortOption by mutableStateOf(AppStorage.appsSort(application))
         private set
     var viewMode by mutableStateOf(AppStorage.appsViewMode(application))
         private set
@@ -130,6 +130,7 @@ class AppsListViewModel(application: Application) : AndroidViewModel(application
 
     fun setSort(option: SortOption) {
         sortOption = option
+        AppStorage.setAppsSort(getApplication<Application>(), option)
         applyFilterAndSort()
     }
 

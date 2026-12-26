@@ -7,6 +7,7 @@ internal object AppStorage {
     private const val PREFS_NAME = "vita3k_app"
     private const val KEY_INITIAL_SETUP_COMPLETED = "initial_setup_completed"
     private const val KEY_APPS_VIEW_MODE = "apps_view_mode"
+    private const val KEY_APPS_SORT = "apps_sort"
     private const val DEFAULT_STORAGE_DIR_NAME = "vita"
 
     fun storageRootPath(context: Context): String {
@@ -39,6 +40,19 @@ internal object AppStorage {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_APPS_VIEW_MODE, mode.name)
+            .apply()
+    }
+
+    fun appsSort(context: Context): SortOption =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_APPS_SORT, null)
+            ?.let { name -> runCatching { SortOption.valueOf(name) }.getOrNull() }
+            ?: SortOption.TITLE
+
+    fun setAppsSort(context: Context, option: SortOption) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_APPS_SORT, option.name)
             .apply()
     }
 }
