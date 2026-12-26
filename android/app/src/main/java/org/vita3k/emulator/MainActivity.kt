@@ -375,9 +375,11 @@ class MainActivity : AppCompatActivity() {
         val stamp = runCatching { NativeLib.getPkgjSavedQueueStamp() }.getOrDefault(0L)
         val prefs = getSharedPreferences("pkgj_resume", MODE_PRIVATE)
         if (stamp != 0L && prefs.getLong("stamp", 0L) == stamp) return
-        prefs.edit().putLong("stamp", stamp).apply()
         Toast.makeText(this, getString(R.string.pkgj_resume_toast, count), Toast.LENGTH_LONG).show()
-        launchApp("PKGJ00000", "PKGj")
+        // remembered only when the launch went through
+        if (runCatching { launchApp("PKGJ00000", "PKGj") }.isSuccess) {
+            prefs.edit().putLong("stamp", stamp).apply()
+        }
     }
 
     private fun launchApp(titleId: String, appTitle: String) {

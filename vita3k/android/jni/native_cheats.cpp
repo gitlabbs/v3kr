@@ -30,6 +30,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <mutex>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -334,17 +335,16 @@ JNIEXPORT jobjectArray JNICALL
 Java_org_vita3k_emulator_NativeLib_cheatFindPointers(JNIEnv *env, jclass, jlong target, jint max_offset, jint limit) {
     std::vector<std::string> lines;
     if (auto *emuenv = running_emu()) {
-        static std::atomic<bool> busy{ false };
-        if (!busy.exchange(true)) {
-            // the flag is released on every way out, also when the search throws
-            struct Release {
-                ~Release() { busy.store(false); }
-            } release;
-            const auto hits = cheat::find_pointers(emuenv->mem, static_cast<uint32_t>(target), static_cast<uint32_t>(std::max<jint>(max_offset, 0)),
-                static_cast<size_t>(std::clamp<jint>(limit, 1, 500)));
-            for (const auto &hit : hits)
-                lines.push_back(hex(hit.address) + "\t" + hex(hit.value) + "\t" + hex(hit.offset));
-        }
+        // one search at a time: a new request stops the running one (its caller has moved on) and then takes over
+        static std::atomic<bool> cancel{ false };
+        static std::mutex search_mutex;
+        cancel.store(true);
+        std::lock_guard<std::mutex> lock(search_mutex);
+        cancel.store(false);
+        const auto hits = cheat::find_pointers(emuenv->mem, static_cast<uint32_t>(target), static_cast<uint32_t>(std::max<jint>(max_offset, 0)),
+            static_cast<size_t>(std::clamp<jint>(limit, 1, 500)), &cancel);
+        for (const auto &hit : hits)
+            lines.push_back(hex(hit.address) + "\t" + hex(hit.value) + "\t" + hex(hit.offset));
     }
     return make_string_array(env, lines);
 }
