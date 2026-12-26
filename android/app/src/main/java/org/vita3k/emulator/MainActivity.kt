@@ -371,6 +371,11 @@ class MainActivity : AppCompatActivity() {
         if (runCatching { NativeLib.isAppRunning() }.getOrDefault(false)) return
         val count = runCatching { NativeLib.getPkgjSavedQueueCount() }.getOrDefault(0)
         if (count <= 0) return
+        // resume once per state of the queue file: if the person closed the store, it does not pop up at every start
+        val stamp = runCatching { NativeLib.getPkgjSavedQueueStamp() }.getOrDefault(0L)
+        val prefs = getSharedPreferences("pkgj_resume", MODE_PRIVATE)
+        if (stamp != 0L && prefs.getLong("stamp", 0L) == stamp) return
+        prefs.edit().putLong("stamp", stamp).apply()
         Toast.makeText(this, getString(R.string.pkgj_resume_toast, count), Toast.LENGTH_LONG).show()
         launchApp("PKGJ00000", "PKGj")
     }

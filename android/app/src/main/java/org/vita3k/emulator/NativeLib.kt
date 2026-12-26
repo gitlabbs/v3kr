@@ -177,6 +177,7 @@ object NativeLib {
     external fun requestPkgjCancel()
     /** Number of downloads PKGj saved for the next start. */
     external fun getPkgjSavedQueueCount(): Int
+    external fun getPkgjSavedQueueStamp(): Long
     /** Grows each time PKGj installed something: the apps list must be reloaded. */
     external fun getAppsChangedCounter(): Int
     /** Bytes received by the guest from the network since the process started. */

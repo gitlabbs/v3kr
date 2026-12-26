@@ -214,6 +214,28 @@ Java_org_vita3k_emulator_NativeLib_getPkgjSavedQueueCount(JNIEnv *, jclass) {
     return count;
 }
 
+// hash of the contents of ux0:pkgj/queue.txt (0 when there is none): the app resumes a saved queue automatically
+// only once per queue, PKGj rewrites the file (same contents) while it runs
+JNIEXPORT jlong JNICALL
+Java_org_vita3k_emulator_NativeLib_getPkgjSavedQueueStamp(JNIEnv *, jclass) {
+    const auto dir = pkgj_dir();
+    if (dir.empty())
+        return 0;
+    std::ifstream in(dir / "queue.txt", std::ios::binary);
+    if (!in)
+        return 0;
+    std::ostringstream text;
+    text << in.rdbuf();
+    const std::string data = text.str();
+    if (data.empty())
+        return 0;
+    // FNV-1a, stable between runs (std::hash is not guaranteed to be)
+    uint64_t h = 1469598103934665603ull;
+    for (const unsigned char c : data)
+        h = (h ^ c) * 1099511628211ull;
+    return static_cast<jlong>(h | 1ull);
+}
+
 // 0 none, 1 light, 2 moderate, 3 severe, 4 critical, 5 emergency, 6 shutdown (PowerManager.THERMAL_STATUS_*)
 JNIEXPORT void JNICALL
 Java_org_vita3k_emulator_NativeLib_reportThermalStatus(JNIEnv *, jclass, jint status) {
