@@ -192,7 +192,54 @@ object TranslationInstaller {
             }
         }
         config.writeText(lines.joinToString("\n") + "\n")
+        // remember our config lines per title, so that [remove] takes the plugin out again
+        for ((section, paths) in wanted) {
+            val titleId = section.removePrefix("*")
+            if (!titleIdRegex.matches(titleId)) continue
+            try {
+                val dir = backupRoot(titleId)
+                dir.mkdirs()
+                val all = linkedSetOf<String>()
+                File(dir, "plugins.json").takeIf { it.isFile }?.let {
+                    val old = JSONArray(it.readText(Charsets.UTF_8))
+                    for (i in 0 until old.length()) all.add(old.getString(i))
+                }
+                all.addAll(paths)
+                File(dir, "plugins.json").writeText(JSONArray(all.toList()).toString(), Charsets.UTF_8)
+            } catch (_: Exception) {
+            }
+        }
         return names to wanted.keys.map { it.removePrefix("*") }
+    }
+
+    /** Takes the plugin lines this app added for [titleId] out of ux0/tai/config.txt and deletes unused plugin files. */
+    private fun removePlugins(titleId: String, backup: File) {
+        val record = File(backup, "plugins.json")
+        if (!record.isFile) return
+        try {
+            val recorded = JSONArray(record.readText(Charsets.UTF_8))
+            val paths = (0 until recorded.length()).map { recorded.getString(it) }
+            val tai = File(ux0(), "tai")
+            val config = File(tai, "config.txt")
+            if (!config.isFile) return
+            val lines = config.readLines().toMutableList()
+            val section = lines.indexOfFirst { it.trim() == "*$titleId" }
+            if (section >= 0) {
+                var end = section + 1
+                while (end < lines.size && !lines[end].trim().startsWith("*")) end++
+                for (i in end - 1 downTo section + 1) {
+                    if (paths.any { it.equals(lines[i].trim(), ignoreCase = true) }) lines.removeAt(i)
+                }
+            }
+            config.writeText(lines.joinToString("\n") + "\n")
+            // a plugin file stays when another line of the config still uses it
+            for (path in paths) {
+                val name = path.substringAfterLast('/')
+                val used = lines.any { it.trim().substringAfterLast('/').equals(name, ignoreCase = true) }
+                if (!used) ExtensionInstaller.inside(tai, name)?.delete()
+            }
+        } catch (_: Exception) {
+        }
     }
 
     /** Puts the original files of the game back and deletes the files the translation added. */
@@ -211,6 +258,7 @@ object TranslationInstaller {
             for (relative in added) {
                 ExtensionInstaller.inside(gameDir, relative)?.delete()
             }
+            removePlugins(titleId, backup)
             backup.deleteRecursively()
             true
         } catch (_: Exception) {
