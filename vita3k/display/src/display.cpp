@@ -207,6 +207,9 @@ static void vblank_sync_thread(EmuEnvState &emuenv) {
         if (cheat::enabled_cheat_count(emuenv.cheat) != 0)
             cheat::set_buttons(emuenv.cheat, ctrl_peek_buttons(emuenv, 1));
         cheat::apply(emuenv.cheat, emuenv.mem, invalidate_jit);
+        // Values frozen from the memory search screen, written on every frame too.
+        if (emuenv.cfg.enable_cheats)
+            emuenv.cheat.watch.apply(emuenv.mem);
         // Periodic thread dump for diagnosing partial hangs
         if (emuenv.cfg.hang_dump_seconds > 0) {
             static uint64_t next_forced_dump_vblank = 0;

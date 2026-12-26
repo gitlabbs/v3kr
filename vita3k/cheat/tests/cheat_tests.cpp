@@ -18,6 +18,7 @@
 #include <cheat/functions.h>
 #include <cheat/scan.h>
 #include <cheat/search.h>
+#include <cheat/watch.h>
 
 #include <mem/functions.h>
 #include <mem/ptr.h>
@@ -913,4 +914,48 @@ TEST_F(CheatTest, scan_writes_wide_values) {
     ASSERT_TRUE(cheat::write_scan_value(mem, at(0x60), cheat::ScanType::s64, 0x0102030405060708ull));
     EXPECT_EQ(cheat::read_scan_value(mem, at(0x60), cheat::ScanType::s64), 0x0102030405060708ull);
     EXPECT_FALSE(cheat::write_scan_value(mem, 0x100, cheat::ScanType::s32, 1));
+}
+
+TEST_F(CheatTest, watch_list_freezes_values_every_frame) {
+    const auto write32 = [&](uint32_t offset, uint32_t value) { *Ptr<uint32_t>(at(offset)).get(mem) = value; };
+    const auto read32 = [&](uint32_t offset) { return *Ptr<uint32_t>(at(offset)).get(mem); };
+
+    cheat::WatchList list;
+    cheat::WatchEntry entry;
+    entry.address = at(0x70);
+    const uint32_t id = list.add(entry);
+    ASSERT_NE(id, 0u);
+
+    write32(0x70, 5);
+    ASSERT_TRUE(list.set_freeze(id, cheat::FreezeMode::exact, 100));
+    list.apply(mem);
+    EXPECT_EQ(read32(0x70), 100u);
+
+    ASSERT_TRUE(list.set_freeze(id, cheat::FreezeMode::at_least, 100));
+    write32(0x70, 500);
+    list.apply(mem);
+    EXPECT_EQ(read32(0x70), 500u);
+    write32(0x70, 3);
+    list.apply(mem);
+    EXPECT_EQ(read32(0x70), 100u);
+}
+
+TEST_F(CheatTest, watch_follows_pointer_chains_and_builds_codes) {
+    const auto write32 = [&](uint32_t offset, uint32_t value) { *Ptr<uint32_t>(at(offset)).get(mem) = value; };
+    write32(0x80, at(0x100));
+    write32(0x110, at(0x200));
+
+    cheat::WatchEntry entry;
+    entry.address = at(0x80);
+    entry.offsets = { 0x10, 4 };
+    EXPECT_EQ(cheat::resolve_watch_address(mem, entry), at(0x204));
+
+    const auto made = cheat::make_cheat_from_watch(entry, 7);
+    ASSERT_EQ(made.lines.size(), 3u);
+    EXPECT_EQ(made.lines[0].control, 0x3202);
+    EXPECT_EQ(made.lines[2].second, 7u);
+
+    const auto hits = cheat::find_pointers(mem, at(0x110), 0x20, 10);
+    ASSERT_FALSE(hits.empty());
+    EXPECT_EQ(hits.front().address, at(0x80));
 }

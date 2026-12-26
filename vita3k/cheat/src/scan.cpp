@@ -16,6 +16,7 @@
 // 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 
 #include <cheat/scan.h>
+#include <cheat/watch.h>
 
 #include <mem/functions.h>
 #include <mem/ptr.h>
@@ -578,6 +579,40 @@ bool write_scan_bytes(MemState &mem, uint32_t address, const uint8_t *data, size
     for (size_t i = 0; i < size; ++i)
         *Ptr<uint8_t>(address + static_cast<uint32_t>(i)).get(mem) = data[i];
     return true;
+}
+
+std::vector<PointerHit> find_pointers(MemState &mem, uint32_t target, uint32_t max_offset, size_t limit, const std::atomic<bool> *cancel) {
+    std::vector<PointerHit> hits;
+    if (limit == 0)
+        return hits;
+
+    PageRange range;
+    range.first = 1;
+    range.last = total_pages(mem);
+    const std::atomic<bool> never{ false };
+    std::atomic<uint32_t> progress{ 0 };
+    // Collect more than asked for, the nearest ones are kept at the end.
+    const size_t keep = limit * 8;
+
+    for_each_chunk(mem, range, cancel ? *cancel : never, progress, 0, [&](uint32_t base, const uint8_t *data, uint32_t main_size, uint32_t data_size) {
+        for (uint32_t offset = 0; offset + 4 <= main_size && offset + 4 <= data_size; offset += 4) {
+            uint32_t value;
+            std::memcpy(&value, data + offset, 4);
+            if (value > target || (target - value) > max_offset || value < first_valid_address)
+                continue;
+            hits.push_back({ base + offset, value, target - value });
+            if (hits.size() >= keep)
+                return false;
+        }
+        return true;
+    });
+
+    std::sort(hits.begin(), hits.end(), [](const PointerHit &a, const PointerHit &b) {
+        return a.offset != b.offset ? a.offset < b.offset : a.address < b.address;
+    });
+    if (hits.size() > limit)
+        hits.resize(limit);
+    return hits;
 }
 
 } // namespace cheat

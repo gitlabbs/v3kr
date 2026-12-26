@@ -560,6 +560,10 @@ void restore_cheat(Cheat &cheat, MemState &mem, const JitInvalidate &invalidate_
 } // namespace
 
 void unload(CheatState &state) {
+    // What was searched or frozen belongs to the game that was running.
+    state.scanner.clear();
+    state.watch.clear();
+
     const std::lock_guard<std::mutex> lock(state.mutex);
 
     state.title_id.clear();

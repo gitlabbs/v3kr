@@ -18,6 +18,8 @@
 #pragma once
 
 #include <cheat/cheat.h>
+#include <cheat/scan.h>
+#include <cheat/watch.h>
 
 #include <array>
 #include <atomic>
@@ -60,6 +62,10 @@ struct CheatState {
 
     cheat::CheatFile file;
     std::vector<CheatModule> modules;
+
+    // Memory search and the addresses the user keeps an eye on, they have their own locks.
+    cheat::MemoryScanner scanner;
+    cheat::WatchList watch;
 
     bool has_cheats() const {
         return !file.cheats.empty();

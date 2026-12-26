@@ -7,10 +7,12 @@ add_library(
 	include/cheat/scan_match.h
 	include/cheat/search.h
 	include/cheat/state.h
+	include/cheat/watch.h
 	src/cheat.cpp
 	src/parser.cpp
 	src/scan.cpp
 	src/search.cpp
+	src/watch.cpp
 )
 
 target_include_directories(cheat PUBLIC include)
