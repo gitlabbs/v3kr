@@ -625,8 +625,28 @@ EXPORT(SceUID, taiHookFunctionOffsetForUser, Ptr<uint32_t> p_hook, Ptr<void> arg
 
 EXPORT(int, taiGetModuleInfo, const char *module, Ptr<void> info) {
     TRACY_FUNC(taiGetModuleInfo, module, info);
-    if (!module || !info) {
+    if (!info) {
         return SCE_KERNEL_ERROR_ILLEGAL_ADDR;
+    }
+    // module == NULL is TAI_MAIN_MODULE: the executable of the running title (eboot.bin).
+    // Translation plugins (e.g. MGS3) use it to find the game's code before patching it.
+    const char *main_module_name = nullptr;
+    std::string main_module_name_storage;
+    if (!module) {
+        const std::lock_guard<std::mutex> kernel_lock(emuenv.kernel.mutex);
+        const std::string main_path = "app0:" + emuenv.self_path;
+        for (const auto &[uid, mod] : emuenv.kernel.loaded_modules) {
+            if (mod->info.path == main_path) {
+                main_module_name_storage = mod->info.module_name;
+                main_module_name = main_module_name_storage.c_str();
+                break;
+            }
+        }
+        if (!main_module_name) {
+            LOG_WARN("taiGetModuleInfo: main module not found (self_path '{}')", emuenv.self_path);
+            return SCE_KERNEL_ERROR_MODULEMGR_NO_MOD;
+        }
+        module = main_module_name;
     }
 
     auto info_ptr = info.get(emuenv.mem);
