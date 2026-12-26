@@ -19,7 +19,8 @@ private val FAQ_TOPICS = listOf(
     FaqTopic(R.string.faq_bp_title, R.string.faq_bp_body),
     FaqTopic(R.string.faq_pause_title, R.string.faq_pause_body),
     FaqTopic(R.string.faq_screens_title, R.string.faq_screens_body),
-    FaqTopic(R.string.faq_capture_title, R.string.faq_capture_body)
+    FaqTopic(R.string.faq_capture_title, R.string.faq_capture_body),
+    FaqTopic(R.string.faq_cheats_title, R.string.faq_cheats_body)
 )
 
 /** Help: how the gamepad, the hotkeys and Big Picture work (the same text as the PDF guide). */

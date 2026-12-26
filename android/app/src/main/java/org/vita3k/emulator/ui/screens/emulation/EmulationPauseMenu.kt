@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.TouchApp
@@ -132,6 +133,7 @@ private enum class PauseMenuTab(val labelRes: Int, val icon: ImageVector) {
     Session(R.string.emulation_tab_session, Icons.Default.Pause),
     Controls(R.string.emulation_tab_controls, Icons.Default.TouchApp),
     Controller(R.string.emulation_tab_controller, Icons.Default.SportsEsports),
+    Cheats(R.string.emulation_tab_cheats, Icons.Default.Search),
     Settings(R.string.emulation_tab_settings, Icons.Default.Settings)
 }
 
@@ -510,6 +512,7 @@ private fun PauseDrawer(
                     connectedGamepads = connectedGamepads,
                     onShowHelp = onShowHelp
                 )
+                PauseMenuTab.Cheats -> CheatsTab(activity = activity)
                 PauseMenuTab.Settings -> EmbeddedSettingsTab(
                     activity = activity,
                     sessionViewModel = sessionViewModel,

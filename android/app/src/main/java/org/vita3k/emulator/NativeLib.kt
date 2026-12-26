@@ -217,4 +217,37 @@ object NativeLib {
      */
     external fun getModulesList(currentModules: Array<String>): Array<String>
 
+    // --- Cheats: memory search, watched addresses, cheats of the game (see native_cheats.cpp) ---
+    /** 0 = started, 1 busy, 2 bad request, 3 no previous scan, 4 snapshot too large, 5 bad value, 6 no game running */
+    external fun cheatScanStart(type: Int, mode: Int, value: String, upper: String, patternKind: Int, aligned: Boolean, first: Long, last: Long): Int
+    external fun cheatScanNext(mode: Int, value: String, upper: String): Int
+    /** state, error, progress (0..1000), count, truncated, has snapshot, can undo, type, value size */
+    external fun cheatScanStatus(): LongArray
+    external fun cheatScanCancel()
+    external fun cheatScanUndo(): Boolean
+    external fun cheatScanClear()
+    /** lines "address\tvalue\tprevious\tvalid" */
+    external fun cheatScanPage(offset: Int, count: Int): Array<String>
+    external fun cheatReadValue(address: Long, type: Int, size: Int): String?
+    external fun cheatWriteValue(address: Long, type: Int, text: String): Boolean
+    external fun cheatReadBytes(address: Long, size: Int): ByteArray?
+    external fun cheatWriteBytes(address: Long, data: ByteArray): Boolean
+    /** lines "address\tvalue\toffset" */
+    external fun cheatFindPointers(target: Long, maxOffset: Int, limit: Int): Array<String>
+    /** lines "id\tname\taddress\ttype\toffsets\tfreeze\tsize\tnow\tfrozen\tresolved" */
+    external fun cheatWatchList(): Array<String>
+    external fun cheatWatchAdd(address: Long, type: Int, size: Int, name: String, offsets: String): Int
+    external fun cheatWatchRemove(id: Int): Boolean
+    external fun cheatWatchRename(id: Int, name: String): Boolean
+    external fun cheatWatchFreeze(id: Int, mode: Int, text: String): Boolean
+    external fun cheatWatchWrite(id: Int, text: String): Boolean
+    external fun cheatWatchSave(id: Int, name: String, text: String): Boolean
+    /** lines "index\tname\ton\tbroken" */
+    external fun cheatList(): Array<String>
+    external fun cheatSetEnabled(index: Int, enabled: Boolean)
+    external fun cheatSetAllEnabled(enabled: Boolean)
+    external fun cheatSaveState(): Boolean
+    external fun cheatReload(): Boolean
+    external fun cheatGetGlobalEnabled(): Boolean
+    external fun cheatSetGlobalEnabled(enabled: Boolean)
 }
