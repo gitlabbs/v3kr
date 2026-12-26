@@ -22,7 +22,9 @@
 #include <emuenv/state.h>
 #include <io/state.h>
 #include <kernel/state.h>
+#include <util/fs.h>
 #include <util/log.h>
+#include <util/string_utils.h>
 
 #include <jni.h>
 
@@ -30,6 +32,8 @@
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
+#include <iterator>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -523,6 +527,74 @@ Java_org_vita3k_emulator_NativeLib_cheatReload(JNIEnv *, jclass) {
     if (!emuenv)
         return JNI_FALSE;
     return cheat::reload(emuenv->cheat, emuenv->cheat_path, emuenv->io.title_id, emuenv->mem, jit_invalidator(*emuenv)) ? JNI_TRUE : JNI_FALSE;
+}
+
+// Puts a cheat file (FinalCheat/VitaCheat .psv) in place for the game that is running. What the game had is kept as .bak.
+// 0 = imported, 1 = no game running, 2 = the file cannot be read, 3 = the file holds no cheats.
+JNIEXPORT jint JNICALL
+Java_org_vita3k_emulator_NativeLib_cheatImportFile(JNIEnv *env, jclass, jstring path_str) {
+    auto *emuenv = running_emu();
+    if (!emuenv)
+        return 1;
+    if (!path_str)
+        return 2;
+
+    const fs::path source(jstring_to_string(env, path_str));
+    std::ifstream in(source.string(), std::ios::binary);
+    if (!in)
+        return 2;
+    const std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
+    if (content.empty())
+        return 2;
+
+    const std::string title_id = emuenv->io.title_id;
+    if (cheat::parse_cheat_file(source, title_id).cheats.empty())
+        return 3;
+
+    boost::system::error_code ec;
+    fs::create_directories(emuenv->cheat_path, ec);
+    const fs::path existing = cheat::find_cheat_file(emuenv->cheat_path, title_id);
+    if (!existing.empty() && fs::exists(existing, ec)) {
+        fs::path backup = existing;
+        backup += ".bak";
+        fs::remove(backup, ec);
+        fs::rename(existing, backup, ec);
+        if (ec)
+            return 2;
+    }
+
+    const fs::path target = emuenv->cheat_path / (string_utils::toupper(title_id) + ".psv");
+    std::ofstream out(target.string(), std::ios::binary | std::ios::trunc);
+    if (!out)
+        return 2;
+    out.write(content.data(), static_cast<std::streamsize>(content.size()));
+    out.close();
+    if (!out)
+        return 2;
+
+    cheat::reload(emuenv->cheat, emuenv->cheat_path, title_id, emuenv->mem, jit_invalidator(*emuenv));
+    return 0;
+}
+
+// The text of the cheat file of the running game (to share it), null when there is none.
+JNIEXPORT jstring JNICALL
+Java_org_vita3k_emulator_NativeLib_cheatExportText(JNIEnv *env, jclass) {
+    auto *emuenv = running_emu();
+    if (!emuenv)
+        return nullptr;
+    fs::path path = cheat::snapshot(emuenv->cheat).path;
+    if (path.empty())
+        path = cheat::find_cheat_file(emuenv->cheat_path, emuenv->io.title_id);
+    if (path.empty())
+        return nullptr;
+    std::ifstream in(path.string(), std::ios::binary);
+    if (!in)
+        return nullptr;
+    const std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    if (content.empty())
+        return nullptr;
+    return new_jstring_utf8(env, content);
 }
 
 // The general switch of the cheats (the `enable-cheats` setting).

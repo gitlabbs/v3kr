@@ -1,6 +1,7 @@
 package org.vita3k.emulator.ui.screens.emulation
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +42,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.vita3k.emulator.NativeLib
 import org.vita3k.emulator.R
+import org.vita3k.emulator.Emulator
 import org.vita3k.emulator.ui.components.PadKeyboardHost
 
 // The value types, in the order of cheat::ScanType.
@@ -149,7 +151,7 @@ private object CheatsUi {
 }
 
 @Composable
-internal fun CheatsTab(@Suppress("UNUSED_PARAMETER") activity: android.app.Activity) {
+internal fun CheatsTab(activity: Emulator) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("cheats_ui", Context.MODE_PRIVATE) }
     var warned by remember { mutableStateOf(prefs.getBoolean("warned", false)) }
@@ -193,7 +195,7 @@ internal fun CheatsTab(@Suppress("UNUSED_PARAMETER") activity: android.app.Activ
             0 -> SearchPage()
             1 -> ResultsPage()
             2 -> WatchPage()
-            3 -> CheatsPage()
+            3 -> CheatsPage(activity)
             else -> MemoryPage()
         }
     }
@@ -609,7 +611,7 @@ private fun PointerSection(entry: Watched, searching: Boolean, hits: List<Pointe
 // ---------------------------------------------------------------- cheats of the game
 
 @Composable
-private fun CheatsPage() {
+private fun CheatsPage(activity: Emulator) {
     val context = LocalContext.current
     var items by remember { mutableStateOf<List<CheatItem>>(emptyList()) }
     var global by remember { mutableStateOf(NativeLib.cheatGetGlobalEnabled()) }
@@ -642,6 +644,22 @@ private fun CheatsPage() {
                 val ok = NativeLib.cheatReload()
                 CheatsUi.message = context.getString(if (ok) R.string.cheat_reloaded else R.string.cheat_no_cheats)
             }) { Text(stringResource(R.string.cheat_reload)) }
+        }
+
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { activity.pickCheatFile() }) { Text(stringResource(R.string.cheat_import)) }
+            OutlinedButton(onClick = {
+                val text = NativeLib.cheatExportText()
+                if (text == null) {
+                    CheatsUi.message = context.getString(R.string.cheat_no_cheats)
+                } else {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, text)
+                    }
+                    context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }) { Text(stringResource(R.string.cheat_share)) }
         }
 
         if (items.isEmpty()) Text(stringResource(R.string.cheat_no_cheats), style = MaterialTheme.typography.bodyMedium)

@@ -1165,4 +1165,9 @@
     <string name="cheat_hex_bytes">Bytes (HEX)</string>
     <string name="faq_cheats_title">Cheats and memory search</string>
     <string name="faq_cheats_body">Pause menu -&gt; "Cheats" tab. Works without root, only inside the emulator.\n\n1. "Search": pick a type (usually s32 or float), type the number you see in the game (health, money) and press "New search".\n2. Change the value in the game (take damage, spend money), come back, type the new number and press "Narrow down". If the value is unknown, pick "Unknown value", then "Changed", "Increased", "Decreased".\n3. When 1-5 addresses are left, open "Results": "Edit" writes a number, "To list" adds the address to the "List".\n4. "List": "Hold =" puts the value back every frame (infinite lives), "At least" only raises it. "To cheats" saves the address as a game cheat that turns on at every launch. "Pointers" finds a stable path to the address so the cheat survives a restart.\n5. "Game cheats": switches for the codes of the cheat file (FinalCheat/VitaCheat format) and the global switch.\n6. "Memory": view and edit bytes at an address.\n\nGamepad: the D-pad moves between items, A presses, in a text field A opens the on-screen keyboard. Back up your save first: a wrong address can freeze the game.</string>
+    <string name="cheat_import">Import cheat file</string>
+    <string name="cheat_import_ok">Cheats imported (the old file is kept as .bak)</string>
+    <string name="cheat_import_empty">The file has no cheats</string>
+    <string name="cheat_import_failed">Could not read the file</string>
+    <string name="cheat_share">Share cheats</string>
 </resources>

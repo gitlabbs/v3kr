@@ -248,6 +248,9 @@ object NativeLib {
     external fun cheatSetAllEnabled(enabled: Boolean)
     external fun cheatSaveState(): Boolean
     external fun cheatReload(): Boolean
+    /** 0 = imported, 1 no game running, 2 unreadable, 3 no cheats in the file */
+    external fun cheatImportFile(path: String): Int
+    external fun cheatExportText(): String?
     external fun cheatGetGlobalEnabled(): Boolean
     external fun cheatSetGlobalEnabled(enabled: Boolean)
 }

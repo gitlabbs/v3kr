@@ -2,6 +2,7 @@ package org.vita3k.emulator;
 
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.content.res.Configuration;
 import android.content.res.AssetFileDescriptor;
 import android.graphics.Bitmap;
@@ -95,6 +96,7 @@ public class Emulator extends SDLActivity
     private ComposeView captureOverlayView;
     private static final int REQ_RECORD_AUDIO = 9101;
     private static final int REQ_PROJECTION = 9102;
+    private static final int REQ_CHEAT_FILE = 9103;
     private ComposeView pauseMenuView;
     private EmulationSessionViewModel sessionViewModel;
     private SettingsViewModel pauseSettingsViewModel;
@@ -1513,9 +1515,57 @@ public class Emulator extends SDLActivity
         startActivityForResult(manager.createScreenCaptureIntent(), REQ_PROJECTION);
     }
 
+    /** Lets the user pick a cheat file (.psv) from anywhere; the result is handled in onActivityResult. */
+    public void pickCheatFile() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        startActivityForResult(intent, REQ_CHEAT_FILE);
+    }
+
+    private void importCheatFile(Uri uri) {
+        // the native side reads a plain file, so the chosen document goes through the cache folder
+        java.io.File copy = new java.io.File(getCacheDir(), "cheat_import.psv");
+        int code = 2;
+        try (java.io.InputStream in = getContentResolver().openInputStream(uri);
+             java.io.OutputStream out = new java.io.FileOutputStream(copy)) {
+            if (in != null) {
+                byte[] buffer = new byte[16 * 1024];
+                long total = 0;
+                int read;
+                while ((read = in.read(buffer)) > 0 && total < 8L * 1024 * 1024) {
+                    out.write(buffer, 0, read);
+                    total += read;
+                }
+                out.flush();
+                code = NativeLib.INSTANCE.cheatImportFile(copy.getAbsolutePath());
+            }
+        } catch (Exception e) {
+            code = 2;
+        } finally {
+            //noinspection ResultOfMethodCallIgnored
+            copy.delete();
+        }
+
+        int message = code == 0 ? R.string.cheat_import_ok
+                : code == 1 ? R.string.cheat_err_no_game
+                : code == 3 ? R.string.cheat_import_empty
+                : R.string.cheat_import_failed;
+        if (sessionViewModel != null) {
+            sessionViewModel.showStatusMessage(getString(message));
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == REQ_CHEAT_FILE) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                importCheatFile(data.getData());
+            }
+            return;
+        }
 
         if (requestCode == REQ_PROJECTION) {
             if (resultCode == RESULT_OK && data != null) {
