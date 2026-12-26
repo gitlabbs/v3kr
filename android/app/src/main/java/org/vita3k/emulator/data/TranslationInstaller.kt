@@ -28,7 +28,10 @@ object TranslationInstaller {
             val titles: List<String>,
             val files: Int,
             val replacedNow: List<String>,
-            val addedNow: List<String>
+            val addedNow: List<String>,
+            /** taiHEN plugins copied to ux0/tai (their lines are added to ux0/tai/config.txt) */
+            val plugins: List<String> = emptyList(),
+            val configTitles: List<String> = emptyList()
         ) : Result()
         data class Failure(val reason: Reason, val detail: String = "") : Result()
     }
@@ -66,7 +69,10 @@ object TranslationInstaller {
                 }
 
                 val sources = findTitleFolders(work)
-                if (sources.isEmpty()) return@withContext Result.Failure(Reason.NO_TRANSLATION_FOUND)
+                val pluginFiles = work.walkTopDown()
+                    .filter { it.isFile && (it.extension.equals("suprx", true) || it.extension.equals("skprx", true)) }
+                    .toList()
+                if (sources.isEmpty() && pluginFiles.isEmpty()) return@withContext Result.Failure(Reason.NO_TRANSLATION_FOUND)
                 val appRoot = File(ux0(), "app")
                 sources.firstOrNull { !File(appRoot, it.name).isDirectory }?.let {
                     return@withContext Result.Failure(Reason.GAME_NOT_INSTALLED, it.name)
@@ -109,14 +115,85 @@ object TranslationInstaller {
                     writeManifest(backup, replaced, added)
                     onProgress(20 + (index + 1) * 80 / sources.size, "")
                 }
+                val plugin = if (pluginFiles.isNotEmpty()) installPlugins(work, pluginFiles) else null
                 onProgress(100, "")
-                Result.Success(sources.map { it.name }, copied, replacedNow, addedNow)
+                Result.Success(
+                    sources.map { it.name }, copied, replacedNow, addedNow,
+                    plugin?.first ?: emptyList(), plugin?.second ?: emptyList()
+                )
             } catch (e: Exception) {
                 Result.Failure(Reason.IO_ERROR)
             } finally {
                 work.deleteRecursively()
             }
         }
+
+    /**
+     * taiHEN plugins of a translation (a `.suprx` and, usually, `config_example.txt`): the plugin files go to
+     * `ux0/tai/` and the config lines (`*TITLE_ID` then the plugin path) are merged into `ux0/tai/config.txt`,
+     * with the plugin paths rewritten to `ux0:tai/<file>`. The emulator reads `ux0/tai/config.txt` first, so an
+     * existing `ur0/tai/config.txt` is copied there before the first change.
+     * @return the plugin file names and the sections that got lines
+     */
+    private fun installPlugins(work: File, pluginFiles: List<File>): Pair<List<String>, List<String>> {
+        val tai = File(ux0(), "tai")
+        tai.mkdirs()
+        val names = ArrayList<String>()
+        for (plugin in pluginFiles) {
+            plugin.copyTo(File(tai, plugin.name), overwrite = true)
+            names.add(plugin.name)
+        }
+        // lines of the config example(s) shipped with the plugin: section -> plugin paths of OUR plugins
+        val wanted = LinkedHashMap<String, MutableList<String>>()
+        val examples = work.walkTopDown()
+            .filter { it.isFile && it.extension.equals("txt", true) && it.name.lowercase().contains("config") }
+        for (example in examples) {
+            var section: String? = null
+            for (raw in example.readLines()) {
+                val line = raw.trim()
+                if (line.isEmpty() || line.startsWith("#")) continue
+                if (line.startsWith("*")) {
+                    section = line
+                    continue
+                }
+                val file = line.substringAfterLast('/').substringAfterLast(':')
+                if (section != null && names.any { it.equals(file, ignoreCase = true) }) {
+                    wanted.getOrPut(section) { ArrayList() }.add("ux0:tai/$file")
+                }
+            }
+        }
+        if (wanted.isEmpty()) return names to emptyList()
+
+        val config = File(tai, "config.txt")
+        if (!config.isFile) {
+            val ur0 = File(ux0().parentFile, "ur0/tai/config.txt")
+            if (ur0.isFile) ur0.copyTo(config, overwrite = true)
+        }
+        val lines = if (config.isFile) config.readLines().toMutableList() else ArrayList()
+        for ((section, paths) in wanted) {
+            var start = lines.indexOfFirst { it.trim() == section }
+            if (start < 0) {
+                if (lines.isNotEmpty() && lines.last().isNotBlank()) lines.add("")
+                lines.add(section)
+                start = lines.size - 1
+            }
+            var end = start + 1
+            while (end < lines.size && !lines[end].trim().startsWith("*")) end++
+            // insert before trailing blank lines of the section
+            var insertAt = end
+            while (insertAt - 1 > start && lines[insertAt - 1].isBlank()) insertAt--
+            for (path in paths) {
+                val present = (start + 1 until end).any { lines[it].trim().equals(path, ignoreCase = true) }
+                if (!present) {
+                    lines.add(insertAt, path)
+                    insertAt++
+                    end++
+                }
+            }
+        }
+        config.writeText(lines.joinToString("\n") + "\n")
+        return names to wanted.keys.map { it.removePrefix("*") }
+    }
 
     /** Puts the original files of the game back and deletes the files the translation added. */
     suspend fun remove(titleId: String): Boolean = withContext(Dispatchers.IO) {

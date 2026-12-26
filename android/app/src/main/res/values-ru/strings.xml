@@ -929,7 +929,7 @@
     <string name="translation_status_unpacking">Распаковка русификатора…</string>
     <string name="translation_status_copying">Копирование файлов перевода…</string>
     <string name="translation_result_success">Русификатор установлен для: %1$s (файлов: %2$d). Оригинальные файлы сохранены.</string>
-    <string name="translation_error_not_found">В архиве не найдена папка с кодом игры вида ABCD12345 (внутри rePatch или patch).</string>
+    <string name="translation_error_not_found">В архиве не найдены ни папка с кодом игры вида ABCD12345 (внутри rePatch или patch), ни плагин .suprx.</string>
     <string name="translation_error_no_game">Игра %1$s не установлена. Сначала установите игру нужного региона и версии.</string>
     <string name="translation_error_io">Не удалось распаковать архив или скопировать файлы. Проверьте свободное место.</string>
     <string name="translation_remove_title">Удалить русификатор</string>
@@ -1071,4 +1071,7 @@
     <string name="picker_up">▴  Вверх</string>
     <string name="picker_empty">Здесь ничего нет</string>
     <string name="picker_select_folder">Выбрать эту папку</string>
+    <string name="translation_result_plugin">Плагин taiHEN установлен в ux0/tai: %1$s.</string>
+    <string name="translation_result_plugin_config">Строки добавлены в ux0/tai/config.txt для: %1$s. Запускать игру нужно заново.</string>
+    <string name="translation_result_plugin_noconfig">В архиве не было примера config.txt, поэтому строки в ux0/tai/config.txt нужно добавить самостоятельно (*КОД_ИГРЫ и путь ux0:tai/имя.suprx).</string>
 </resources>

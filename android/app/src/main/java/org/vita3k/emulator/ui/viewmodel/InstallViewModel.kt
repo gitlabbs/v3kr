@@ -251,13 +251,23 @@ class InstallViewModel(application: Application) : AndroidViewModel(application)
                 is TranslationInstaller.Result.Success -> InstallResult(
                     status = InstallResultStatus.SUCCESS,
                     message = buildString {
-                        append(str(R.string.translation_result_success, result.titles.joinToString(", "), result.files))
+                        if (result.titles.isNotEmpty())
+                            append(str(R.string.translation_result_success, result.titles.joinToString(", "), result.files))
                         fun list(items: List<String>) = items.take(6).joinToString("\n") { "• $it" } +
                             if (items.size > 6) "\n…" else ""
                         if (result.replacedNow.isNotEmpty())
                             append("\n\n").append(str(R.string.translation_result_replaced)).append("\n").append(list(result.replacedNow))
                         if (result.addedNow.isNotEmpty())
                             append("\n\n").append(str(R.string.translation_result_added)).append("\n").append(list(result.addedNow))
+                        if (result.plugins.isNotEmpty()) {
+                            if (isNotEmpty()) append("\n\n")
+                            append(str(R.string.translation_result_plugin, result.plugins.joinToString(", ")))
+                            append("\n")
+                            append(
+                                if (result.configTitles.isEmpty()) str(R.string.translation_result_plugin_noconfig)
+                                else str(R.string.translation_result_plugin_config, result.configTitles.joinToString(", "))
+                            )
+                        }
                     }
                 )
                 is TranslationInstaller.Result.Failure -> InstallResult(

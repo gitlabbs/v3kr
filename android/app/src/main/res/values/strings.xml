@@ -921,7 +921,7 @@
     <string name="translation_status_unpacking">Unpacking the translation…</string>
     <string name="translation_status_copying">Copying translation files…</string>
     <string name="translation_result_success">Translation installed for: %1$s (files: %2$d). Original files were saved.</string>
-    <string name="translation_error_not_found">No folder named like a title id (ABCD12345) found in the archive (inside rePatch or patch).</string>
+    <string name="translation_error_not_found">Neither a folder named like a title id (ABCD12345) inside rePatch or patch, nor a .suprx plugin was found in the archive.</string>
     <string name="translation_error_no_game">Game %1$s is not installed. Install the game of the right region and version first.</string>
     <string name="translation_error_io">Could not unpack the archive or copy the files. Check free space.</string>
     <string name="translation_remove_title">Remove translation</string>
@@ -1063,4 +1063,7 @@
     <string name="picker_up">▴  Up</string>
     <string name="picker_empty">Nothing here</string>
     <string name="picker_select_folder">Choose this folder</string>
+    <string name="translation_result_plugin">taiHEN plugin installed to ux0/tai: %1$s.</string>
+    <string name="translation_result_plugin_config">Lines were added to ux0/tai/config.txt for: %1$s. Start the game again.</string>
+    <string name="translation_result_plugin_noconfig">The archive had no config.txt example, so the lines in ux0/tai/config.txt have to be added by hand (*TITLE_ID and the path ux0:tai/name.suprx).</string>
 </resources>
