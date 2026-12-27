@@ -1178,4 +1178,12 @@
     <string name="cheat_import_empty">В файле нет читов</string>
     <string name="cheat_import_failed">Не удалось прочитать файл</string>
     <string name="cheat_share">Поделиться читами</string>
+    <string name="translation_catalog_menu">Русификатор онлайн</string>
+    <string name="translation_catalog_title">Русификаторы</string>
+    <string name="translation_catalog_loading">Загружаю список…</string>
+    <string name="translation_catalog_none">Готовых русификаторов для этой игры пока нет.</string>
+    <string name="translation_catalog_error">Не удалось загрузить список. Проверьте подключение к интернету.</string>
+    <string name="translation_status_downloading">Скачиваю русификатор…</string>
+    <string name="translation_error_download">Русификатор не удалось скачать. Проверьте подключение и повторите.</string>
+    <string name="translation_error_checksum">Скачанный файл не совпадает с контрольной суммой (или в списке для него нет суммы), поэтому он не установлен.</string>
 </resources>

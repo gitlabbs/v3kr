@@ -1170,4 +1170,12 @@
     <string name="cheat_import_empty">The file has no cheats</string>
     <string name="cheat_import_failed">Could not read the file</string>
     <string name="cheat_share">Share cheats</string>
+    <string name="translation_catalog_menu">Translation online</string>
+    <string name="translation_catalog_title">Translations</string>
+    <string name="translation_catalog_loading">Loading the list…</string>
+    <string name="translation_catalog_none">There are no ready translations for this game yet.</string>
+    <string name="translation_catalog_error">Could not load the list. Check the internet connection.</string>
+    <string name="translation_status_downloading">Downloading the translation…</string>
+    <string name="translation_error_download">The translation could not be downloaded. Check the connection and try again.</string>
+    <string name="translation_error_checksum">The downloaded file does not match its checksum (or the list has no checksum for it), so it was not installed.</string>
 </resources>
