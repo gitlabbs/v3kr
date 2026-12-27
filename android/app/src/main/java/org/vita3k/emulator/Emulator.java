@@ -124,8 +124,58 @@ public class Emulator extends SDLActivity
     private boolean hasLastTextInputState;
     private ImagePathResultCallback pendingImagePathCallback;
 
+    private static final String EXTRA_VIA_MAIN = "via_main";
+    private static final java.util.regex.Pattern TITLE_ID_PATTERN = java.util.regex.Pattern.compile("[A-Z]{4}[0-9]{5}");
+
+    /**
+     * Title id asked for by a third-party launcher (Beacon, Daijisho...): extra title_id, action LAUNCH_<ID>,
+     * or any text / text-array extra that holds an id such as PCSE00277 ("-r PCSE00277", "-r,PCSE00277", "PCSE00277").
+     */
+    public static String externalTitleId(Intent intent) {
+        if (intent == null)
+            return null;
+        String direct = intent.getStringExtra(EXTRA_TITLE_ID);
+        if (direct != null && TITLE_ID_PATTERN.matcher(direct.trim()).matches())
+            return direct.trim();
+        String action = intent.getAction();
+        if (action != null && action.startsWith("LAUNCH_")) {
+            String id = action.substring(7).trim();
+            if (TITLE_ID_PATTERN.matcher(id).matches())
+                return id;
+        }
+        Bundle extras = intent.getExtras();
+        if (extras != null) {
+            try {
+                for (String key : extras.keySet()) {
+                    Object value = extras.get(key);
+                    String text = null;
+                    if (value instanceof String)
+                        text = (String) value;
+                    else if (value instanceof String[])
+                        text = android.text.TextUtils.join(" ", (String[]) value);
+                    else if (value instanceof java.util.ArrayList)
+                        text = android.text.TextUtils.join(" ", (java.util.ArrayList<?>) value);
+                    if (text == null)
+                        continue;
+                    java.util.regex.Matcher m = TITLE_ID_PATTERN.matcher(text);
+                    if (m.find())
+                        return m.group();
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        android.net.Uri data = intent.getData();
+        if (data != null) {
+            java.util.regex.Matcher m = TITLE_ID_PATTERN.matcher(data.toString());
+            if (m.find())
+                return m.group();
+        }
+        return null;
+    }
+
     public static Intent createLaunchIntent(Context context, String titleId, String gameTitle) {
         Intent intent = new Intent(context, Emulator.class);
+        intent.putExtra(EXTRA_VIA_MAIN, true);
         if (titleId != null && !titleId.isEmpty()) {
             intent.putExtra(EXTRA_TITLE_ID, titleId);
         }
@@ -229,6 +279,20 @@ public class Emulator extends SDLActivity
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // a third-party launcher started this activity directly in a fresh process: go through the main screen,
+        // which does the whole normal start (permissions, storage, app list) and then launches the game the usual way
+        if (!getIntent().getBooleanExtra(EXTRA_VIA_MAIN, false) && !NativeLib.INSTANCE.isInitialized()) {
+            final String external = externalTitleId(getIntent());
+            if (external != null) {
+                Intent forward = new Intent(this, MainActivity.class);
+                forward.setAction(Intent.ACTION_MAIN);
+                forward.putExtra(EXTRA_TITLE_ID, external);
+                forward.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                startActivity(forward);
+                finish();
+                return;
+            }
+        }
         if (!ensureNativeSessionInitialized()) {
             finish();
             return;

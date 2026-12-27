@@ -156,8 +156,16 @@ class MainActivity : AppCompatActivity() {
     private fun resumeAfterStartupPermissions() {
         if (isFinishing || isDestroyed) return
         lifecycleScope.launch { org.vita3k.emulator.data.BackupManager.autoBackupIfDue(applicationContext) }
+        // a game asked for by a third-party launcher (Beacon...) starts like a tap on it in the list
+        val external = externalLaunchId
+        if (external != null) {
+            externalLaunchId = null
+            if (runCatching { launchApp(external, external) }.isSuccess) return
+        }
         resumePkgjQueueIfAny()
     }
+
+    private var externalLaunchId: String? = null
 
     private fun askBatteryExemption() {
         val ignoring = runCatching {
@@ -203,7 +211,8 @@ class MainActivity : AppCompatActivity() {
 
         // unfinished PKGj downloads (saved queue) continue by themselves when the app is opened
         // (after the permission requests, see askStartupPermissions)
-        if (savedInstanceState == null && !pkgjResumeChecked && intent?.action == Intent.ACTION_MAIN) {
+        externalLaunchId = Emulator.externalTitleId(intent)
+        if (savedInstanceState == null && (externalLaunchId != null || (!pkgjResumeChecked && intent?.action == Intent.ACTION_MAIN))) {
             pkgjResumeChecked = true
             Handler(Looper.getMainLooper()).postDelayed({
                 // the activity may be gone (rotation right after the start): a destroyed activity must not launch anything
