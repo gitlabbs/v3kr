@@ -132,6 +132,7 @@ internal fun HotkeyDialogs() {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(stringResource(R.string.hk_dialog_prompt))
                     Text(stringResource(R.string.hk_dialog_timeout), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.hk_dialog_pad_hint), style = MaterialTheme.typography.bodySmall)
                     Text(
                         text = if (pressed.isEmpty()) "…" else pressed.joinToString(" + ") { Hotkeys.keyName(it, ps) },
                         style = MaterialTheme.typography.titleLarge

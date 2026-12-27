@@ -299,6 +299,11 @@ object HotkeyRecorder {
         val pad = (source and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
             (source and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
         val code = event.keyCode
+        // the Guide / Home button can not be bound to anything: from the pad it closes the dialog (like "Cancel")
+        if (pad && code == KeyEvent.KEYCODE_BUTTON_MODE) {
+            if (event.action == KeyEvent.ACTION_UP) cancel()
+            return true
+        }
         if (!pad || !Hotkeys.isCapturable(code)) return false
         if (event.action == KeyEvent.ACTION_DOWN) realDown.add(code) else if (event.action == KeyEvent.ACTION_UP) realDown.remove(code)
         if (code in axes.down) return true

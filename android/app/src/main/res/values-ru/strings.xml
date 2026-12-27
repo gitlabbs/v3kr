@@ -1054,6 +1054,7 @@
     <string name="hk_err_pair">Нажмите вторую кнопку, не отпуская первую</string>
     <string name="hk_replace_q">Эта комбинация уже занята действием «%1$s». Заменить?</string>
     <string name="hk_replace">Заменить</string>
+    <string name="hk_dialog_pad_hint">С геймпада: кнопка Guide (Xbox / Home) закрывает окно без записи. Переключатель и кнопки ниже — касанием.</string>
     <string name="hk_dialog_timeout">Окно закроется само через 20 секунд без нажатий; «Отмена» и «Отключить» нажимаются на экране</string>
     <string name="settings_tab_faq">Справка</string>
     <string name="faq_hotkeys_title">Горячие кнопки в игре</string>
