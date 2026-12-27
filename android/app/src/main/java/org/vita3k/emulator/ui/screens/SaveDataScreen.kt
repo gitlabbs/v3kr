@@ -78,12 +78,15 @@ fun SaveDataScreen(onBack: () -> Unit) {
     var confirmImport by remember { mutableStateOf<String?>(null) }
     var confirmRestore by remember { mutableStateOf<android.net.Uri?>(null) }
     var restartNeeded by remember { mutableStateOf(false) }
+    // the backup the chooser is about to receive: true = saves only
+    var pendingSavesOnly by remember { mutableStateOf(false) }
 
     val msgImported = stringResource(R.string.savedata_imported)
     val msgExported = stringResource(R.string.savedata_exported)
     val msgFailed = stringResource(R.string.savedata_failed)
     val msgBadFolder = stringResource(R.string.savedata_bad_folder)
     val msgBackupSaved = stringResource(R.string.backup_saved)
+    val msgBackupSavedTo = stringResource(R.string.backup_saved_to)
 
     fun reload() {
         scope.launch {
@@ -134,6 +137,22 @@ fun SaveDataScreen(onBack: () -> Unit) {
 
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) confirmRestore = uri
+    }
+
+    val backupToLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri == null || busy) return@rememberLauncherForActivityResult
+        busy = true
+        val savesOnly = pendingSavesOnly
+        scope.launch {
+            val text = try {
+                val count = BackupManager.exportToUri(context, uri, savesOnly)
+                msgBackupSavedTo.format(count)
+            } catch (e: Exception) {
+                msgFailed.format(e.message ?: e.javaClass.simpleName)
+            }
+            busy = false
+            snackbar.showSnackbar(text)
+        }
     }
 
     fun backup() {
@@ -283,6 +302,29 @@ fun SaveDataScreen(onBack: () -> Unit) {
                         modifier = Modifier.weight(1f)
                     ) { Text(stringResource(R.string.backup_restore)) }
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = {
+                            pendingSavesOnly = false
+                            backupToLauncher.launch(BackupManager.suggestedName(false))
+                        },
+                        enabled = !busy,
+                        modifier = Modifier.weight(1f)
+                    ) { Text(stringResource(R.string.backup_to_place)) }
+                    OutlinedButton(
+                        onClick = {
+                            pendingSavesOnly = true
+                            backupToLauncher.launch(BackupManager.suggestedName(true))
+                        },
+                        enabled = !busy,
+                        modifier = Modifier.weight(1f)
+                    ) { Text(stringResource(R.string.backup_saves_only)) }
+                }
+                Text(
+                    text = stringResource(R.string.backup_to_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Text(
                     text = stringResource(R.string.backup_hint),
                     style = MaterialTheme.typography.bodySmall,

@@ -1179,4 +1179,8 @@
     <string name="cheat_import_failed">Не удалось прочитать файл</string>
     <string name="cheat_share">Поделиться читами</string>
     <string name="translation_catalog_menu">Каталог русификаторов (4pda)</string>
+    <string name="backup_to_place">Копия в…</string>
+    <string name="backup_saves_only">Только сохранения…</string>
+    <string name="backup_saved_to">Копия сохранена (файлов: %1$d)</string>
+    <string name="backup_to_hint">«Копия в…» и «Только сохранения…» открывают системный выбор файла: можно выбрать папку на устройстве или облако, например Google Диск. «Только сохранения» — маленький файл с сохранениями, трофеями и настройками пользователей, его удобно переносить на другое устройство и восстанавливать там кнопкой «Восстановить».</string>
 </resources>

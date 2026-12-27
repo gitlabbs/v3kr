@@ -34,33 +34,41 @@ internal object BackupManager {
         return File(vitaPath).parentFile ?: error("Storage folder not found")
     }
 
+    /** Writes the backup zip to [out]; [savesOnly] keeps just the users' folder (saves, trophies, user settings). Returns the file count. */
+    private fun writeZip(out: OutputStream, storage: File, savesOnly: Boolean): Int {
+        var count = 0
+        ZipOutputStream(out.buffered()).use { zip ->
+            zip.putNextEntry(ZipEntry(MARKER))
+            zip.write("Vita3R backup\nversion=${NativeLib.getAppVersion()}\ntime=${Date()}\nsaves_only=$savesOnly\n".toByteArray())
+            zip.closeEntry()
+            for (root in if (savesOnly) listOf("vita/ux0/user") else roots) {
+                val file = File(storage, root)
+                if (!file.exists()) continue
+                file.walkTopDown().filter { it.isFile }.forEach { f ->
+                    val entry = f.relativeTo(storage).invariantSeparatorsPath
+                    zip.putNextEntry(ZipEntry(entry))
+                    f.inputStream().use { it.copyTo(zip) }
+                    zip.closeEntry()
+                    count++
+                }
+            }
+        }
+        return count
+    }
+
+    private fun stamp(): String = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+
+    /** Suggested file name for a backup the person puts where they like. */
+    fun suggestedName(savesOnly: Boolean): String = (if (savesOnly) "Vita3R-saves-" else "Vita3K-backup-") + stamp() + ".zip"
+
     /** Creates the zip in Downloads and returns its name. A failed export leaves no half written file behind. */
     suspend fun exportToDownloads(context: Context): String = withContext(Dispatchers.IO) {
         val storage = storageDir()
-        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-        val name = "Vita3K-backup-$stamp.zip"
-        var count = 0
+        val name = "Vita3K-backup-${stamp()}.zip"
         val target = createDownloadsTarget(context, name)
         var done = false
         try {
-            target.open().use { out ->
-                ZipOutputStream(out.buffered()).use { zip ->
-                    zip.putNextEntry(ZipEntry(MARKER))
-                    zip.write("Vita3R backup\nversion=${NativeLib.getAppVersion()}\ntime=${Date()}\n".toByteArray())
-                    zip.closeEntry()
-                    for (root in roots) {
-                        val file = File(storage, root)
-                        if (!file.exists()) continue
-                        file.walkTopDown().filter { it.isFile }.forEach { f ->
-                            val entry = f.relativeTo(storage).invariantSeparatorsPath
-                            zip.putNextEntry(ZipEntry(entry))
-                            f.inputStream().use { it.copyTo(zip) }
-                            zip.closeEntry()
-                            count++
-                        }
-                    }
-                }
-            }
+            val count = target.open().use { out -> writeZip(out, storage, savesOnly = false) }
             require(count > 0) { "Nothing to back up" }
             target.finish()
             done = true
@@ -68,6 +76,24 @@ internal object BackupManager {
             if (!done) target.discard()
         }
         name
+    }
+
+    /**
+     * Writes the backup to a document the person chose (any provider the system file chooser offers, cloud storage
+     * included). A failed export removes the half written document. Returns the number of files.
+     */
+    suspend fun exportToUri(context: Context, uri: Uri, savesOnly: Boolean): Int = withContext(Dispatchers.IO) {
+        val storage = storageDir()
+        var count = 0
+        try {
+            val out = context.contentResolver.openOutputStream(uri, "wt") ?: error("Cannot write the chosen file")
+            out.use { count = writeZip(it, storage, savesOnly) }
+            require(count > 0) { "Nothing to back up" }
+        } catch (e: Exception) {
+            runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
+            throw e
+        }
+        count
     }
 
     /** True if the last [restore] call already changed files (the app has to restart even if it failed halfway). */
