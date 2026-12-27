@@ -349,8 +349,7 @@ fun AppNavigation(
                     }
                 },
                 onCreateAppShortcut = onCreateAppShortcut,
-                onPrepareGame = onPrepareGame,
-                onInstallTranslation = { entry -> installViewModel.installTranslationFromCatalog(entry) }
+                onPrepareGame = onPrepareGame
             )
         }
 

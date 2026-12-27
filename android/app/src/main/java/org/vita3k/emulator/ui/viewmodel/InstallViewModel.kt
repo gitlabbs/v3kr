@@ -12,7 +12,6 @@ import kotlinx.coroutines.launch
 import org.vita3k.emulator.InstallServiceController
 import org.vita3k.emulator.R
 import org.vita3k.emulator.data.ExtensionInstaller
-import org.vita3k.emulator.data.TranslationCatalog
 import org.vita3k.emulator.data.TranslationInstaller
 import org.vita3k.emulator.data.InstallRepository
 import java.io.File
@@ -243,34 +242,6 @@ class InstallViewModel(application: Application) : AndroidViewModel(application)
         InstallServiceController.clearResult()
         beginInstall(R.string.translation_status_unpacking)
         viewModelScope.launch { runTranslationInstall(path) }
-    }
-
-    /** Downloads a translation of the catalog, checks it and installs it like a picked archive. */
-    fun installTranslationFromCatalog(entry: TranslationCatalog.Entry) {
-        InstallServiceController.clearResult()
-        beginInstall(R.string.translation_status_downloading)
-        viewModelScope.launch {
-            val download = TranslationCatalog.download(getApplication(), entry) { percent -> progress = percent }
-            when (download) {
-                is TranslationCatalog.Download.Failed -> {
-                    installing = false
-                    installResult = InstallResult(
-                        status = InstallResultStatus.ERROR,
-                        message = str(if (download.checksum) R.string.translation_error_checksum else R.string.translation_error_download)
-                    )
-                    completedInstallToken = System.nanoTime()
-                }
-                is TranslationCatalog.Download.Done -> {
-                    statusMessage = str(R.string.translation_status_unpacking)
-                    progress = 0
-                    try {
-                        runTranslationInstall(download.file.path)
-                    } finally {
-                        download.file.delete()
-                    }
-                }
-            }
-        }
     }
 
     private suspend fun runTranslationInstall(path: String) {

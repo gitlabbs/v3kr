@@ -130,8 +130,7 @@ fun AppsListScreen(
     onOpenWelcomeScreen: () -> Unit = {},
     onOpenCustomConfig: (AppInfo) -> Unit = {},
     onCreateAppShortcut: (AppInfo) -> Unit = {},
-    onPrepareGame: (AppInfo) -> Unit = {},
-    onInstallTranslation: (org.vita3k.emulator.data.TranslationCatalog.Entry) -> Unit = {}
+    onPrepareGame: (AppInfo) -> Unit = {}
 ) {
     var showSearchBar by remember { mutableStateOf(false) }
     var showFilterSheet by remember { mutableStateOf(false) }
@@ -478,10 +477,6 @@ fun AppsListScreen(
             onCreateShortcut = {
                 selectedAppForActions = null
                 onCreateAppShortcut(app)
-            },
-            onInstallTranslation = { entry ->
-                selectedAppForActions = null
-                onInstallTranslation(entry)
             },
             onPrepareGame = {
                 selectedAppForActions = null
@@ -1279,26 +1274,13 @@ private fun AppActionsDialog(
     onShowInfo: () -> Unit,
     onCustomConfig: () -> Unit = {},
     onCreateShortcut: () -> Unit = {},
-    onPrepareGame: () -> Unit = {},
-    onInstallTranslation: (org.vita3k.emulator.data.TranslationCatalog.Entry) -> Unit = {}
+    onPrepareGame: () -> Unit = {}
 ) {
     var showDeleteSubmenu by remember { mutableStateOf(false) }
-    var showTranslationCatalog by remember { mutableStateOf(false) }
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     var showRemoveTranslation by remember { mutableStateOf(false) }
     val hasTranslation = remember(app.titleId) { TranslationInstaller.hasTranslation(app.titleId) }
     val translationScope = rememberCoroutineScope()
-
-    if (showTranslationCatalog) {
-        TranslationCatalogDialog(
-            titleId = app.titleId,
-            gameTitle = app.title,
-            onDismiss = { showTranslationCatalog = false },
-            onInstall = { entry ->
-                showTranslationCatalog = false
-                onInstallTranslation(entry)
-            }
-        )
-    }
 
     if (showRemoveTranslation) {
         AlertDialog(
@@ -1388,7 +1370,10 @@ private fun AppActionsDialog(
         )
         AppMenuRow(
             label = stringResource(R.string.translation_catalog_menu),
-            onClick = { showTranslationCatalog = true }
+            onClick = {
+                onDismiss()
+                runCatching { uriHandler.openUri("https://4pda.to/forum/index.php?showtopic=771459") }
+            }
         )
         AppMenuRow(
             label = stringResource(R.string.app_menu_prepare_game),
