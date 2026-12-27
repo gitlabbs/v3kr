@@ -1186,4 +1186,6 @@
     <string name="translation_status_downloading">Скачиваю русификатор…</string>
     <string name="translation_error_download">Русификатор не удалось скачать. Проверьте подключение и повторите.</string>
     <string name="translation_error_checksum">Скачанный файл не совпадает с контрольной суммой (или в списке для него нет суммы), поэтому он не установлен.</string>
+    <string name="translation_catalog_manual">Нет в списке? Скачайте архив из каталога сообщества и установите через «Установка» → «Русификатор».</string>
+    <string name="translation_catalog_open_4pda">Открыть каталог на 4pda</string>
 </resources>

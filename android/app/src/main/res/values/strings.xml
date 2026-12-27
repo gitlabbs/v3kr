@@ -1178,4 +1178,6 @@
     <string name="translation_status_downloading">Downloading the translation…</string>
     <string name="translation_error_download">The translation could not be downloaded. Check the connection and try again.</string>
     <string name="translation_error_checksum">The downloaded file does not match its checksum (or the list has no checksum for it), so it was not installed.</string>
+    <string name="translation_catalog_manual">Not in the list? Download an archive from the community catalog, then install it with Install → Translation.</string>
+    <string name="translation_catalog_open_4pda">Open the catalog on 4pda</string>
 </resources>

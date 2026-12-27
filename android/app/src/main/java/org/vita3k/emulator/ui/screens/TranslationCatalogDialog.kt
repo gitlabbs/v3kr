@@ -17,11 +17,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.vita3k.emulator.R
 import org.vita3k.emulator.data.TranslationCatalog
 import org.vita3k.emulator.ui.components.AlertDialog
+
+private const val COMMUNITY_CATALOG_URL = "https://4pda.to/forum/index.php?showtopic=771459"
 
 /** Translations of the catalog that fit [titleId]; picking one hands it to [onInstall] (download and install). */
 @Composable
@@ -38,6 +41,7 @@ fun TranslationCatalogDialog(
         loading = false
     }
 
+    val uriHandler = LocalUriHandler.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.translation_catalog_title)) },
@@ -68,6 +72,12 @@ fun TranslationCatalogDialog(
                             if (entry.note.isNotBlank()) Text(entry.note, style = MaterialTheme.typography.bodySmall)
                         }
                     }
+                }
+                // translations the list does not have yet: the community catalog, an archive from there is picked by hand
+                // (Install -> Translation) and goes through the same installer
+                Text(stringResource(R.string.translation_catalog_manual), style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { runCatching { uriHandler.openUri(COMMUNITY_CATALOG_URL) } }) {
+                    Text(stringResource(R.string.translation_catalog_open_4pda))
                 }
             }
         },
