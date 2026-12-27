@@ -125,6 +125,75 @@ std::string join_offsets(const std::vector<uint32_t> &offsets) {
     return text;
 }
 
+// The watch list of a game is kept in <cheat folder>/<TITLE_ID>.watch (names, addresses, types, pointer chains), so that
+// it is there at the next start. Frozen values are not kept: addresses of the heap can move, so they are turned on by hand.
+fs::path watch_store_path(EmuEnvState &emuenv) {
+    if (emuenv.io.title_id.empty())
+        return {};
+    return emuenv.cheat_path / (string_utils::toupper(emuenv.io.title_id) + ".watch");
+}
+
+void persist_watch(EmuEnvState &emuenv) {
+    const fs::path path = watch_store_path(emuenv);
+    if (path.empty())
+        return;
+    boost::system::error_code ec;
+    const auto entries = emuenv.cheat.watch.entries();
+    if (entries.empty()) {
+        fs::remove(path, ec);
+        return;
+    }
+    fs::create_directories(emuenv.cheat_path, ec);
+    std::string text = "V3R-WATCH 1\n";
+    for (const auto &entry : entries)
+        text += clean(entry.name) + "\t" + hex(entry.address) + "\t" + std::to_string(static_cast<int>(entry.type)) + "\t"
+            + std::to_string(entry.bytes_size) + "\t" + join_offsets(entry.offsets) + "\n";
+    const fs::path temp = path.string() + ".tmp";
+    {
+        std::ofstream out(temp.string(), std::ios::binary | std::ios::trunc);
+        out << text;
+        if (!out)
+            return;
+    }
+    fs::rename(temp, path, ec);
+}
+
+// Fills an empty list from the file of the game (an empty list never has a file, see persist_watch).
+void restore_watch(EmuEnvState &emuenv) {
+    const fs::path path = watch_store_path(emuenv);
+    if (path.empty() || !emuenv.cheat.watch.entries().empty())
+        return;
+    std::ifstream in(path.string(), std::ios::binary);
+    if (!in)
+        return;
+    std::string line;
+    if (!std::getline(in, line) || line.rfind("V3R-WATCH 1", 0) != 0)
+        return;
+    while (std::getline(in, line)) {
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        std::vector<std::string> parts;
+        std::istringstream stream(line);
+        std::string part;
+        while (std::getline(stream, part, '\t'))
+            parts.push_back(part);
+        if (parts.size() < 4)
+            continue;
+        const long type = std::strtol(parts[2].c_str(), nullptr, 10);
+        if (type < 0 || type > static_cast<long>(cheat::ScanType::bytes))
+            continue;
+        cheat::WatchEntry entry;
+        entry.name = parts[0];
+        entry.address = static_cast<uint32_t>(std::strtoul(parts[1].c_str(), nullptr, 16));
+        entry.type = static_cast<cheat::ScanType>(type);
+        entry.bytes_size = entry.type == cheat::ScanType::bytes ? static_cast<uint32_t>(std::clamp<long>(std::strtol(parts[3].c_str(), nullptr, 10), 1, 4096)) : 0;
+        if (parts.size() > 4)
+            entry.offsets = parse_offsets(parts[4]);
+        if (emuenv.cheat.watch.add(std::move(entry)) == 0)
+            break;
+    }
+}
+
 cheat::JitInvalidate jit_invalidator(EmuEnvState &emuenv) {
     return [&emuenv](uint32_t address, size_t size) { emuenv.kernel.invalidate_jit_cache(address, size); };
 }
@@ -356,6 +425,7 @@ JNIEXPORT jobjectArray JNICALL
 Java_org_vita3k_emulator_NativeLib_cheatWatchList(JNIEnv *env, jclass) {
     std::vector<std::string> lines;
     if (auto *emuenv = running_emu()) {
+        restore_watch(*emuenv);
         for (const auto &entry : emuenv->cheat.watch.entries()) {
             const uint32_t size = cheat::scan_type_bytes(entry.type, entry.bytes_size);
             const auto address = cheat::resolve_watch_address(emuenv->mem, entry);
@@ -388,13 +458,19 @@ Java_org_vita3k_emulator_NativeLib_cheatWatchAdd(JNIEnv *env, jclass, jlong addr
     entry.bytes_size = entry.type == cheat::ScanType::bytes ? static_cast<uint32_t>(std::clamp<jint>(size, 1, 4096)) : 0;
     entry.name = name_str ? jstring_to_string(env, name_str) : std::string();
     entry.offsets = offsets_str ? parse_offsets(jstring_to_string(env, offsets_str)) : std::vector<uint32_t>();
-    return static_cast<jint>(emuenv->cheat.watch.add(std::move(entry)));
+    const auto id = static_cast<jint>(emuenv->cheat.watch.add(std::move(entry)));
+    if (id != 0)
+        persist_watch(*emuenv);
+    return id;
 }
 
 JNIEXPORT jboolean JNICALL
 Java_org_vita3k_emulator_NativeLib_cheatWatchRemove(JNIEnv *, jclass, jint id) {
     auto *emuenv = running_emu();
-    return (emuenv && emuenv->cheat.watch.remove(static_cast<uint32_t>(id))) ? JNI_TRUE : JNI_FALSE;
+    if (!emuenv || !emuenv->cheat.watch.remove(static_cast<uint32_t>(id)))
+        return JNI_FALSE;
+    persist_watch(*emuenv);
+    return JNI_TRUE;
 }
 
 JNIEXPORT jboolean JNICALL
@@ -402,7 +478,10 @@ Java_org_vita3k_emulator_NativeLib_cheatWatchRename(JNIEnv *env, jclass, jint id
     auto *emuenv = running_emu();
     if (!emuenv || !name_str)
         return JNI_FALSE;
-    return emuenv->cheat.watch.rename(static_cast<uint32_t>(id), jstring_to_string(env, name_str)) ? JNI_TRUE : JNI_FALSE;
+    if (!emuenv->cheat.watch.rename(static_cast<uint32_t>(id), jstring_to_string(env, name_str)))
+        return JNI_FALSE;
+    persist_watch(*emuenv);
+    return JNI_TRUE;
 }
 
 // mode: 0 off, 1 exact, 2 at least, 3 at most. The text is the value to keep, ignored when the mode is off.

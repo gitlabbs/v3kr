@@ -793,6 +793,7 @@ private fun SettingsUnsavedChangesDialog(
 ) {
     Dialog(onDismissRequest = onCancel) {
         ApplyDialogDim()
+        org.vita3k.emulator.ui.components.PadWindowKeys()
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,

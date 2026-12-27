@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.*
+import org.vita3k.emulator.ui.components.ModalBottomSheet
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -1458,6 +1459,7 @@ private fun AppMenuDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         ApplyDialogDim()
+        org.vita3k.emulator.ui.components.PadWindowKeys()
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,

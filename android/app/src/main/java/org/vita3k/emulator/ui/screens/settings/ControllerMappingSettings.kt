@@ -291,6 +291,7 @@ private fun BindingCaptureDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         ApplyDialogDim()
+        org.vita3k.emulator.ui.components.PadWindowKeys()
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.extraLarge,

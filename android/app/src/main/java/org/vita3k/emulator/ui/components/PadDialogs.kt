@@ -14,6 +14,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.contentColorFor
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.ui.draw.clip
+import android.view.Gravity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -185,6 +194,62 @@ fun DropdownMenu(
                     .heightIn(max = 420.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(vertical = 8.dp),
+                content = content
+            )
+        }
+    }
+}
+
+/**
+ * Material's ModalBottomSheet lives in a window the gamepad cannot reach. With a gamepad connected the sheet becomes a
+ * dialog at the bottom of the screen (same content, the gamepad moves over it); without one the normal sheet is used.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ModalBottomSheet(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    sheetState: SheetState = androidx.compose.material3.rememberModalBottomSheetState(),
+    containerColor: Color = BottomSheetDefaults.ContainerColor,
+    contentColor: Color = contentColorFor(containerColor),
+    scrimColor: Color = BottomSheetDefaults.ScrimColor,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    if (!BigPicture.padConnected) {
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = onDismissRequest,
+            modifier = modifier,
+            sheetState = sheetState,
+            containerColor = containerColor,
+            contentColor = contentColor,
+            scrimColor = scrimColor,
+            content = content
+        )
+        return
+    }
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        PadWindowKeys()
+        val view = LocalView.current
+        DisposableEffect(view) {
+            val window = ((view as? DialogWindowProvider) ?: (view.parent as? DialogWindowProvider))?.window
+            window?.setGravity(Gravity.BOTTOM)
+            onDispose { }
+        }
+        Surface(
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            color = containerColor,
+            contentColor = contentColor,
+            modifier = modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 560.dp)
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .padding(bottom = 12.dp),
                 content = content
             )
         }

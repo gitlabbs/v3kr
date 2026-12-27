@@ -162,7 +162,7 @@ internal fun HotkeyDialogs() {
     }
 
     HotkeyUi.pending?.let { (action, binding, clash) ->
-        AlertDialog(
+        org.vita3k.emulator.ui.components.AlertDialog(
             onDismissRequest = { HotkeyUi.pending = null },
             title = { Text(stringResource(action.labelRes)) },
             text = { Text(stringResource(R.string.hk_replace_q, stringResource(clash.labelRes))) },
