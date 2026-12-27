@@ -200,7 +200,12 @@ public class Emulator extends SDLActivity
             return args;
 
         // Check for title_id from MainActivity launch
-        String titleId = intent.getStringExtra(EXTRA_TITLE_ID);
+        // external launchers (am start): extra title_id, action LAUNCH_<TITLE_ID>, or "AppStartParameters" as a string "-r,TITLE_ID"
+        String text = intent.getStringExtra(APP_RESTART_PARAMETERS);
+        if (text != null && !text.trim().isEmpty())
+            return text.trim().split("[,\\s]+");
+
+        String titleId = resolveCurrentTitleId(intent);
         if (titleId != null && !titleId.isEmpty())
             return new String[]{"-r", titleId};
 

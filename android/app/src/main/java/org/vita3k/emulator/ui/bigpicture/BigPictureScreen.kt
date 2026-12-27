@@ -299,7 +299,7 @@ private fun BigPictureScreen(
         }
         val m = menuApp
         if (m != null) {
-            val n = 4
+            val n = 5
             when (a) {
                 BigPicture.Act.Up -> menuSel = (menuSel + n - 1) % n
                 BigPicture.Act.Down -> menuSel = (menuSel + 1) % n
@@ -310,7 +310,12 @@ private fun BigPictureScreen(
                         0 -> onLaunch(m)
                         1 -> onPrepare(m)
                         2 -> onInfo(m)
-                        else -> onGameSettings(m)
+                        3 -> onGameSettings(m)
+                        else -> runCatching {
+                            context.startActivity(
+                                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://4pda.to/forum/index.php?showtopic=771459"))
+                            )
+                        }
                     }
                 }
                 else -> {}
@@ -922,7 +927,8 @@ private fun GameMenu(app: AppInfo, sel: Int, ring: Color, onTap: (Int) -> Unit) 
         stringResource(R.string.bp_menu_play),
         stringResource(R.string.bp_menu_prepare),
         stringResource(R.string.bp_menu_info),
-        stringResource(R.string.bp_menu_settings)
+        stringResource(R.string.bp_menu_settings),
+        stringResource(R.string.translation_catalog_menu)
     )
     Box(
         modifier = Modifier
