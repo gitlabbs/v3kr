@@ -26,6 +26,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -80,6 +81,7 @@ fun SaveDataScreen(onBack: () -> Unit) {
     var restartNeeded by remember { mutableStateOf(false) }
     // the backup the chooser is about to receive: true = saves only
     var pendingSavesOnly by remember { mutableStateOf(false) }
+    var autoBackup by remember { mutableStateOf(org.vita3k.emulator.data.AppStorage.autoBackup(context)) }
 
     val msgImported = stringResource(R.string.savedata_imported)
     val msgExported = stringResource(R.string.savedata_exported)
@@ -319,6 +321,21 @@ fun SaveDataScreen(onBack: () -> Unit) {
                         enabled = !busy,
                         modifier = Modifier.weight(1f)
                     ) { Text(stringResource(R.string.backup_saves_only)) }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = stringResource(R.string.backup_auto),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(checked = autoBackup, onCheckedChange = {
+                        autoBackup = it
+                        org.vita3k.emulator.data.AppStorage.setAutoBackup(context, it)
+                    })
                 }
                 Text(
                     text = stringResource(R.string.backup_to_hint),

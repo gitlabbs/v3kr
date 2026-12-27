@@ -96,6 +96,45 @@ internal object BackupManager {
         count
     }
 
+    private const val AUTO_KEEP = 5
+    private const val AUTO_INTERVAL_MS = 20L * 60 * 60 * 1000
+
+    /** Folder of the automatic backups, next to the "vita" folder (kept when the app data is cleared from inside the app). */
+    fun autoBackupDir(): File = File(storageDir(), "backups")
+
+    /**
+     * Saves-only backup at most once in ~20 hours, the newest [AUTO_KEEP] are kept. Never throws: a backup that cannot be
+     * made must not stop the app from starting.
+     */
+    suspend fun autoBackupIfDue(context: Context) = withContext(Dispatchers.IO) {
+        try {
+            if (!AppStorage.autoBackup(context)) return@withContext
+            val now = System.currentTimeMillis()
+            if (now - AppStorage.lastAutoBackup(context) < AUTO_INTERVAL_MS) return@withContext
+            val storage = storageDir()
+            if (!File(storage, "vita/ux0/user").isDirectory) return@withContext
+            val dir = autoBackupDir().apply { mkdirs() }
+            val target = File(dir, "auto-saves-${stamp()}.zip")
+            val temp = File(dir, target.name + ".tmp")
+            val count = try {
+                temp.outputStream().use { writeZip(it, storage, savesOnly = true) }
+            } catch (e: Exception) {
+                temp.delete()
+                throw e
+            }
+            if (count <= 0 || !temp.renameTo(target)) {
+                temp.delete()
+                return@withContext
+            }
+            AppStorage.setLastAutoBackup(context, now)
+            dir.listFiles { f -> f.name.startsWith("auto-saves-") && f.name.endsWith(".zip") }
+                ?.sortedByDescending { it.name }
+                ?.drop(AUTO_KEEP)
+                ?.forEach { it.delete() }
+        } catch (_: Exception) {
+        }
+    }
+
     /** True if the last [restore] call already changed files (the app has to restart even if it failed halfway). */
     @Volatile
     var restoreTouchedFiles = false

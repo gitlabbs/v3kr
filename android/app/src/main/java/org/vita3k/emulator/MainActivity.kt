@@ -155,6 +155,7 @@ class MainActivity : AppCompatActivity() {
     // the saved PKGj queue goes on only after the permission dialogs are closed (the PKGj screen would cover them)
     private fun resumeAfterStartupPermissions() {
         if (isFinishing || isDestroyed) return
+        lifecycleScope.launch { org.vita3k.emulator.data.BackupManager.autoBackupIfDue(applicationContext) }
         resumePkgjQueueIfAny()
     }
 
