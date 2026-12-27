@@ -70,6 +70,7 @@ internal fun rememberSettingsSearchEntries(
         add(entry(SettingsCategory.Gpu, R.string.settings_gpu_fsr_sharpness, R.string.settings_gpu_fsr_sharpness_desc))
         add(entry(SettingsCategory.Gpu, R.string.settings_gpu_resolution, R.string.settings_gpu_resolution_desc))
         add(entry(SettingsCategory.Gpu, R.string.settings_gpu_anisotropic, R.string.settings_gpu_anisotropic_desc))
+        add(entry(SettingsCategory.Gpu, R.string.settings_gpu_vblank_rate, R.string.settings_gpu_vblank_rate_desc))
         add(entry(SettingsCategory.Gpu, R.string.settings_gpu_export_textures, R.string.settings_gpu_export_textures_desc))
         add(entry(SettingsCategory.Gpu, R.string.settings_gpu_texture_format, R.string.settings_gpu_texture_format_desc, keywords = "png dds export textures"))
         add(entry(SettingsCategory.Gpu, R.string.settings_gpu_import_textures, R.string.settings_gpu_import_textures_desc))

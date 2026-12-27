@@ -52,6 +52,7 @@ struct EmulatorConfigFields {
     jfieldID memoryMapping = nullptr;
     jfieldID vSync = nullptr;
     jfieldID anisotropicFiltering = nullptr;
+    jfieldID vblankRate = nullptr;
     jfieldID asyncPipelineCompilation = nullptr;
     jfieldID adaptiveResolution = nullptr;
     jfieldID frameGeneration = nullptr;
@@ -147,6 +148,7 @@ EmulatorConfigFields resolve_config_fields(JNIEnv *env) {
     fields.memoryMapping = env->GetFieldID(fields.cls, "memoryMapping", "Ljava/lang/String;");
     fields.vSync = env->GetFieldID(fields.cls, "vSync", "Z");
     fields.anisotropicFiltering = env->GetFieldID(fields.cls, "anisotropicFiltering", "I");
+    fields.vblankRate = env->GetFieldID(fields.cls, "vblankRate", "I");
     fields.asyncPipelineCompilation = env->GetFieldID(fields.cls, "asyncPipelineCompilation", "Z");
     fields.adaptiveResolution = env->GetFieldID(fields.cls, "adaptiveResolution", "Z");
     fields.frameGeneration = env->GetFieldID(fields.cls, "frameGeneration", "Z");
@@ -337,6 +339,7 @@ void fill_config_object(JNIEnv *env, jobject obj, const EmulatorConfigFields &fi
     }
     env->SetBooleanField(obj, fields.vSync, current_config.v_sync);
     env->SetIntField(obj, fields.anisotropicFiltering, static_cast<jint>(current_config.anisotropic_filtering));
+    env->SetIntField(obj, fields.vblankRate, static_cast<jint>(current_config.vblank_rate));
     env->SetBooleanField(obj, fields.asyncPipelineCompilation, current_config.async_pipeline_compilation);
     env->SetBooleanField(obj, fields.adaptiveResolution, current_config.adaptive_resolution);
     env->SetBooleanField(obj, fields.frameGeneration, current_config.frame_generation);
@@ -489,6 +492,7 @@ void read_config_object(JNIEnv *env, jobject obj, const EmulatorConfigFields &fi
     }
     current_config.v_sync = env->GetBooleanField(obj, fields.vSync) != JNI_FALSE;
     current_config.anisotropic_filtering = static_cast<int>(env->GetIntField(obj, fields.anisotropicFiltering));
+    current_config.vblank_rate = static_cast<int>(env->GetIntField(obj, fields.vblankRate));
     current_config.async_pipeline_compilation = env->GetBooleanField(obj, fields.asyncPipelineCompilation) != JNI_FALSE;
     current_config.adaptive_resolution = env->GetBooleanField(obj, fields.adaptiveResolution) != JNI_FALSE;
     current_config.frame_generation = env->GetBooleanField(obj, fields.frameGeneration) != JNI_FALSE;

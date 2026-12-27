@@ -49,6 +49,7 @@ void copy_global_to_current(Config::CurrentConfig &current, const Config &cfg) {
     current.memory_mapping = cfg.memory_mapping;
     current.v_sync = cfg.v_sync;
     current.anisotropic_filtering = cfg.anisotropic_filtering;
+    current.vblank_rate = cfg.vblank_rate;
     current.async_pipeline_compilation = cfg.async_pipeline_compilation;
     current.adaptive_resolution = cfg.adaptive_resolution;
     current.frame_generation = cfg.frame_generation;
@@ -104,6 +105,7 @@ void copy_current_to_global(Config &cfg, const Config::CurrentConfig &current) {
     cfg.memory_mapping = current.memory_mapping;
     cfg.v_sync = current.v_sync;
     cfg.anisotropic_filtering = current.anisotropic_filtering;
+    cfg.vblank_rate = current.vblank_rate;
     cfg.async_pipeline_compilation = current.async_pipeline_compilation;
     cfg.adaptive_resolution = current.adaptive_resolution;
     cfg.frame_generation = current.frame_generation;
@@ -219,6 +221,7 @@ bool load_custom_config(Config::CurrentConfig &out, const fs::path &config_path,
         out.memory_mapping = gpu.attribute("memory-mapping").as_string();
         out.v_sync = gpu.attribute("v-sync").as_bool();
         out.anisotropic_filtering = gpu.attribute("anisotropic-filtering").as_int();
+        out.vblank_rate = gpu.attribute("vblank-rate").as_int(60);
         out.async_pipeline_compilation = gpu.attribute("async-pipeline-compilation").as_bool();
         out.adaptive_resolution = gpu.attribute("adaptive-resolution-auto").as_bool(true);
         out.frame_generation = gpu.attribute("frame-generation").as_bool(true);
@@ -317,6 +320,7 @@ bool save_custom_config(const Config::CurrentConfig &cc, const fs::path &config_
     gpu_child.append_attribute("memory-mapping") = cc.memory_mapping.c_str();
     gpu_child.append_attribute("v-sync") = cc.v_sync;
     gpu_child.append_attribute("anisotropic-filtering") = cc.anisotropic_filtering;
+    gpu_child.append_attribute("vblank-rate") = cc.vblank_rate;
     gpu_child.append_attribute("async-pipeline-compilation") = cc.async_pipeline_compilation;
     gpu_child.append_attribute("adaptive-resolution-auto") = cc.adaptive_resolution;
     gpu_child.append_attribute("frame-generation") = cc.frame_generation;

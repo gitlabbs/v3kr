@@ -172,6 +172,7 @@ using PhysicalKeyCode = input::PhysicalKeyCode;
     code(float, "fsr-sharpness", 0.9f, fsr_sharpness)                                                   \
     code(bool, "v-sync", true, v_sync)                                                                  \
     code(int, "anisotropic-filtering", 1, anisotropic_filtering)                                        \
+    code(int, "vblank-rate", 60, vblank_rate)                                                           \
     code(bool, "texture-cache", true, texture_cache)                                                    \
     code(bool, "async-pipeline-compilation", true, async_pipeline_compilation)                          \
     code(bool, "adaptive-resolution-auto", true, adaptive_resolution)                                       \

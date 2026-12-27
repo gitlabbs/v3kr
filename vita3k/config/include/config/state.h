@@ -86,6 +86,8 @@ struct Config {
         std::string memory_mapping = VITA3K_DEFAULT_MEMORY_MAPPING;
         bool v_sync = true;
         int anisotropic_filtering = 1;
+        // emulated screen refresh rate (vblanks per second): 30/45/60/75/90/120
+        int vblank_rate = 60;
         bool async_pipeline_compilation = true;
         bool adaptive_resolution = true;
         bool frame_generation = true;

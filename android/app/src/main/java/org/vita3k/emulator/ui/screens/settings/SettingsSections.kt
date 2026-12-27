@@ -808,6 +808,18 @@ private fun GpuSettingsSection(
                 help = anisotropicHelp,
                 onShowHelp = onShowHelp
             )
+            val vblankOptions = listOf("30 Гц", "45 Гц", "60 Гц", "75 Гц", "90 Гц", "120 Гц")
+            val vblankValues = listOf(30, 45, 60, 75, 90, 120)
+            val vblankTitle = stringResource(R.string.settings_gpu_vblank_rate)
+            val vblankHelp = helpEntry(vblankTitle, stringResource(R.string.settings_gpu_vblank_rate_desc))
+            SettingsChoiceField(
+                title = vblankTitle,
+                options = vblankOptions,
+                selectedIndex = vblankValues.indexOf(cfg.vblankRate).let { if (it < 0) 2 else it },
+                onSelect = { index -> onUpdate { vblankRate = vblankValues[index] } },
+                help = vblankHelp,
+                onShowHelp = onShowHelp
+            )
         }
 
         SettingsSectionCard(

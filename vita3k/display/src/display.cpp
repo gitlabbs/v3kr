@@ -169,7 +169,7 @@ static void vblank_sync_thread(EmuEnvState &emuenv) {
                     // only display the UI/common dialog at 30 fps
                     // this is necessary so that the command buffer processing doesn't get starved
                     // with vsync enabled and a screen with a refresh rate of 60Hz or less
-                    if (display.vblank_count % 2 == 0) {
+                    if (display.vblank_count % std::max(1, display.vblank_hz.load() / 30) == 0) {
                         emuenv.renderer->should_display = true;
                         emuenv.renderer->command_buffer_queue.wake();
                     }
@@ -214,7 +214,7 @@ static void vblank_sync_thread(EmuEnvState &emuenv) {
         if (emuenv.cfg.hang_dump_seconds > 0) {
             static uint64_t next_forced_dump_vblank = 0;
             const uint64_t vblanks_now = emuenv.display.vblank_count.load();
-            const uint64_t period = static_cast<uint64_t>(emuenv.cfg.hang_dump_seconds) * 60;
+            const uint64_t period = static_cast<uint64_t>(emuenv.cfg.hang_dump_seconds) * static_cast<uint64_t>(std::max(1, emuenv.display.vblank_hz.load()));
             if (period > 0 && vblanks_now >= next_forced_dump_vblank && !emuenv.kernel.is_threads_paused()) {
                 next_forced_dump_vblank = vblanks_now + period;
                 LOG_ERROR("PERIODIC THREAD DUMP (hang-dump-seconds={}) — vblank {}", emuenv.cfg.hang_dump_seconds, vblanks_now);
@@ -269,8 +269,10 @@ static void vblank_sync_thread(EmuEnvState &emuenv) {
                     emuenv.renderer->progress_counter.load(), emuenv.renderer->wait_last_kind.load(), now_ms - emuenv.renderer->wait_last_epoch_ms.load(),
                     emuenv.renderer->wait_fences_pending.load(), now_ms - emuenv.renderer->last_mem_transition_epoch_ms.load());
             };
-            const uint64_t setframe = emuenv.display.last_setframe_vblank_count.load();
-            const uint64_t vblanks = emuenv.display.vblank_count.load();
+            // watchdog thresholds are expressed in 60 Hz vblanks: rescale to the configured refresh rate
+            const uint64_t hz_scale_num = 60, hz_scale_den = static_cast<uint64_t>(std::max(1, emuenv.display.vblank_hz.load()));
+            const uint64_t setframe = emuenv.display.last_setframe_vblank_count.load() * hz_scale_num / hz_scale_den;
+            const uint64_t vblanks = emuenv.display.vblank_count.load() * hz_scale_num / hz_scale_den;
             // vblank_count restarts at 0 each game session (DisplayState::deinit); these statics outlive it, so reset them with it
             if (vblanks < last_seen_vblanks) {
                 last_dumped_setframe = ~0ull;
@@ -528,10 +530,11 @@ static void vblank_sync_thread(EmuEnvState &emuenv) {
         }
 
         const auto time_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-        const auto time_left = VBLANK_PERIOD_NS - (time_ns % VBLANK_PERIOD_NS);
+        const int64_t period_ns = VBLANK_PERIOD_NS * 60 / std::clamp(display.vblank_hz.load(), 30, 144);
+        const auto time_left = period_ns - (time_ns % period_ns);
         if (display.fps_hack) {
-            if (time_left > VBLANK_PERIOD_NS / 2) {
-                std::this_thread::sleep_for(std::chrono::nanoseconds(time_left - VBLANK_PERIOD_NS / 2));
+            if (time_left > period_ns / 2) {
+                std::this_thread::sleep_for(std::chrono::nanoseconds(time_left - period_ns / 2));
                 wake_half_vblank_waiters(display);
             }
             const auto now_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count();

@@ -23,6 +23,7 @@ class EmulatorConfig {
     @JvmField var memoryMapping: String = "page-table"
     @JvmField var vSync: Boolean = true
     @JvmField var anisotropicFiltering: Int = 1
+    @JvmField var vblankRate: Int = 60
     @JvmField var asyncPipelineCompilation: Boolean = true
     @JvmField var adaptiveResolution: Boolean = true
     @JvmField var frameGeneration: Boolean = true
@@ -120,6 +121,7 @@ class EmulatorConfig {
         config.memoryMapping = memoryMapping
         config.vSync = vSync
         config.anisotropicFiltering = anisotropicFiltering
+        config.vblankRate = vblankRate
         config.asyncPipelineCompilation = asyncPipelineCompilation
         config.adaptiveResolution = adaptiveResolution
         config.frameGeneration = frameGeneration
@@ -209,6 +211,7 @@ class EmulatorConfig {
             memoryMapping == other.memoryMapping &&
             vSync == other.vSync &&
             anisotropicFiltering == other.anisotropicFiltering &&
+            vblankRate == other.vblankRate &&
             asyncPipelineCompilation == other.asyncPipelineCompilation &&
             adaptiveResolution == other.adaptiveResolution &&
             frameGeneration == other.frameGeneration &&
@@ -295,6 +298,7 @@ class EmulatorConfig {
         result = 31 * result + memoryMapping.hashCode()
         result = 31 * result + vSync.hashCode()
         result = 31 * result + anisotropicFiltering
+        result = 31 * result + vblankRate
         result = 31 * result + asyncPipelineCompilation.hashCode()
         result = 31 * result + adaptiveResolution.hashCode()
         result = 31 * result + frameGeneration.hashCode()

@@ -86,6 +86,9 @@ struct DisplayState {
     // or run twice as fast (if they only rely on these function calls for their timings)
     bool fps_hack = false;
 
+    // emulated refresh rate in vblanks per second (30/45/60/75/90/120)
+    std::atomic<int> vblank_hz = 60;
+
     // should contain the list of sync objects / swapchain images (in the order they appear in the cycle)
     std::vector<PredictedDisplayFrame> predicted_frames;
     // position in the predicted_frame cycle (the -1 is needed)
