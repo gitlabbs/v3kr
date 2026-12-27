@@ -808,7 +808,7 @@ private fun GpuSettingsSection(
                 help = anisotropicHelp,
                 onShowHelp = onShowHelp
             )
-            val vblankOptions = listOf("30 Гц", "45 Гц", "60 Гц", "75 Гц", "90 Гц", "120 Гц")
+            val vblankOptions = listOf("30 FPS", "45 FPS", "60 FPS", "75 FPS", "90 FPS", "120 FPS")
             val vblankValues = listOf(30, 45, 60, 75, 90, 120)
             val vblankTitle = stringResource(R.string.settings_gpu_vblank_rate)
             val vblankHelp = helpEntry(vblankTitle, stringResource(R.string.settings_gpu_vblank_rate_desc))
