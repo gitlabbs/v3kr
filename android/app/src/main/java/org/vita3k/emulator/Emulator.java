@@ -125,7 +125,7 @@ public class Emulator extends SDLActivity
     private ImagePathResultCallback pendingImagePathCallback;
 
     private static final String EXTRA_VIA_MAIN = "via_main";
-    private static final java.util.regex.Pattern TITLE_ID_PATTERN = java.util.regex.Pattern.compile("[A-Z]{4}[0-9]{5}");
+    private static final java.util.regex.Pattern TITLE_ID_PATTERN = java.util.regex.Pattern.compile("(?<![A-Z0-9])[A-Z]{4}[0-9]{5}(?![0-9])");
 
     /**
      * Title id asked for by a third-party launcher (Beacon, Daijisho...): extra title_id, action LAUNCH_<ID>,

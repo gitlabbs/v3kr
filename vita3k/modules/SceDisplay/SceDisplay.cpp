@@ -189,7 +189,8 @@ EXPORT(int, sceDisplayGetPrimaryHead) {
 
 EXPORT(SceInt32, sceDisplayGetRefreshRate, float *pFps) {
     TRACY_FUNC(sceDisplayGetRefreshRate, pFps);
-    *pFps = 59.94005f;
+    // 59.94 Hz at the default rate; the configured frame-rate setting scales it
+    *pFps = 59.94005f * static_cast<float>(emuenv.display.vblank_hz.load()) / 60.0f;
     return 0;
 }
 

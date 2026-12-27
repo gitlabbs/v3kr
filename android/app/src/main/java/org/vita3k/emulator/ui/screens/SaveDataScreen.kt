@@ -80,7 +80,7 @@ fun SaveDataScreen(onBack: () -> Unit) {
     var confirmRestore by remember { mutableStateOf<android.net.Uri?>(null) }
     var restartNeeded by remember { mutableStateOf(false) }
     // the backup the chooser is about to receive: true = saves only
-    var pendingSavesOnly by remember { mutableStateOf(false) }
+    var pendingSavesOnly by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var autoBackup by remember { mutableStateOf(org.vita3k.emulator.data.AppStorage.autoBackup(context)) }
 
     val msgImported = stringResource(R.string.savedata_imported)

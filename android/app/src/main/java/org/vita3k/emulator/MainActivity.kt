@@ -155,12 +155,14 @@ class MainActivity : AppCompatActivity() {
     // the saved PKGj queue goes on only after the permission dialogs are closed (the PKGj screen would cover them)
     private fun resumeAfterStartupPermissions() {
         if (isFinishing || isDestroyed) return
-        lifecycleScope.launch { org.vita3k.emulator.data.BackupManager.autoBackupIfDue(applicationContext) }
+        // not together with a game started by a launcher: the game would write its saves while they are packed
+        if (externalLaunchId == null)
+            lifecycleScope.launch { org.vita3k.emulator.data.BackupManager.autoBackupIfDue(applicationContext) }
         // a game asked for by a third-party launcher (Beacon...) starts like a tap on it in the list
         val external = externalLaunchId
         if (external != null) {
             externalLaunchId = null
-            if (runCatching { launchApp(external, external) }.isSuccess) return
+            if (runCatching { launchWithShaderBackup(external, external) }.isSuccess) return
         }
         resumePkgjQueueIfAny()
     }
