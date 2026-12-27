@@ -1055,7 +1055,7 @@
     <string name="faq_pause_title">Pause menu</string>
     <string name="faq_pause_body">Opens with the hotkey (by default SELECT, then START) or the Xbox / Guide button, and closes with the same. Inside, move with the D-pad or left stick, A selects, B goes back. The hints at the bottom use the layout chosen in Big Picture.</string>
     <string name="faq_screens_title">Normal app screens</string>
-    <string name="faq_screens_body">Outside Big Picture the gamepad works like a remote: the D-pad or left stick moves the focus, A presses, B goes back. This also applies in dialogs, settings, and the saves, users and install screens. File and folder pickers are drawn by Android itself, so their controls depend on the system. Text fields still need the system keyboard.</string>
+    <string name="faq_screens_body">Outside Big Picture the gamepad works like a remote: the D-pad or left stick moves the focus, A presses, B goes back. This also applies in dialogs, settings, and the saves, users and install screens. Menus and bottom sheets open as dialogs you can move through with the gamepad. In the app's own file and folder picker the D-pad moves, A opens a folder or picks a file, B goes up. In a text field A opens the on-screen gamepad keyboard (the system keyboard is still available by touch).</string>
     <string name="faq_capture_title">On-screen photo and video buttons</string>
     <string name="faq_capture_body">The round buttons over the game are hidden with the “On-screen photo and video buttons” switch in settings (general and Big Picture). The screenshot (hold SELECT) and recording (hold START) work without these buttons too.</string>
     <string name="picker_title_file">Choose a file</string>
