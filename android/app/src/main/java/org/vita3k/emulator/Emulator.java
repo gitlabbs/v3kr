@@ -504,6 +504,8 @@ public class Emulator extends SDLActivity
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (isControllerSource(event.getSource()) && event.getAction() == KeyEvent.ACTION_DOWN)
             noteInputMode(padKindOf(event.getDevice()));
+        // text fields of the pause menu (cheats) go read-only while the gamepad was the last device used
+        org.vita3k.emulator.ui.components.PadInput.INSTANCE.noteKey(event);
         // SELECT/START releases are always booked first: the keyboard or the pause menu may swallow the event
         // afterwards and the hotkey state would stay "held" for good
         if (event.getAction() == KeyEvent.ACTION_UP && handleGamepadHotkeys(event))
@@ -580,6 +582,8 @@ public class Emulator extends SDLActivity
     public boolean dispatchTouchEvent(MotionEvent event) {
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN)
             noteInputMode("touch");
+        // a touch gives the phone keyboard back to the text fields (the flag is shared with the launcher and was never reset here)
+        org.vita3k.emulator.ui.components.PadInput.INSTANCE.noteTouch(event);
         return super.dispatchTouchEvent(event);
     }
 
