@@ -665,6 +665,8 @@ Summary restore(KernelState &kernel, MemState &mem) {
             ctx.cpu_registers[15] -= 4; // back onto the svc of the import stub: the call is issued again
             ++rewound;
         }
+        if (rec.status == static_cast<int>(ThreadStatus::wait) && rec.wait_kind == "cond")
+            t->restore_cond_reentry.store(true);
         const std::lock_guard<std::mutex> tl(t->mutex);
         load_context(*t->cpu, ctx);
         clear_exclusive(*t->cpu);

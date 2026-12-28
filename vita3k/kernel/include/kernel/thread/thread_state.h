@@ -191,6 +191,10 @@ struct ThreadState {
     void release_pause();
 
     // Stop-the-world support: distinct from suspend()/vm_suspended so they cannot cancel each other
+    // set by a save-state load for a thread that was waiting on a condition variable: the repeated wait must not demand
+    // (or release) the associated mutex, because the snapshot already holds it released
+    std::atomic<bool> restore_cond_reentry{ false };
+
     void request_world_stop();
     bool wait_world_stopped(std::chrono::steady_clock::time_point deadline);
     bool resume_from_world();

@@ -2024,7 +2024,8 @@ int condvar_wait(KernelState &kernel, MemState &mem, const char *export_name, Sc
         return RET_ERROR(SCE_KERNEL_ERROR_UNKNOWN_THREAD_ID);
 
     const int delete_mutex_error = static_cast<int>(weight == SyncWeight::Light ? SCE_KERNEL_ERROR_WAIT_DELETE_LW_MUTEX : SCE_KERNEL_ERROR_WAIT_DELETE_MUTEX);
-    if (const MutexPtr &assoc = condvar->associated_mutex) {
+    const bool reentry = thread->restore_cond_reentry.exchange(false);
+    if (const MutexPtr &assoc = condvar->associated_mutex; assoc && !reentry) {
         std::unique_lock<std::mutex> assoc_lock(assoc->mutex);
         if (assoc->deleted.load(std::memory_order_relaxed))
             return kernel_refuse(export_name, "wait on a cond whose mutex was deleted", delete_mutex_error);
@@ -2054,8 +2055,10 @@ int condvar_wait(KernelState &kernel, MemState &mem, const char *export_name, Sc
     if (condvar->associated_mutex && condvar->associated_mutex->deleted.load(std::memory_order_relaxed))
         return kernel_refuse(export_name, "wait on a cond whose mutex was deleted", delete_mutex_error);
 
-    if (auto error = mutex_unlock_impl(kernel, mem, export_name, thread_id, 1, condvar->associated_mutex))
-        return error;
+    if (!reentry) {
+        if (auto error = mutex_unlock_impl(kernel, mem, export_name, thread_id, 1, condvar->associated_mutex))
+            return error;
+    }
 
     std::unique_lock<std::mutex> thread_lock(thread->mutex);
     thread->update_status(ThreadStatus::wait, ThreadStatus::run);
