@@ -100,6 +100,30 @@ bool page_allocated(const MemState &mem, uint32_t page) {
 }
 
 
+// The renderer's guest thread can sit inside sceGxmDisplayQueueAddEntry waiting for the display-queue thread to take an entry.
+// Stopping everybody at once then deadlocks (the queue thread parks first, the renderer thread never leaves the call).
+// So: stop everything except the display-queue thread, and stop that one last.
+int stop_world_ordered(KernelState &kernel, std::chrono::milliseconds budget) {
+    ThreadStatePtr queue_thread;
+    {
+        const std::lock_guard<std::mutex> lock(kernel.mutex);
+        for (const auto &entry : kernel.threads) {
+            if (entry.second && entry.second->name == "SceGxmDisplayQueue") {
+                queue_thread = entry.second;
+                break;
+            }
+        }
+    }
+    int not_parked = kernel.stop_world(queue_thread ? queue_thread->id : 0, budget);
+    if (queue_thread) {
+        kernel.world_stopped_threads.push_back(queue_thread);
+        queue_thread->request_world_stop();
+        if (!queue_thread->wait_world_stopped(std::chrono::steady_clock::now() + budget))
+            ++not_parked;
+    }
+    return not_parked;
+}
+
 // the threads that stayed in "run" after a world stop: what they are doing and in which call
 std::string unparked_report(KernelState &kernel) {
     std::vector<ThreadStatePtr> all;
@@ -212,7 +236,7 @@ Summary take(KernelState &kernel, MemState &mem) {
     for (;;) {
     ++attempts;
     fresh.threads.clear();
-    not_parked = kernel.stop_world(0, std::chrono::milliseconds(800));
+    not_parked = stop_world_ordered(kernel, std::chrono::milliseconds(800));
     stopped = std::chrono::steady_clock::now();
     blocked_details.clear();
     std::vector<ThreadStatePtr> stuck;
@@ -438,7 +462,7 @@ Summary restore(KernelState &kernel, MemState &mem) {
     std::string unparked;
     for (;;) {
         ++attempts;
-        not_parked = kernel.stop_world(0, std::chrono::milliseconds(800));
+        not_parked = stop_world_ordered(kernel, std::chrono::milliseconds(800));
         if (not_parked == 0 || attempts >= 8)
             break;
         unparked = unparked_report(kernel);
