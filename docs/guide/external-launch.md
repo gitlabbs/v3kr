@@ -35,3 +35,9 @@ TITLE_ID — код игры из списка Vita3R (в карточке иг�
     am start -n org.vita3k.redux/org.vita3k.emulator.MainActivity --es AppStartParameters {file_path}
 
 Файл читается первыми 4 КБ; для `content://` нужно, чтобы лаунчер выдал права на чтение (обычно он это делает).
+
+Проверенная пользователем команда для Beacon (даёт права на чтение файла-ярлыка):
+
+    am start -n org.vita3k.redux/org.vita3k.emulator.MainActivity -a android.intent.action.VIEW -d {file_uri} -t "*/*" --grant-read-uri-permission
+
+Игра, запущенная таким способом, после выхода возвращает в лаунчер (а не в главное меню Vita3R).

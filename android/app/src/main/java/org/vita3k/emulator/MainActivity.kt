@@ -44,10 +44,17 @@ class MainActivity : AppCompatActivity() {
     private val emulatorLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {
-        if (appsListViewModel.initialized) {
+        if (launchedFromOutside) {
+            // the game was started by a third-party launcher (Beacon...): after it ends go back there, not to the menu
+            launchedFromOutside = false
+            finishAffinity()
+        } else if (appsListViewModel.initialized) {
             appsListViewModel.reloadAppsList()
         }
     }
+
+    // set when the game was started through an outside launcher intent
+    private var launchedFromOutside = false
 
     // the backup shader cache (Download/Vita3R/ShaderCache), see ShaderCacheVault
     private val vaultScope: CoroutineScope = MainScope()
@@ -162,7 +169,10 @@ class MainActivity : AppCompatActivity() {
         val external = externalLaunchId
         if (external != null) {
             externalLaunchId = null
-            if (runCatching { launchWithShaderBackup(external, external) }.isSuccess) return
+            if (runCatching { launchWithShaderBackup(external, external) }.isSuccess) {
+                launchedFromOutside = true
+                return
+            }
         }
         resumePkgjQueueIfAny()
     }
