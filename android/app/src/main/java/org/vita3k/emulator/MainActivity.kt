@@ -213,7 +213,7 @@ class MainActivity : AppCompatActivity() {
 
         // unfinished PKGj downloads (saved queue) continue by themselves when the app is opened
         // (after the permission requests, see askStartupPermissions)
-        externalLaunchId = Emulator.externalTitleId(intent)
+        externalLaunchId = Emulator.externalTitleId(this, intent)
         if (savedInstanceState == null && (externalLaunchId != null || (!pkgjResumeChecked && intent?.action == Intent.ACTION_MAIN))) {
             pkgjResumeChecked = true
             Handler(Looper.getMainLooper()).postDelayed({

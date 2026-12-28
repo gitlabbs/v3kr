@@ -131,7 +131,7 @@ public class Emulator extends SDLActivity
      * Title id asked for by a third-party launcher (Beacon, Daijisho...): extra title_id, action LAUNCH_<ID>,
      * or any text / text-array extra that holds an id such as PCSE00277 ("-r PCSE00277", "-r,PCSE00277", "PCSE00277").
      */
-    public static String externalTitleId(Intent intent) {
+    public static String externalTitleId(Context context, Intent intent) {
         if (intent == null)
             return null;
         String direct = intent.getStringExtra(EXTRA_TITLE_ID);
@@ -143,32 +143,84 @@ public class Emulator extends SDLActivity
             if (TITLE_ID_PATTERN.matcher(id).matches())
                 return id;
         }
+
+        // every text the launcher passed: the extras and the data uri
+        java.util.ArrayList<String> texts = new java.util.ArrayList<>();
         Bundle extras = intent.getExtras();
         if (extras != null) {
             try {
                 for (String key : extras.keySet()) {
                     Object value = extras.get(key);
-                    String text = null;
                     if (value instanceof String)
-                        text = (String) value;
+                        texts.add((String) value);
                     else if (value instanceof String[])
-                        text = android.text.TextUtils.join(" ", (String[]) value);
+                        texts.add(android.text.TextUtils.join(" ", (String[]) value));
                     else if (value instanceof java.util.ArrayList)
-                        text = android.text.TextUtils.join(" ", (java.util.ArrayList<?>) value);
-                    if (text == null)
-                        continue;
-                    java.util.regex.Matcher m = TITLE_ID_PATTERN.matcher(text);
-                    if (m.find())
-                        return m.group();
+                        texts.add(android.text.TextUtils.join(" ", (java.util.ArrayList<?>) value));
                 }
             } catch (Exception ignored) {
             }
         }
         android.net.Uri data = intent.getData();
-        if (data != null) {
-            java.util.regex.Matcher m = TITLE_ID_PATTERN.matcher(data.toString());
+        if (data != null)
+            texts.add(data.toString());
+        if (intent.getClipData() != null) {
+            for (int i = 0; i < intent.getClipData().getItemCount(); i++) {
+                android.net.Uri u = intent.getClipData().getItemAt(i).getUri();
+                if (u != null)
+                    texts.add(u.toString());
+            }
+        }
+
+        // 1) the id in the text or in the file name: ".../PCSE00277.psvita", "content://.../PCSE00277.txt"
+        for (String text : texts) {
+            java.util.regex.Matcher m = TITLE_ID_PATTERN.matcher(android.net.Uri.decode(text));
             if (m.find())
                 return m.group();
+        }
+        // 2) the id inside a small text file the launcher points to (a shortcut file such as "Undertale.psvita")
+        for (String text : texts) {
+            String id = titleIdFromFile(context, text);
+            if (id != null)
+                return id;
+        }
+        return null;
+    }
+
+    /** reads the first bytes of a file given as a path, file:// or content:// and looks for a title id in them */
+    private static String titleIdFromFile(Context context, String text) {
+        if (context == null || text == null)
+            return null;
+        for (String part : text.trim().split("\\s+(?=/|content://|file://)|\\s*,\\s*(?=/|content://|file://)")) {
+            String source = part.trim();
+            if (source.length() > 1 && (source.charAt(0) == '"' || source.charAt(0) == '\''))
+                source = source.substring(1, source.length() - 1);
+            java.io.InputStream in = null;
+            try {
+                if (source.startsWith("content://"))
+                    in = context.getContentResolver().openInputStream(android.net.Uri.parse(source));
+                else if (source.startsWith("file://"))
+                    in = new java.io.FileInputStream(new java.io.File(android.net.Uri.parse(source).getPath()));
+                else if (source.startsWith("/"))
+                    in = new java.io.FileInputStream(new java.io.File(source));
+                if (in == null)
+                    continue;
+                byte[] buffer = new byte[4096];
+                int n = in.read(buffer);
+                if (n <= 0)
+                    continue;
+                java.util.regex.Matcher m = TITLE_ID_PATTERN.matcher(new String(buffer, 0, n, java.nio.charset.StandardCharsets.UTF_8));
+                if (m.find())
+                    return m.group();
+            } catch (Exception ignored) {
+            } finally {
+                if (in != null) {
+                    try {
+                        in.close();
+                    } catch (java.io.IOException ignored) {
+                    }
+                }
+            }
         }
         return null;
     }
@@ -282,7 +334,7 @@ public class Emulator extends SDLActivity
         // a third-party launcher started this activity directly in a fresh process: go through the main screen,
         // which does the whole normal start (permissions, storage, app list) and then launches the game the usual way
         if (!getIntent().getBooleanExtra(EXTRA_VIA_MAIN, false) && !NativeLib.INSTANCE.isInitialized()) {
-            final String external = externalTitleId(getIntent());
+            final String external = externalTitleId(this, getIntent());
             if (external != null) {
                 Intent forward = new Intent(this, MainActivity.class);
                 forward.setAction(Intent.ACTION_MAIN);
