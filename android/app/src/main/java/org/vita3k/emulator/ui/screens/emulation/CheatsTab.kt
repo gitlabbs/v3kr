@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -43,7 +45,7 @@ import kotlinx.coroutines.withContext
 import org.vita3k.emulator.NativeLib
 import org.vita3k.emulator.R
 import org.vita3k.emulator.Emulator
-import org.vita3k.emulator.ui.components.PadKeyboardHost
+import org.vita3k.emulator.ui.components.PadKeyboardDialog
 
 // The value types, in the order of cheat::ScanType.
 private const val TYPE_BYTES = 9
@@ -249,17 +251,28 @@ private fun StateExperiment() {
     }
 }
 
-/** a field that takes the value from the pad's own keyboard (A) or the system one (touch) */
+/** a field that takes its value from the app's own keyboard (touch or pad): the phone keyboard never opens in the pause menu */
 @Composable
 private fun ValueField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    PadKeyboardHost(value, onChange, label) { padMod, readOnly ->
+    var open by remember { mutableStateOf(false) }
+    Box(modifier) {
         OutlinedTextField(
             value = value,
-            onValueChange = onChange,
-            readOnly = readOnly,
+            onValueChange = {},
+            readOnly = true,
             label = { Text(label) },
             singleLine = true,
-            modifier = padMod.then(modifier)
+            modifier = Modifier.fillMaxWidth().focusProperties { canFocus = false }
+        )
+        // the tap target: focusable for the pad (A presses it), the text field under it never takes focus
+        Box(Modifier.matchParentSize().clickable { open = true })
+    }
+    if (open) {
+        PadKeyboardDialog(
+            initial = value,
+            title = label,
+            onDone = { onChange(it); open = false },
+            onCancel = { open = false }
         )
     }
 }

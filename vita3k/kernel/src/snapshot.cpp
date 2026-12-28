@@ -99,6 +99,28 @@ bool page_allocated(const MemState &mem, uint32_t page) {
 }
 
 
+// the threads that stayed in "run" after a world stop: what they are doing and in which call
+std::string unparked_report(KernelState &kernel) {
+    std::vector<ThreadStatePtr> all;
+    {
+        const std::lock_guard<std::mutex> lock(kernel.mutex);
+        for (const auto &entry : kernel.threads) {
+            if (entry.second)
+                all.push_back(entry.second);
+        }
+    }
+    std::string out;
+    for (const auto &t : all) {
+        const std::lock_guard<std::mutex> tl(t->mutex);
+        if (t->status != ThreadStatus::run)
+            continue;
+        const char *import = import_name(t->last_import_nid);
+        out += fmt::format("\n  '{}' ({}): в вызове HLE={}, последний вызов {} (NID 0x{:08X}), lr вызова 0x{:08X}; {}", t->name, t->id,
+            t->inside_hle() ? "да" : "нет", import ? import : "?", t->last_import_nid, t->last_import_lr, t->describe_suspend_state());
+    }
+    return out;
+}
+
 template <typename Table>
 std::vector<typename Table::mapped_type> list_objects(KernelState &kernel, Table &table) {
     std::vector<typename Table::mapped_type> out;
@@ -189,7 +211,7 @@ Summary take(KernelState &kernel, MemState &mem) {
     for (;;) {
     ++attempts;
     fresh.threads.clear();
-    not_parked = kernel.stop_world(0, std::chrono::milliseconds(400));
+    not_parked = kernel.stop_world(0, std::chrono::milliseconds(800));
     stopped = std::chrono::steady_clock::now();
     blocked_details.clear();
     std::vector<ThreadStatePtr> stuck;
@@ -262,10 +284,10 @@ Summary take(KernelState &kernel, MemState &mem) {
     for (const auto &t : stuck)
         blocked_details += "\n" + t->log_stack_traceback();
 
-    if (not_parked == 0 || attempts >= 4)
+    if (not_parked == 0 || attempts >= 8)
         break;
     kernel.resume_world();
-    std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    std::this_thread::sleep_for(std::chrono::milliseconds(120 + 40 * attempts));
     }
 
     // ---- memory ----
@@ -377,14 +399,18 @@ Summary restore(KernelState &kernel, MemState &mem) {
 
     int not_parked = 0;
     int attempts = 0;
+    std::string unparked;
     for (;;) {
         ++attempts;
-        not_parked = kernel.stop_world(0, std::chrono::milliseconds(400));
-        if (not_parked == 0 || attempts >= 4)
+        not_parked = kernel.stop_world(0, std::chrono::milliseconds(800));
+        if (not_parked == 0 || attempts >= 8)
             break;
+        unparked = unparked_report(kernel);
         kernel.resume_world();
-        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+        std::this_thread::sleep_for(std::chrono::milliseconds(120 + 40 * attempts));
     }
+    if (not_parked != 0)
+        unparked = unparked_report(kernel);
     const auto stopped = std::chrono::steady_clock::now();
 
     const auto refuse = [&](const std::string &why, bool changed) {
@@ -397,7 +423,7 @@ Summary restore(KernelState &kernel, MemState &mem) {
     };
 
     if (not_parked != 0)
-        return refuse(fmt::format("{} поток(ов) не остановились за {} попыток", not_parked, attempts), false);
+        return refuse(fmt::format("{} поток(ов) не остановились за {} попыток:{}", not_parked, attempts, unparked), false);
 
     // ---- can this snapshot still be put back? (nothing is changed here) ----
     std::map<SceUID, ThreadStatePtr> now;
