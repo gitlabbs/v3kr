@@ -3,6 +3,7 @@
 
 #include <cpu/functions.h>
 #include <kernel/state.h>
+#include <nids/functions.h>
 #include <kernel/thread/thread_state.h>
 #include <mem/ptr.h>
 #include <mem/state.h>
@@ -14,6 +15,7 @@
 #include <cstring>
 #include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include <fmt/format.h>
@@ -88,8 +90,17 @@ Summary take(KernelState &kernel, MemState &mem) {
     const auto start = std::chrono::steady_clock::now();
     Held fresh;
 
-    const int not_parked = kernel.stop_world(0, std::chrono::milliseconds(800));
-    const auto stopped = std::chrono::steady_clock::now();
+    // a thread can be inside a host call that waits for another guest thread (which is parked by the stop): try several times
+    int not_parked = 0;
+    int attempts = 0;
+    std::chrono::steady_clock::time_point stopped;
+    std::string blocked_details;
+    for (;;) {
+    ++attempts;
+    fresh.threads.clear();
+    not_parked = kernel.stop_world(0, std::chrono::milliseconds(400));
+    stopped = std::chrono::steady_clock::now();
+    blocked_details.clear();
 
     // ---- threads ----
     {
@@ -116,7 +127,11 @@ Summary take(KernelState &kernel, MemState &mem) {
                 }
                 if (t->status == ThreadStatus::run) {
                     rec.restorable = false;
-                    rec.verdict = "не остановился";
+                    const char *import = import_name(rec.last_import_nid);
+                    rec.verdict = fmt::format("не остановился: в вызове HLE={}, последний вызов {} (NID 0x{:08X}), lr вызова 0x{:08X}, r0-r3={:X} {:X} {:X} {:X}; {}",
+                        rec.inside_hle ? "да" : "нет", import ? import : "?", rec.last_import_nid, t->last_import_lr,
+                        read_reg(*t->cpu, 0), read_reg(*t->cpu, 1), read_reg(*t->cpu, 2), read_reg(*t->cpu, 3), t->describe_suspend_state());
+                    blocked_details += "\n" + t->log_stack_traceback();
                 } else if (t->status == ThreadStatus::wait) {
                     if (known_wait_kind(rec.wait_kind)) {
                         rec.verdict = "ждёт: " + rec.wait_kind + " (перезапуск вызова возможен)";
@@ -134,10 +149,16 @@ Summary take(KernelState &kernel, MemState &mem) {
         }
     }
 
+    if (not_parked == 0 || attempts >= 4)
+        break;
+    kernel.resume_world();
+    std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    }
+
     // ---- memory ----
     uint64_t allocated_pages = 0;
     bool too_large = false;
-    {
+    if (not_parked == 0) {
         const uint32_t total = total_pages(mem);
         const std::lock_guard<std::mutex> lock(mem.generation_mutex);
         for (uint32_t page = 1; page < total;) {
@@ -202,15 +223,15 @@ Summary take(KernelState &kernel, MemState &mem) {
     out.ok = (not_parked == 0) && !too_large;
     out.report = fmt::format(
         "Снимок состояния (эксперимент): {}\n"
-        "Остановка потоков: {} мс, не остановилось: {}\n"
+        "Остановка потоков: {} мс, попыток {}, не остановилось: {}\n"
         "Память: {} МБ выделено, скопировано {} МБ{}; копирование {} мс\n"
         "Потоков: {}, из них мешают восстановлению: {}\n"
         "Объекты: семафоры {}, мьютексы {} (lw {}), флаги {}, условные {} (lw {}), таймеры {}, события {}, rwlock {}, msgpipe {}, колбэки {}, модули {}\n"
-        "Потоки:{}",
-        out.ok ? "удался" : "НЕ удался", ms(start, stopped), not_parked,
+        "Потоки:{}{}",
+        out.ok ? "удался" : "НЕ удался", ms(start, stopped), attempts, not_parked,
         allocated_pages * page_size >> 20, fresh.bytes >> 20, too_large ? " (превышен предел 640 МБ)" : "", ms(stopped, done),
         fresh.threads.size(), blockers,
-        sema, mtx, lwmtx, evf, cond, lwcond, tmr, evt, rw, pipe, cb, modules, lines);
+        sema, mtx, lwmtx, evf, cond, lwcond, tmr, evt, rw, pipe, cb, modules, lines, blocked_details);
     LOG_INFO("[STATE] {}", out.report);
 
     if (out.ok) {
