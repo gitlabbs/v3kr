@@ -101,6 +101,7 @@ Summary take(KernelState &kernel, MemState &mem) {
     not_parked = kernel.stop_world(0, std::chrono::milliseconds(400));
     stopped = std::chrono::steady_clock::now();
     blocked_details.clear();
+    std::vector<ThreadStatePtr> stuck;
 
     // ---- threads ----
     {
@@ -131,7 +132,7 @@ Summary take(KernelState &kernel, MemState &mem) {
                     rec.verdict = fmt::format("не остановился: в вызове HLE={}, последний вызов {} (NID 0x{:08X}), lr вызова 0x{:08X}, r0-r3={:X} {:X} {:X} {:X}; {}",
                         rec.inside_hle ? "да" : "нет", import ? import : "?", rec.last_import_nid, t->last_import_lr,
                         read_reg(*t->cpu, 0), read_reg(*t->cpu, 1), read_reg(*t->cpu, 2), read_reg(*t->cpu, 3), t->describe_suspend_state());
-                    blocked_details += "\n" + t->log_stack_traceback();
+                    stuck.push_back(t); // traceback later: it takes kernel.mutex (find_module_by_addr), which is held here
                 } else if (t->status == ThreadStatus::wait) {
                     if (known_wait_kind(rec.wait_kind)) {
                         rec.verdict = "ждёт: " + rec.wait_kind + " (перезапуск вызова возможен)";
@@ -148,6 +149,9 @@ Summary take(KernelState &kernel, MemState &mem) {
             fresh.threads.push_back(std::move(rec));
         }
     }
+
+    for (const auto &t : stuck)
+        blocked_details += "\n" + t->log_stack_traceback();
 
     if (not_parked == 0 || attempts >= 4)
         break;
