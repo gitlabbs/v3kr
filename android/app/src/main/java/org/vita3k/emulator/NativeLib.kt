@@ -227,6 +227,8 @@ object NativeLib {
     external fun cheatScanCancel()
     /** experimental (save states, phase 0): takes an in-memory snapshot and returns the report */
     external fun stateDebugSnapshot(): String
+    external fun stateDebugRestore(): String
+    external fun stateDebugHas(): Boolean
     external fun stateDebugDiscard()
     external fun cheatScanUndo(): Boolean
     external fun cheatScanClear()

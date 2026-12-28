@@ -208,15 +208,20 @@ internal fun CheatsTab(activity: Emulator) {
 private fun StateExperiment() {
     val context = LocalContext.current
     var report by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
+    // 0 = idle, 1 = taking a snapshot, 2 = loading it
+    var busy by remember { mutableStateOf(0) }
+    var hasSnapshot by remember { mutableStateOf(false) }
     Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.state_experiment_title), fontWeight = FontWeight.Bold)
             Text(stringResource(R.string.state_experiment_text), style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(enabled = !busy, onClick = {
-                    busy = true
+                OutlinedButton(enabled = busy == 0, onClick = {
+                    busy = 1
                 }) { Text(stringResource(R.string.state_experiment_take)) }
+                OutlinedButton(enabled = busy == 0 && hasSnapshot, onClick = {
+                    busy = 2
+                }) { Text(stringResource(R.string.state_experiment_load)) }
                 if (report != null) {
                     OutlinedButton(onClick = {
                         val send = Intent(Intent.ACTION_SEND).apply {
@@ -231,10 +236,16 @@ private fun StateExperiment() {
         }
     }
     LaunchedEffect(busy) {
-        if (busy) {
-            report = withContext(Dispatchers.IO) { NativeLib.stateDebugSnapshot() }
-            busy = false
+        if (busy != 0) {
+            report = withContext(Dispatchers.IO) {
+                if (busy == 1) NativeLib.stateDebugSnapshot() else NativeLib.stateDebugRestore()
+            }
+            hasSnapshot = withContext(Dispatchers.IO) { NativeLib.stateDebugHas() }
+            busy = 0
         }
+    }
+    LaunchedEffect(Unit) {
+        hasSnapshot = withContext(Dispatchers.IO) { NativeLib.stateDebugHas() }
     }
 }
 

@@ -3,8 +3,10 @@
 
 #include <cpu/functions.h>
 #include <kernel/state.h>
+#include <kernel/sync_primitives.h>
 #include <nids/functions.h>
 #include <kernel/thread/thread_state.h>
+#include <mem/functions.h>
 #include <mem/ptr.h>
 #include <mem/state.h>
 #include <util/log.h>
@@ -13,6 +15,8 @@
 #include <atomic>
 #include <chrono>
 #include <cstring>
+#include <map>
+#include <set>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -44,12 +48,31 @@ struct ThreadRecord {
     uint32_t sp = 0;
     uint32_t lr = 0;
     bool restorable = true;
+    bool has_ctx = false;
+    bool rewind = false; //!< waiting inside an import stub: the call can be issued again from the svc
+    CPUContext ctx;
     std::string verdict;
+};
+
+struct RwState {
+    int32_t lock_count = 0;
+    SceUID writer = 0;
+    std::map<SceUID, int32_t> read_holds;
+};
+
+struct Objects {
+    bool valid = false;
+    std::map<SceUID, int> sema, evf;
+    std::map<SceUID, std::pair<int, SceUID>> mutex, lwmutex; //!< lock count, owner
+    std::map<SceUID, RwState> rw;
+    std::map<SceUID, uint32_t> event_pattern;
+    std::set<SceUID> condvars, lwcondvars, timers, msgpipes;
 };
 
 struct Held {
     std::vector<Chunk> chunks;
     std::vector<ThreadRecord> threads;
+    Objects objects;
     uint64_t bytes = 0;
 };
 
@@ -67,16 +90,84 @@ const char *status_name(ThreadStatus status) {
     }
 }
 
-bool known_wait_kind(const std::string &kind) {
-    return kind == "sema" || kind == "evf" || kind == "mutex" || kind == "cond" || kind == "event" || kind == "rwlock";
-}
-
 uint32_t total_pages(const MemState &mem) {
     return static_cast<uint32_t>(std::min<size_t>(mem.allocator.max_offset, 0x100000000ull / page_size));
 }
 
 bool page_allocated(const MemState &mem, uint32_t page) {
     return mem.allocator.free_slot_count(page, page + 1) == 0;
+}
+
+
+template <typename Table>
+std::vector<typename Table::mapped_type> list_objects(KernelState &kernel, Table &table) {
+    std::vector<typename Table::mapped_type> out;
+    const std::lock_guard<std::mutex> lock(kernel.mutex);
+    for (auto &entry : table)
+        out.push_back(entry.second);
+    return out;
+}
+
+template <typename Table>
+std::set<SceUID> uids_of(KernelState &kernel, Table &table) {
+    std::set<SceUID> out;
+    const std::lock_guard<std::mutex> lock(kernel.mutex);
+    for (auto &entry : table)
+        out.insert(entry.first);
+    return out;
+}
+
+void capture_objects(KernelState &kernel, Objects &o) {
+    for (const auto &x : list_objects(kernel, kernel.semaphores)) {
+        const std::lock_guard<std::mutex> lock(x->mutex);
+        o.sema[x->uid] = x->val;
+    }
+    for (const auto &x : list_objects(kernel, kernel.eventflags)) {
+        const std::lock_guard<std::mutex> lock(x->mutex);
+        o.evf[x->uid] = x->flags;
+    }
+    for (const auto &x : list_objects(kernel, kernel.mutexes)) {
+        const std::lock_guard<std::mutex> lock(x->mutex);
+        o.mutex[x->uid] = { x->lock_count, x->owner_id };
+    }
+    for (const auto &x : list_objects(kernel, kernel.lwmutexes)) {
+        const std::lock_guard<std::mutex> lock(x->mutex);
+        o.lwmutex[x->uid] = { x->lock_count, x->owner_id };
+    }
+    for (const auto &x : list_objects(kernel, kernel.rwlocks)) {
+        const std::lock_guard<std::mutex> lock(x->mutex);
+        RwState st;
+        st.lock_count = x->lock_count;
+        st.writer = x->writer ? x->writer->id : 0;
+        st.read_holds = x->read_holds;
+        o.rw[x->uid] = std::move(st);
+    }
+    for (const auto &x : list_objects(kernel, kernel.simple_events)) {
+        const std::lock_guard<std::mutex> lock(x->mutex);
+        o.event_pattern[x->uid] = x->pattern;
+    }
+    o.condvars = uids_of(kernel, kernel.condvars);
+    o.lwcondvars = uids_of(kernel, kernel.lwcondvars);
+    o.timers = uids_of(kernel, kernel.timers);
+    o.msgpipes = uids_of(kernel, kernel.msgpipes);
+    o.valid = true;
+}
+
+std::string missing_ids(const std::set<SceUID> &now, const std::set<SceUID> &saved, const char *what) {
+    std::string out;
+    for (const SceUID uid : saved) {
+        if (!now.count(uid))
+            out += fmt::format(" {}#{}", what, uid);
+    }
+    return out;
+}
+
+template <typename Map>
+std::set<SceUID> keys_of(const Map &m) {
+    std::set<SceUID> out;
+    for (const auto &e : m)
+        out.insert(e.first);
+    return out;
 }
 
 } // namespace
@@ -134,14 +225,32 @@ Summary take(KernelState &kernel, MemState &mem) {
                         read_reg(*t->cpu, 0), read_reg(*t->cpu, 1), read_reg(*t->cpu, 2), read_reg(*t->cpu, 3), t->describe_suspend_state());
                     stuck.push_back(t); // traceback later: it takes kernel.mutex (find_module_by_addr), which is held here
                 } else if (t->status == ThreadStatus::wait) {
-                    if (known_wait_kind(rec.wait_kind)) {
-                        rec.verdict = "ждёт: " + rec.wait_kind + " (перезапуск вызова возможен)";
+                    const char *import = import_name(rec.last_import_nid);
+                    const std::string what = !rec.wait_kind.empty() ? rec.wait_kind : std::string(import ? import : "?");
+                    if (t->cpu) {
+                        rec.ctx = save_context(*t->cpu);
+                        rec.has_ctx = true;
+                        uint32_t stub[2] = {};
+                        if (rec.pc >= 8 && !(rec.ctx.cpsr & 0x20) && debug_safe_copy_guest(mem, rec.pc - 4, stub, sizeof(stub)) && stub[0] == 0xEF000000u && stub[1] == 0xE1A0F00Eu)
+                            rec.rewind = true;
+                    }
+                    if (rec.rewind) {
+                        rec.verdict = "ждёт: " + what + " (вызов можно выполнить заново)";
                     } else {
                         rec.restorable = false;
-                        rec.verdict = fmt::format("ждёт неизвестным способом (последний вызов NID 0x{:08X}, вид '{}')", rec.last_import_nid, rec.wait_kind);
+                        rec.verdict = fmt::format("ждёт: {}, но это не заглушка импорта - заново вызвать нельзя (NID 0x{:08X})", what, rec.last_import_nid);
                     }
                 } else if (t->status == ThreadStatus::suspend) {
-                    rec.verdict = rec.inside_hle ? "остановлен внутри вызова HLE" : "остановлен в коде игры";
+                    if (t->cpu) {
+                        rec.ctx = save_context(*t->cpu);
+                        rec.has_ctx = true;
+                    }
+                    if (rec.inside_hle) {
+                        rec.restorable = false;
+                        rec.verdict = "остановлен внутри вызова HLE";
+                    } else {
+                        rec.verdict = "остановлен в коде игры";
+                    }
                 } else {
                     rec.verdict = "не запущен";
                 }
@@ -194,6 +303,9 @@ Summary take(KernelState &kernel, MemState &mem) {
         }
     }
 
+    if (not_parked == 0 && !too_large)
+        capture_objects(kernel, fresh.objects);
+
     kernel.resume_world();
     const auto done = std::chrono::steady_clock::now();
 
@@ -244,6 +356,245 @@ Summary take(KernelState &kernel, MemState &mem) {
     }
     busy.store(false);
     return out;
+}
+
+Summary restore(KernelState &kernel, MemState &mem) {
+    Summary out;
+    if (busy.exchange(true)) {
+        out.report = "Снимок или загрузка уже выполняется";
+        return out;
+    }
+    struct Release {
+        ~Release() { busy.store(false); }
+    } release;
+    const std::lock_guard<std::mutex> held_lock(held_mutex);
+    if (!held.objects.valid || held.chunks.empty()) {
+        out.report = "Загрузка снимка: сначала сделайте снимок";
+        return out;
+    }
+    const auto start = std::chrono::steady_clock::now();
+    const auto ms = [](auto a, auto b) { return std::chrono::duration_cast<std::chrono::milliseconds>(b - a).count(); };
+
+    int not_parked = 0;
+    int attempts = 0;
+    for (;;) {
+        ++attempts;
+        not_parked = kernel.stop_world(0, std::chrono::milliseconds(400));
+        if (not_parked == 0 || attempts >= 4)
+            break;
+        kernel.resume_world();
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    }
+    const auto stopped = std::chrono::steady_clock::now();
+
+    const auto refuse = [&](const std::string &why, bool changed) {
+        kernel.resume_world();
+        out.ok = false;
+        out.report = fmt::format("Загрузка снимка (эксперимент): НЕ выполнена\nПричина: {}\n{}", why,
+            changed ? "Игра могла быть затронута: ожидания потоков были прерваны." : "Память и регистры не изменялись.");
+        LOG_WARN("[STATE] {}", out.report);
+        return out;
+    };
+
+    if (not_parked != 0)
+        return refuse(fmt::format("{} поток(ов) не остановились за {} попыток", not_parked, attempts), false);
+
+    // ---- can this snapshot still be put back? (nothing is changed here) ----
+    std::map<SceUID, ThreadStatePtr> now;
+    {
+        const std::lock_guard<std::mutex> lock(kernel.mutex);
+        for (const auto &entry : kernel.threads) {
+            if (entry.second)
+                now[entry.first] = entry.second;
+        }
+    }
+    std::set<SceUID> saved_ids;
+    for (const auto &rec : held.threads) {
+        saved_ids.insert(rec.id);
+        if (!now.count(rec.id))
+            return refuse(fmt::format("поток '{}' ({}) уже завершён", rec.name, rec.id), false);
+    }
+    for (const auto &entry : now) {
+        if (!saved_ids.count(entry.first))
+            return refuse(fmt::format("после снимка создан поток '{}' ({})", entry.second->name, entry.first), false);
+    }
+    for (const auto &rec : held.threads) {
+        if (rec.status == static_cast<int>(ThreadStatus::dormant)) {
+            const auto &t = now[rec.id];
+            const std::lock_guard<std::mutex> tl(t->mutex);
+            if (t->status != ThreadStatus::dormant)
+                return refuse(fmt::format("поток '{}' ({}) был неактивен, а теперь запущен", rec.name, rec.id), false);
+        } else if (!rec.restorable || !rec.has_ctx) {
+            return refuse(fmt::format("поток '{}' ({}) нельзя вернуть: {}", rec.name, rec.id, rec.verdict), false);
+        }
+    }
+    {
+        const Objects &o = held.objects;
+        std::string gone;
+        gone += missing_ids(uids_of(kernel, kernel.semaphores), keys_of(o.sema), "семафор");
+        gone += missing_ids(uids_of(kernel, kernel.eventflags), keys_of(o.evf), "флаг");
+        gone += missing_ids(uids_of(kernel, kernel.mutexes), keys_of(o.mutex), "мьютекс");
+        gone += missing_ids(uids_of(kernel, kernel.lwmutexes), keys_of(o.lwmutex), "lw-мьютекс");
+        gone += missing_ids(uids_of(kernel, kernel.rwlocks), keys_of(o.rw), "rwlock");
+        gone += missing_ids(uids_of(kernel, kernel.simple_events), keys_of(o.event_pattern), "событие");
+        gone += missing_ids(uids_of(kernel, kernel.condvars), o.condvars, "условная");
+        gone += missing_ids(uids_of(kernel, kernel.lwcondvars), o.lwcondvars, "lw-условная");
+        gone += missing_ids(uids_of(kernel, kernel.timers), o.timers, "таймер");
+        gone += missing_ids(uids_of(kernel, kernel.msgpipes), o.msgpipes, "msgpipe");
+        if (!gone.empty())
+            return refuse("после снимка удалены объекты ядра:" + gone, false);
+    }
+    {
+        const std::lock_guard<std::mutex> lock(mem.generation_mutex);
+        for (const auto &chunk : held.chunks) {
+            const uint32_t first = chunk.base / page_size;
+            const uint32_t count = static_cast<uint32_t>(chunk.data.size() / page_size);
+            for (uint32_t i = 0; i < count; ++i) {
+                if (!page_allocated(mem, first + i))
+                    return refuse(fmt::format("страница памяти 0x{:08X} освобождена после снимка", (first + i) * page_size), false);
+            }
+        }
+    }
+
+    // ---- end every wait; the woken threads run back to the loop and park again ----
+    std::string stuck;
+    bool parked = false;
+    const auto wake_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(4);
+    for (int round = 0;; ++round) {
+        stuck.clear();
+        for (const auto &rec : held.threads) {
+            if (rec.status == static_cast<int>(ThreadStatus::dormant))
+                continue;
+            const auto &t = now[rec.id];
+            const std::lock_guard<std::mutex> tl(t->mutex);
+            if (t->status != ThreadStatus::suspend || t->inside_hle())
+                stuck += fmt::format(" {}({})", rec.name, rec.id);
+        }
+        if (stuck.empty()) {
+            parked = true;
+            break;
+        }
+        if (std::chrono::steady_clock::now() > wake_deadline)
+            break;
+        abort_all_waits(kernel);
+        if (round >= 1) {
+            // waits that are not on a kernel object (audio output, delay): wake them directly
+            for (const auto &rec : held.threads) {
+                const auto &t = now[rec.id];
+                const std::lock_guard<std::mutex> tl(t->mutex);
+                if (t->status == ThreadStatus::wait)
+                    t->update_status(ThreadStatus::run, ThreadStatus::wait);
+            }
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(30));
+    }
+    if (!parked)
+        return refuse("потоки не вернулись из ожиданий:" + stuck, true);
+    const auto woken = std::chrono::steady_clock::now();
+
+    // ---- put everything back ----
+    uint64_t restored_bytes = 0;
+    {
+        const std::lock_guard<std::mutex> lock(mem.generation_mutex);
+        for (const auto &chunk : held.chunks) {
+            const uint32_t first = chunk.base / page_size;
+            const uint32_t count = static_cast<uint32_t>(chunk.data.size() / page_size);
+            for (uint32_t i = 0; i < count; ++i)
+                std::memcpy(Ptr<uint8_t>((first + i) * page_size).get(mem), chunk.data.data() + size_t(i) * page_size, page_size);
+            restored_bytes += chunk.data.size();
+        }
+    }
+    const auto memory_done = std::chrono::steady_clock::now();
+
+    size_t objects_restored = 0;
+    {
+        const Objects &o = held.objects;
+        for (const auto &x : list_objects(kernel, kernel.semaphores)) {
+            const auto it = o.sema.find(x->uid);
+            if (it == o.sema.end())
+                continue;
+            const std::lock_guard<std::mutex> lock(x->mutex);
+            x->val = it->second;
+            ++objects_restored;
+        }
+        for (const auto &x : list_objects(kernel, kernel.eventflags)) {
+            const auto it = o.evf.find(x->uid);
+            if (it == o.evf.end())
+                continue;
+            const std::lock_guard<std::mutex> lock(x->mutex);
+            x->flags = it->second;
+            ++objects_restored;
+        }
+        const auto restore_mutexes = [&](auto &table, const std::map<SceUID, std::pair<int, SceUID>> &saved) {
+            for (const auto &x : list_objects(kernel, table)) {
+                const auto it = saved.find(x->uid);
+                if (it == saved.end())
+                    continue;
+                const auto owner = it->second.second ? now.find(it->second.second) : now.end();
+                const std::lock_guard<std::mutex> lock(x->mutex);
+                x->lock_count = it->second.first;
+                x->owner_id = it->second.second;
+                x->owner = owner != now.end() ? owner->second : nullptr;
+                ++objects_restored;
+            }
+        };
+        restore_mutexes(kernel.mutexes, o.mutex);
+        restore_mutexes(kernel.lwmutexes, o.lwmutex);
+        for (const auto &x : list_objects(kernel, kernel.rwlocks)) {
+            const auto it = o.rw.find(x->uid);
+            if (it == o.rw.end())
+                continue;
+            const auto writer = it->second.writer ? now.find(it->second.writer) : now.end();
+            const std::lock_guard<std::mutex> lock(x->mutex);
+            x->lock_count = it->second.lock_count;
+            x->writer = writer != now.end() ? writer->second : nullptr;
+            x->read_holds = it->second.read_holds;
+            ++objects_restored;
+        }
+        for (const auto &x : list_objects(kernel, kernel.simple_events)) {
+            const auto it = o.event_pattern.find(x->uid);
+            if (it == o.event_pattern.end())
+                continue;
+            const std::lock_guard<std::mutex> lock(x->mutex);
+            x->pattern = it->second;
+            ++objects_restored;
+        }
+    }
+
+    size_t contexts = 0, rewound = 0;
+    for (const auto &rec : held.threads) {
+        if (rec.status == static_cast<int>(ThreadStatus::dormant) || !rec.has_ctx)
+            continue;
+        const auto &t = now[rec.id];
+        CPUContext ctx = rec.ctx;
+        if (rec.status == static_cast<int>(ThreadStatus::wait)) {
+            ctx.cpu_registers[15] -= 4; // back onto the svc of the import stub: the call is issued again
+            ++rewound;
+        }
+        const std::lock_guard<std::mutex> tl(t->mutex);
+        load_context(*t->cpu, ctx);
+        clear_exclusive(*t->cpu);
+        ++contexts;
+    }
+
+    kernel.resume_world();
+    const auto done = std::chrono::steady_clock::now();
+
+    out.ok = true;
+    out.report = fmt::format(
+        "Загрузка снимка (эксперимент): выполнена\n"
+        "Остановка {} мс (попыток {}), прерывание ожиданий {} мс, память {} МБ за {} мс, всего {} мс\n"
+        "Потоков возвращено: {}, из них ожидавших (вызов повторён): {}\n"
+        "Объектов ядра с возвращённым состоянием: {}",
+        ms(start, stopped), attempts, ms(stopped, woken), restored_bytes >> 20, ms(woken, memory_done), ms(start, done),
+        contexts, rewound, objects_restored);
+    LOG_INFO("[STATE] {}", out.report);
+    return out;
+}
+
+bool has_snapshot() {
+    const std::lock_guard<std::mutex> lock(held_mutex);
+    return held.objects.valid && !held.chunks.empty();
 }
 
 void discard() {

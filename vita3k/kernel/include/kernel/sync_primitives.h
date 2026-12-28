@@ -18,6 +18,7 @@
 #pragma once
 
 #include <atomic>
+#include <string>
 #include <kernel/thread/thread_data_queue.h>
 #include <kernel/types.h>
 #include <util/byte_ring_buffer.h>
@@ -284,3 +285,7 @@ SceSize msgpipe_send(KernelState &kernel, const char *export_name, SceUID thread
 SceInt32 msgpipe_delete(KernelState &kernel, const char *export_name, SceUID thread_id, SceUID msgpipe_id);
 
 int kernel_refuse(const char *export_name, const char *what, int error);
+
+// Vita3R save states: ends every wait on every kernel object with an error (as a delete would). The waiters return to their run loop at once.
+// Returns the names of the woken threads.
+std::string abort_all_waits(KernelState &kernel);

@@ -31,6 +31,7 @@
 #include <map>
 #include <mutex>
 #include <set>
+#include <type_traits>
 #include <thread>
 #include <util/lock_and_find.h>
 #include <util/log.h>
@@ -358,6 +359,47 @@ static std::string wake_waiters(WaitingThreadQueuePtr &queue, const int error, F
 
 static std::string wake_waiters(WaitingThreadQueuePtr &queue, const int error) {
     return wake_waiters(queue, error, [](const WaitingThreadData &) {});
+}
+
+std::string abort_all_waits(KernelState &kernel) {
+    std::string woken;
+    const auto sweep = [&](auto &table) {
+        std::vector<typename std::decay_t<decltype(table)>::mapped_type> objects;
+        {
+            const std::lock_guard<std::mutex> lock(kernel.mutex);
+            for (auto &entry : table)
+                objects.push_back(entry.second);
+        }
+        for (const auto &object : objects) {
+            const std::lock_guard<std::mutex> lock(object->mutex);
+            if (object->waiting_threads)
+                woken += wake_waiters(object->waiting_threads, SCE_KERNEL_ERROR_WAIT_DELETE);
+        }
+    };
+    sweep(kernel.simple_events);
+    sweep(kernel.timers);
+    sweep(kernel.semaphores);
+    sweep(kernel.condvars);
+    sweep(kernel.lwcondvars);
+    sweep(kernel.mutexes);
+    sweep(kernel.lwmutexes);
+    sweep(kernel.rwlocks);
+    sweep(kernel.eventflags);
+
+    std::vector<MsgPipePtr> pipes;
+    {
+        const std::lock_guard<std::mutex> lock(kernel.mutex);
+        for (auto &entry : kernel.msgpipes)
+            pipes.push_back(entry.second);
+    }
+    for (const auto &pipe : pipes) {
+        const std::lock_guard<std::mutex> lock(pipe->mutex);
+        if (pipe->senders)
+            woken += wake_waiters(pipe->senders, SCE_KERNEL_ERROR_WAIT_DELETE);
+        if (pipe->receivers)
+            woken += wake_waiters(pipe->receivers, SCE_KERNEL_ERROR_WAIT_DELETE);
+    }
+    return woken;
 }
 
 static void log_delete_wakes(const char *export_name, const char *what, const SyncPrimitive &object, const std::string &woken, const int error) {

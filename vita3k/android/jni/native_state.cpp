@@ -35,6 +35,20 @@ Java_org_vita3k_emulator_NativeLib_stateDebugSnapshot(JNIEnv *env, jclass) {
     return new_jstring_utf8(env, kernel_snapshot::take(emuenv->kernel, emuenv->mem).report);
 }
 
+// puts the held snapshot back into the running game and returns the report text
+JNIEXPORT jstring JNICALL
+Java_org_vita3k_emulator_NativeLib_stateDebugRestore(JNIEnv *env, jclass) {
+    auto *emuenv = running_emu();
+    if (!emuenv)
+        return new_jstring_utf8(env, "Игра не запущена");
+    return new_jstring_utf8(env, kernel_snapshot::restore(emuenv->kernel, emuenv->mem).report);
+}
+
+JNIEXPORT jboolean JNICALL
+Java_org_vita3k_emulator_NativeLib_stateDebugHas(JNIEnv *, jclass) {
+    return kernel_snapshot::has_snapshot() ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT void JNICALL
 Java_org_vita3k_emulator_NativeLib_stateDebugDiscard(JNIEnv *, jclass) {
     kernel_snapshot::discard();

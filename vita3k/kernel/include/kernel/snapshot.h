@@ -18,6 +18,10 @@ struct Summary {
 
 // Must not be called from a guest thread.
 Summary take(KernelState &kernel, MemState &mem);
+// Loads the held snapshot into the running game (same run): stops the world, ends all waits, puts back memory, kernel object
+// state and thread contexts, resumes. Refuses (and changes nothing) if the game changed too much since the snapshot.
+Summary restore(KernelState &kernel, MemState &mem);
+bool has_snapshot();
 void discard();
 uint64_t held_bytes();
 
