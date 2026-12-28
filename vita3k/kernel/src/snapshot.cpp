@@ -116,9 +116,7 @@ int stop_world_ordered(KernelState &kernel, std::chrono::milliseconds budget) {
     }
     int not_parked = kernel.stop_world(queue_thread ? queue_thread->id : 0, budget);
     if (queue_thread) {
-        kernel.world_stopped_threads.push_back(queue_thread);
-        queue_thread->request_world_stop();
-        if (!queue_thread->wait_world_stopped(std::chrono::steady_clock::now() + budget))
+        if (!kernel.stop_world_add(queue_thread, budget))
             ++not_parked;
     }
     return not_parked;

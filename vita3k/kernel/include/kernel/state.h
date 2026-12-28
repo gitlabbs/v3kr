@@ -201,6 +201,8 @@ struct KernelState {
     void resume_threads();
 
     int stop_world(SceUID except_id, std::chrono::milliseconds budget);
+    // adds one more thread (the one left out of stop_world) to the stopped world; false if it did not park in time
+    bool stop_world_add(const ThreadStatePtr &thread, std::chrono::milliseconds budget);
     void resume_world();
 
     void log_thread_hang_dump();

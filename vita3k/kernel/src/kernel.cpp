@@ -296,6 +296,12 @@ int KernelState::stop_world(SceUID except_id, std::chrono::milliseconds budget) 
     return not_parked;
 }
 
+bool KernelState::stop_world_add(const ThreadStatePtr &thread, std::chrono::milliseconds budget) {
+    world_stopped_threads.push_back(thread);
+    thread->request_world_stop();
+    return thread->wait_world_stopped(std::chrono::steady_clock::now() + budget);
+}
+
 static std::string describe_wait_target(KernelState &kernel, MemState &mem, const ThreadStatePtr &t) {
     const char *kind = t->wait_prim_kind;
     if (!kind)
