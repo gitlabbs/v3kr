@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cstring>
 #include <map>
 #include <set>
@@ -397,6 +398,41 @@ Summary restore(KernelState &kernel, MemState &mem) {
     const auto start = std::chrono::steady_clock::now();
     const auto ms = [](auto a, auto b) { return std::chrono::duration_cast<std::chrono::milliseconds>(b - a).count(); };
 
+    // Watchdog: a load that hangs must never keep the game stopped. After 20 s it logs the stage and resumes the world.
+    static const char *const stage_names[] = { "остановка потоков", "проверки", "прерывание ожиданий", "возврат памяти", "возврат объектов ядра", "возврат регистров", "возобновление" };
+    std::atomic<int> stage{ 0 };
+    std::atomic<bool> timed_out{ false };
+    std::mutex wd_mutex;
+    std::condition_variable wd_cv;
+    bool wd_done = false;
+    std::thread watchdog([&] {
+        std::unique_lock<std::mutex> lk(wd_mutex);
+        if (!wd_cv.wait_for(lk, std::chrono::seconds(20), [&] { return wd_done; })) {
+            timed_out.store(true);
+            LOG_ERROR("[STATE] загрузка зависла на этапе '{}' - мир принудительно возобновляется", stage_names[stage.load()]);
+            kernel.resume_world();
+        }
+    });
+    struct WatchdogJoin {
+        std::mutex &m;
+        std::condition_variable &cv;
+        bool &done;
+        std::thread &t;
+        ~WatchdogJoin() {
+            {
+                const std::lock_guard<std::mutex> lk(m);
+                done = true;
+            }
+            cv.notify_all();
+            t.join();
+        }
+    } watchdog_join{ wd_mutex, wd_cv, wd_done, watchdog };
+    const auto enter = [&](int st) {
+        stage.store(st);
+        LOG_INFO("[STATE] загрузка: этап '{}' ({} мс)", stage_names[st], ms(start, std::chrono::steady_clock::now()));
+    };
+    enter(0);
+
     int not_parked = 0;
     int attempts = 0;
     std::string unparked;
@@ -422,6 +458,7 @@ Summary restore(KernelState &kernel, MemState &mem) {
         return out;
     };
 
+    enter(1);
     if (not_parked != 0)
         return refuse(fmt::format("{} поток(ов) не остановились за {} попыток:{}", not_parked, attempts, unparked), false);
 
@@ -483,6 +520,7 @@ Summary restore(KernelState &kernel, MemState &mem) {
     }
 
     // ---- end every wait; the woken threads run back to the loop and park again ----
+    enter(2);
     std::string stuck;
     bool parked = false;
     const auto wake_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(4);
@@ -492,23 +530,26 @@ Summary restore(KernelState &kernel, MemState &mem) {
             if (rec.status == static_cast<int>(ThreadStatus::dormant))
                 continue;
             const auto &t = now[rec.id];
-            const std::lock_guard<std::mutex> tl(t->mutex);
-            if (t->status != ThreadStatus::suspend || t->inside_hle())
-                stuck += fmt::format(" {}({})", rec.name, rec.id);
+            std::unique_lock<std::mutex> tl(t->mutex, std::try_to_lock);
+            if (!tl.owns_lock() || t->status != ThreadStatus::suspend || t->inside_hle())
+                stuck += fmt::format(" {}({}){}", rec.name, rec.id, tl.owns_lock() ? "" : "[занят]");
         }
         if (stuck.empty()) {
             parked = true;
             break;
         }
-        if (std::chrono::steady_clock::now() > wake_deadline)
+        if (std::chrono::steady_clock::now() > wake_deadline || timed_out.load())
             break;
-        abort_all_waits(kernel);
+        int busy_objects = 0;
+        abort_all_waits(kernel, &busy_objects);
+        if (busy_objects)
+            LOG_INFO("[STATE] загрузка: объектов ядра занято (пропущено): {}", busy_objects);
         if (round >= 1) {
             // waits that are not on a kernel object (audio output, delay): wake them directly
             for (const auto &rec : held.threads) {
                 const auto &t = now[rec.id];
-                const std::lock_guard<std::mutex> tl(t->mutex);
-                if (t->status == ThreadStatus::wait)
+                std::unique_lock<std::mutex> tl(t->mutex, std::try_to_lock);
+                if (tl.owns_lock() && t->status == ThreadStatus::wait)
                     t->update_status(ThreadStatus::run, ThreadStatus::wait);
             }
         }
@@ -519,6 +560,9 @@ Summary restore(KernelState &kernel, MemState &mem) {
     const auto woken = std::chrono::steady_clock::now();
 
     // ---- put everything back ----
+    if (timed_out.load())
+        return refuse("загрузка зависла и была прервана сторожевым таймером", true);
+    enter(3);
     uint64_t restored_bytes = 0;
     {
         const std::lock_guard<std::mutex> lock(mem.generation_mutex);
@@ -532,6 +576,7 @@ Summary restore(KernelState &kernel, MemState &mem) {
     }
     const auto memory_done = std::chrono::steady_clock::now();
 
+    enter(4);
     size_t objects_restored = 0;
     {
         const Objects &o = held.objects;
@@ -587,6 +632,7 @@ Summary restore(KernelState &kernel, MemState &mem) {
         }
     }
 
+    enter(5);
     size_t contexts = 0, rewound = 0;
     for (const auto &rec : held.threads) {
         if (rec.status == static_cast<int>(ThreadStatus::dormant) || !rec.has_ctx)
@@ -603,6 +649,7 @@ Summary restore(KernelState &kernel, MemState &mem) {
         ++contexts;
     }
 
+    enter(6);
     kernel.resume_world();
     const auto done = std::chrono::steady_clock::now();
 

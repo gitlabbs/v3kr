@@ -288,4 +288,4 @@ int kernel_refuse(const char *export_name, const char *what, int error);
 
 // Vita3R save states: ends every wait on every kernel object with an error (as a delete would). The waiters return to their run loop at once.
 // Returns the names of the woken threads.
-std::string abort_all_waits(KernelState &kernel);
+std::string abort_all_waits(KernelState &kernel, int *busy_objects = nullptr);

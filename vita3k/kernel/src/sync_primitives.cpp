@@ -361,7 +361,7 @@ static std::string wake_waiters(WaitingThreadQueuePtr &queue, const int error) {
     return wake_waiters(queue, error, [](const WaitingThreadData &) {});
 }
 
-std::string abort_all_waits(KernelState &kernel) {
+std::string abort_all_waits(KernelState &kernel, int *busy_objects) {
     std::string woken;
     const auto sweep = [&](auto &table) {
         std::vector<typename std::decay_t<decltype(table)>::mapped_type> objects;
@@ -371,7 +371,12 @@ std::string abort_all_waits(KernelState &kernel) {
                 objects.push_back(entry.second);
         }
         for (const auto &object : objects) {
-            const std::lock_guard<std::mutex> lock(object->mutex);
+            std::unique_lock<std::mutex> lock(object->mutex, std::try_to_lock);
+            if (!lock.owns_lock()) {
+                if (busy_objects)
+                    ++*busy_objects;
+                continue;
+            }
             if (object->waiting_threads)
                 woken += wake_waiters(object->waiting_threads, SCE_KERNEL_ERROR_WAIT_DELETE);
         }
@@ -393,7 +398,12 @@ std::string abort_all_waits(KernelState &kernel) {
             pipes.push_back(entry.second);
     }
     for (const auto &pipe : pipes) {
-        const std::lock_guard<std::mutex> lock(pipe->mutex);
+        std::unique_lock<std::mutex> lock(pipe->mutex, std::try_to_lock);
+        if (!lock.owns_lock()) {
+            if (busy_objects)
+                ++*busy_objects;
+            continue;
+        }
         if (pipe->senders)
             woken += wake_waiters(pipe->senders, SCE_KERNEL_ERROR_WAIT_DELETE);
         if (pipe->receivers)
