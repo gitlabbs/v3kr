@@ -198,6 +198,43 @@ internal fun CheatsTab(activity: Emulator) {
             3 -> CheatsPage(activity)
             else -> MemoryPage()
         }
+
+        StateExperiment()
+    }
+}
+
+/** experimental: a snapshot of the game in memory with a report of what would stand in the way of restoring it */
+@Composable
+private fun StateExperiment() {
+    val context = LocalContext.current
+    var report by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.state_experiment_title), fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.state_experiment_text), style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(enabled = !busy, onClick = {
+                    busy = true
+                }) { Text(stringResource(R.string.state_experiment_take)) }
+                if (report != null) {
+                    OutlinedButton(onClick = {
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, report)
+                        }
+                        context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }) { Text(stringResource(R.string.cheat_share)) }
+                }
+            }
+            report?.let { Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
+        }
+    }
+    LaunchedEffect(busy) {
+        if (busy) {
+            report = withContext(Dispatchers.IO) { NativeLib.stateDebugSnapshot() }
+            busy = false
+        }
     }
 }
 

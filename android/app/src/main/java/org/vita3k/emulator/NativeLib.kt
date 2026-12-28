@@ -225,6 +225,9 @@ object NativeLib {
     /** state, error, progress (0..1000), count, truncated, has snapshot, can undo, type, value size */
     external fun cheatScanStatus(): LongArray
     external fun cheatScanCancel()
+    /** experimental (save states, phase 0): takes an in-memory snapshot and returns the report */
+    external fun stateDebugSnapshot(): String
+    external fun stateDebugDiscard()
     external fun cheatScanUndo(): Boolean
     external fun cheatScanClear()
     /** lines "address\tvalue\tprevious\tvalid" */
