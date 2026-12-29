@@ -11,6 +11,8 @@
 #include <jni.h>
 
 #include <gxm/state.h>
+#include <ngs/state.h>
+#include <ngs/system.h>
 #include <kernel/thread/thread_state.h>
 
 #include <chrono>
@@ -28,7 +30,27 @@ EmuEnvState *running_emu() {
 }
 
 // waits (at most 1.5 s) until the display queue is empty and its callback thread is idle
+uint32_t memspace_bytes(const MempoolObject &o) {
+    uint32_t total = 0;
+    for (const auto &b : o.allocator.blocks)
+        total += b.size;
+    return total;
+}
+
 void install_quiesce_hook(EmuEnvState *emuenv) {
+    kernel_snapshot::set_exclude_hook([emuenv]() {
+        std::vector<std::pair<uint32_t, uint32_t>> out;
+        for (const ngs::System *sys : emuenv->ngs.systems) {
+            if (!sys)
+                continue;
+            out.emplace_back(sys->memspace.address(), memspace_bytes(*sys));
+            for (const ngs::Rack *rack : sys->racks) {
+                if (rack)
+                    out.emplace_back(rack->memspace.address(), memspace_bytes(*rack));
+            }
+        }
+        return out;
+    });
     kernel_snapshot::set_quiesce_hook([emuenv]() {
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(1500);
         while (std::chrono::steady_clock::now() < deadline) {

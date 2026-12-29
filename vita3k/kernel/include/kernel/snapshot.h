@@ -4,6 +4,8 @@
 #pragma once
 
 #include <functional>
+#include <utility>
+#include <vector>
 
 #include <cstdint>
 #include <string>
@@ -24,6 +26,8 @@ Summary take(KernelState &kernel, MemState &mem);
 // state and thread contexts, resumes. Refuses (and changes nothing) if the game changed too much since the snapshot.
 Summary restore(KernelState &kernel, MemState &mem);
 // called with every guest thread except the display-queue one parked; should wait until that thread is idle
+// address ranges (start, size) that hold host objects and must not be overwritten when memory is restored
+void set_exclude_hook(std::function<std::vector<std::pair<uint32_t, uint32_t>>()> hook);
 void set_quiesce_hook(std::function<void()> hook);
 bool has_snapshot();
 void discard();

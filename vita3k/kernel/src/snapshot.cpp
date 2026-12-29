@@ -114,6 +114,7 @@ bool page_allocated(const MemState &mem, uint32_t page) {
 // Stopping everybody at once then deadlocks (the queue thread parks first, the renderer thread never leaves the call).
 // So: stop everything except the display-queue thread, and stop that one last.
 std::mutex quiesce_mutex;
+std::function<std::vector<std::pair<uint32_t, uint32_t>>()> exclude_hook;
 std::function<void()> quiesce_hook;
 
 int stop_world_ordered(KernelState &kernel, std::chrono::milliseconds budget) {
@@ -656,16 +657,44 @@ Summary restore(KernelState &kernel, MemState &mem) {
         LOG_INFO("[STATE] загрузка: блоков, созданных после снимка и оставленных как есть: {}", extra - blocks_freed);
     }
     uint64_t restored_bytes = 0;
+    // host objects (C++ vectors, pointers) live inside some guest blocks, e.g. the NGS systems and racks: putting old bytes
+    // over them leaves dangling host pointers, so these pages keep their current content
+    std::vector<std::pair<uint32_t, uint32_t>> excluded;
+    {
+        std::function<std::vector<std::pair<uint32_t, uint32_t>>()> hook;
+        {
+            const std::lock_guard<std::mutex> lock(quiesce_mutex);
+            hook = exclude_hook;
+        }
+        if (hook)
+            excluded = hook();
+    }
+    uint32_t pages_kept = 0;
     {
         const std::lock_guard<std::mutex> lock(mem.generation_mutex);
         for (const auto &chunk : held.chunks) {
             const uint32_t first = chunk.base / page_size;
             const uint32_t count = static_cast<uint32_t>(chunk.data.size() / page_size);
-            for (uint32_t i = 0; i < count; ++i)
+            for (uint32_t i = 0; i < count; ++i) {
+                const uint64_t lo = uint64_t(first + i) * page_size, hi = lo + page_size;
+                bool keep = false;
+                for (const auto &r : excluded) {
+                    if (lo < uint64_t(r.first) + r.second && hi > r.first) {
+                        keep = true;
+                        break;
+                    }
+                }
+                if (keep) {
+                    ++pages_kept;
+                    continue;
+                }
                 std::memcpy(Ptr<uint8_t>((first + i) * page_size).get(mem), chunk.data.data() + size_t(i) * page_size, page_size);
+            }
             restored_bytes += chunk.data.size();
         }
     }
+    if (pages_kept)
+        LOG_INFO("[STATE] загрузка: страниц памяти оставлено без возврата (объекты хоста внутри): {} из {} областей", pages_kept, excluded.size());
     const auto memory_done = std::chrono::steady_clock::now();
 
     enter(4);
@@ -758,6 +787,11 @@ Summary restore(KernelState &kernel, MemState &mem) {
         contexts, rewound, objects_restored, blocks_freed, blocks_made);
     LOG_INFO("[STATE] {}", out.report);
     return out;
+}
+
+void set_exclude_hook(std::function<std::vector<std::pair<uint32_t, uint32_t>>()> hook) {
+    const std::lock_guard<std::mutex> lock(quiesce_mutex);
+    exclude_hook = std::move(hook);
 }
 
 void set_quiesce_hook(std::function<void()> hook) {
