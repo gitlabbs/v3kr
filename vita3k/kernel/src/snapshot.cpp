@@ -603,7 +603,7 @@ Summary restore(KernelState &kernel, MemState &mem) {
     if (timed_out.load())
         return refuse("загрузка зависла и была прервана сторожевым таймером", true);
     enter(3);
-    // the guest allocations must be the snapshot's: free what was allocated since, allocate again what was freed since
+    // the blocks of the snapshot must all exist again: allocate what was freed since
     size_t blocks_freed = 0, blocks_made = 0;
     {
         const std::vector<MemBlock> current = collect_blocks(mem);
@@ -611,19 +611,34 @@ Summary restore(KernelState &kernel, MemState &mem) {
             const auto it = std::lower_bound(list.begin(), list.end(), b);
             return it != list.end() && it->page == b.page && it->pages == b.pages;
         };
-        for (const auto &b : current) {
-            if (!same(held.blocks, b)) {
-                free(mem, b.page * page_size);
-                ++blocks_freed;
-            }
-        }
+        // Blocks allocated since the snapshot stay (the host side may still use them); only those that sit where a
+        // block of the snapshot has to come back are freed.
+        std::vector<MemBlock> to_make;
         for (const auto &b : held.blocks) {
-            if (!same(current, b)) {
-                if (!try_alloc_at(mem, b.page * page_size, b.pages * page_size, b.name.c_str()))
-                    LOG_ERROR("[STATE] загрузка: не удалось заново выделить 0x{:08X} ({} стр.)", b.page * page_size, b.pages);
-                ++blocks_made;
+            if (!same(current, b))
+                to_make.push_back(b);
+        }
+        for (const auto &b : to_make) {
+            for (const auto &c : current) {
+                if (c.page < b.page + b.pages && b.page < c.page + c.pages && !same(held.blocks, c)) {
+                    LOG_INFO("[STATE] загрузка: освобождён мешающий блок 0x{:08X} ({} стр., '{}')", c.page * page_size, c.pages, c.name);
+                    free(mem, c.page * page_size);
+                    ++blocks_freed;
+                }
             }
         }
+        for (const auto &b : to_make) {
+            LOG_INFO("[STATE] загрузка: блок 0x{:08X} ({} стр., '{}') выделяется заново", b.page * page_size, b.pages, b.name);
+            if (!try_alloc_at(mem, b.page * page_size, b.pages * page_size, b.name.c_str()))
+                LOG_ERROR("[STATE] загрузка: не удалось заново выделить 0x{:08X} ({} стр.)", b.page * page_size, b.pages);
+            ++blocks_made;
+        }
+        size_t extra = 0;
+        for (const auto &c : current) {
+            if (!same(held.blocks, c))
+                ++extra;
+        }
+        LOG_INFO("[STATE] загрузка: блоков, созданных после снимка и оставленных как есть: {}", extra - blocks_freed);
     }
     uint64_t restored_bytes = 0;
     {
