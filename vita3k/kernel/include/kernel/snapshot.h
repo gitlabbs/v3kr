@@ -3,6 +3,8 @@
 // and reports what would stand in the way of restoring it. Nothing is restored yet.
 #pragma once
 
+#include <functional>
+
 #include <cstdint>
 #include <string>
 
@@ -21,6 +23,8 @@ Summary take(KernelState &kernel, MemState &mem);
 // Loads the held snapshot into the running game (same run): stops the world, ends all waits, puts back memory, kernel object
 // state and thread contexts, resumes. Refuses (and changes nothing) if the game changed too much since the snapshot.
 Summary restore(KernelState &kernel, MemState &mem);
+// called with every guest thread except the display-queue one parked; should wait until that thread is idle
+void set_quiesce_hook(std::function<void()> hook);
 bool has_snapshot();
 void discard();
 uint64_t held_bytes();

@@ -10,7 +10,12 @@
 
 #include <jni.h>
 
+#include <gxm/state.h>
+#include <kernel/thread/thread_state.h>
+
+#include <chrono>
 #include <string>
+#include <thread>
 
 namespace {
 
@@ -20,6 +25,26 @@ EmuEnvState *running_emu() {
     if (!emuenv || !controller || !controller->has_active_session() || emuenv->io.title_id.empty())
         return nullptr;
     return emuenv;
+}
+
+// waits (at most 1.5 s) until the display queue is empty and its callback thread is idle
+void install_quiesce_hook(EmuEnvState *emuenv) {
+    kernel_snapshot::set_quiesce_hook([emuenv]() {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(1500);
+        while (std::chrono::steady_clock::now() < deadline) {
+            bool idle = emuenv->gxm.display_queue.size() == 0;
+            if (idle) {
+                const ThreadStatePtr t = emuenv->kernel.get_thread(emuenv->gxm.display_queue_thread);
+                if (t) {
+                    const std::lock_guard<std::mutex> lock(t->mutex);
+                    idle = t->status == ThreadStatus::dormant;
+                }
+            }
+            if (idle)
+                return;
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+    });
 }
 
 } // namespace
@@ -32,6 +57,7 @@ Java_org_vita3k_emulator_NativeLib_stateDebugSnapshot(JNIEnv *env, jclass) {
     auto *emuenv = running_emu();
     if (!emuenv)
         return new_jstring_utf8(env, "Игра не запущена");
+    install_quiesce_hook(emuenv);
     return new_jstring_utf8(env, kernel_snapshot::take(emuenv->kernel, emuenv->mem).report);
 }
 
@@ -41,6 +67,7 @@ Java_org_vita3k_emulator_NativeLib_stateDebugRestore(JNIEnv *env, jclass) {
     auto *emuenv = running_emu();
     if (!emuenv)
         return new_jstring_utf8(env, "Игра не запущена");
+    install_quiesce_hook(emuenv);
     return new_jstring_utf8(env, kernel_snapshot::restore(emuenv->kernel, emuenv->mem).report);
 }
 

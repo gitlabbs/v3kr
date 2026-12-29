@@ -15,6 +15,7 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <functional>
 #include <cstring>
 #include <map>
 #include <set>
@@ -112,6 +113,9 @@ bool page_allocated(const MemState &mem, uint32_t page) {
 // The renderer's guest thread can sit inside sceGxmDisplayQueueAddEntry waiting for the display-queue thread to take an entry.
 // Stopping everybody at once then deadlocks (the queue thread parks first, the renderer thread never leaves the call).
 // So: stop everything except the display-queue thread, and stop that one last.
+std::mutex quiesce_mutex;
+std::function<void()> quiesce_hook;
+
 int stop_world_ordered(KernelState &kernel, std::chrono::milliseconds budget) {
     ThreadStatePtr queue_thread;
     {
@@ -124,6 +128,17 @@ int stop_world_ordered(KernelState &kernel, std::chrono::milliseconds budget) {
         }
     }
     int not_parked = kernel.stop_world(queue_thread ? queue_thread->id : 0, budget);
+    // the guest threads that feed the queue are parked now: let the queue thread finish the frame it is in the middle of,
+    // so that it is idle (dormant) when it is stopped and no display callback is cut in half
+    {
+        std::function<void()> hook;
+        {
+            const std::lock_guard<std::mutex> lock(quiesce_mutex);
+            hook = quiesce_hook;
+        }
+        if (hook)
+            hook();
+    }
     if (queue_thread) {
         if (!kernel.stop_world_add(queue_thread, budget))
             ++not_parked;
@@ -743,6 +758,11 @@ Summary restore(KernelState &kernel, MemState &mem) {
         contexts, rewound, objects_restored, blocks_freed, blocks_made);
     LOG_INFO("[STATE] {}", out.report);
     return out;
+}
+
+void set_quiesce_hook(std::function<void()> hook) {
+    const std::lock_guard<std::mutex> lock(quiesce_mutex);
+    quiesce_hook = std::move(hook);
 }
 
 bool has_snapshot() {
