@@ -37,6 +37,14 @@ struct Chunk {
     std::vector<uint8_t> data;
 };
 
+// one allocation of the guest address space (what alloc/free work with)
+struct MemBlock {
+    uint32_t page = 0;
+    uint32_t pages = 0;
+    std::string name;
+    bool operator<(const MemBlock &o) const { return page < o.page; }
+};
+
 struct ThreadRecord {
     SceUID id = 0;
     std::string name;
@@ -72,6 +80,7 @@ struct Objects {
 
 struct Held {
     std::vector<Chunk> chunks;
+    std::vector<MemBlock> blocks;
     std::vector<ThreadRecord> threads;
     Objects objects;
     uint64_t bytes = 0;
@@ -120,6 +129,25 @@ int stop_world_ordered(KernelState &kernel, std::chrono::milliseconds budget) {
             ++not_parked;
     }
     return not_parked;
+}
+
+std::vector<MemBlock> collect_blocks(MemState &mem) {
+    std::vector<MemBlock> out;
+    const std::lock_guard<std::mutex> lock(mem.generation_mutex);
+    const uint32_t total = total_pages(mem);
+    for (uint32_t page = 1; page < total; ++page) {
+        const AllocMemPage &entry = mem.alloc_table[page];
+        if (!entry.allocated)
+            continue;
+        MemBlock block;
+        block.page = page;
+        block.pages = entry.size;
+        const auto name = mem.page_name_map.find(static_cast<int>(page));
+        if (name != mem.page_name_map.end())
+            block.name = name->second;
+        out.push_back(std::move(block));
+    }
+    return out;
 }
 
 // the threads that stayed in "run" after a world stop: what they are doing and in which call
@@ -348,8 +376,10 @@ Summary take(KernelState &kernel, MemState &mem) {
         }
     }
 
-    if (not_parked == 0 && !too_large)
+    if (not_parked == 0 && !too_large) {
         capture_objects(kernel, fresh.objects);
+        fresh.blocks = collect_blocks(mem);
+    }
 
     kernel.resume_world();
     const auto done = std::chrono::steady_clock::now();
@@ -529,18 +559,6 @@ Summary restore(KernelState &kernel, MemState &mem) {
         if (!gone.empty())
             return refuse("после снимка удалены объекты ядра:" + gone, false);
     }
-    {
-        const std::lock_guard<std::mutex> lock(mem.generation_mutex);
-        for (const auto &chunk : held.chunks) {
-            const uint32_t first = chunk.base / page_size;
-            const uint32_t count = static_cast<uint32_t>(chunk.data.size() / page_size);
-            for (uint32_t i = 0; i < count; ++i) {
-                if (!page_allocated(mem, first + i))
-                    return refuse(fmt::format("страница памяти 0x{:08X} освобождена после снимка", (first + i) * page_size), false);
-            }
-        }
-    }
-
     // ---- end every wait; the woken threads run back to the loop and park again ----
     enter(2);
     std::string stuck;
@@ -585,6 +603,28 @@ Summary restore(KernelState &kernel, MemState &mem) {
     if (timed_out.load())
         return refuse("загрузка зависла и была прервана сторожевым таймером", true);
     enter(3);
+    // the guest allocations must be the snapshot's: free what was allocated since, allocate again what was freed since
+    size_t blocks_freed = 0, blocks_made = 0;
+    {
+        const std::vector<MemBlock> current = collect_blocks(mem);
+        const auto same = [](const std::vector<MemBlock> &list, const MemBlock &b) {
+            const auto it = std::lower_bound(list.begin(), list.end(), b);
+            return it != list.end() && it->page == b.page && it->pages == b.pages;
+        };
+        for (const auto &b : current) {
+            if (!same(held.blocks, b)) {
+                free(mem, b.page * page_size);
+                ++blocks_freed;
+            }
+        }
+        for (const auto &b : held.blocks) {
+            if (!same(current, b)) {
+                if (!try_alloc_at(mem, b.page * page_size, b.pages * page_size, b.name.c_str()))
+                    LOG_ERROR("[STATE] загрузка: не удалось заново выделить 0x{:08X} ({} стр.)", b.page * page_size, b.pages);
+                ++blocks_made;
+            }
+        }
+    }
     uint64_t restored_bytes = 0;
     {
         const std::lock_guard<std::mutex> lock(mem.generation_mutex);
@@ -682,9 +722,10 @@ Summary restore(KernelState &kernel, MemState &mem) {
         "Загрузка снимка (эксперимент): выполнена\n"
         "Остановка {} мс (попыток {}), прерывание ожиданий {} мс, память {} МБ за {} мс, всего {} мс\n"
         "Потоков возвращено: {}, из них ожидавших (вызов повторён): {}\n"
-        "Объектов ядра с возвращённым состоянием: {}",
+        "Объектов ядра с возвращённым состоянием: {}\n"
+        "Блоков памяти: освобождено {}, выделено заново {}",
         ms(start, stopped), attempts, ms(stopped, woken), restored_bytes >> 20, ms(woken, memory_done), ms(start, done),
-        contexts, rewound, objects_restored);
+        contexts, rewound, objects_restored, blocks_freed, blocks_made);
     LOG_INFO("[STATE] {}", out.report);
     return out;
 }
