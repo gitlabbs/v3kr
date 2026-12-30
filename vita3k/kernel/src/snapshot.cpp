@@ -59,6 +59,12 @@ struct ThreadRecord {
     uint32_t lr = 0;
     bool restorable = true;
     bool has_ctx = false;
+    uint32_t entry = 0;
+    int priority = 0;
+    int32_t affinity = 0;
+    int stack_size = 0;
+    uint32_t stack_addr = 0;
+    uint32_t tls_addr = 0;
     bool rewind = false; //!< waiting inside an import stub: the call can be issued again from the svc
     CPUContext ctx;
     std::string verdict;
@@ -295,6 +301,12 @@ Summary take(KernelState &kernel, MemState &mem) {
             rec.name = t->name;
             rec.last_import_nid = t->last_import_nid;
             rec.inside_hle = t->inside_hle();
+            rec.entry = t->entry_point;
+            rec.priority = t->priority;
+            rec.affinity = t->affinity_mask;
+            rec.stack_size = t->stack_size;
+            rec.stack_addr = t->stack.get();
+            rec.tls_addr = t->tls.get();
             {
                 const std::lock_guard<std::mutex> tl(t->mutex);
                 rec.status = static_cast<int>(t->status);
@@ -540,16 +552,26 @@ Summary restore(KernelState &kernel, MemState &mem) {
         }
     }
     std::set<SceUID> saved_ids;
+    std::vector<const ThreadRecord *> to_recreate;
     for (const auto &rec : held.threads) {
         saved_ids.insert(rec.id);
-        if (!now.count(rec.id))
-            return refuse(fmt::format("поток '{}' ({}) уже завершён", rec.name, rec.id), false);
+        if (!now.count(rec.id)) {
+            if (!rec.stack_addr || !rec.tls_addr)
+                return refuse(fmt::format("поток '{}' ({}) уже завершён, а его стек в снимке не записан", rec.name, rec.id), false);
+            to_recreate.push_back(&rec);
+        }
     }
+    std::vector<ThreadStatePtr> to_delete;
     for (const auto &entry : now) {
         if (!saved_ids.count(entry.first))
-            return refuse(fmt::format("после снимка создан поток '{}' ({})", entry.second->name, entry.first), false);
+            to_delete.push_back(entry.second);
     }
     for (const auto &rec : held.threads) {
+        if (!now.count(rec.id)) {
+            if (rec.status != static_cast<int>(ThreadStatus::dormant) && (!rec.restorable || !rec.has_ctx))
+                return refuse(fmt::format("поток '{}' ({}) нельзя вернуть: {}", rec.name, rec.id, rec.verdict), false);
+            continue;
+        }
         if (rec.status == static_cast<int>(ThreadStatus::dormant)) {
             const auto &t = now[rec.id];
             const std::lock_guard<std::mutex> tl(t->mutex);
@@ -583,7 +605,7 @@ Summary restore(KernelState &kernel, MemState &mem) {
     for (int round = 0;; ++round) {
         stuck.clear();
         for (const auto &rec : held.threads) {
-            if (rec.status == static_cast<int>(ThreadStatus::dormant))
+            if (rec.status == static_cast<int>(ThreadStatus::dormant) || !now.count(rec.id))
                 continue;
             const auto &t = now[rec.id];
             std::unique_lock<std::mutex> tl(t->mutex, std::try_to_lock);
@@ -603,6 +625,8 @@ Summary restore(KernelState &kernel, MemState &mem) {
         if (round >= 1) {
             // waits that are not on a kernel object (audio output, delay): wake them directly
             for (const auto &rec : held.threads) {
+                if (!now.count(rec.id))
+                    continue;
                 const auto &t = now[rec.id];
                 std::unique_lock<std::mutex> tl(t->mutex, std::try_to_lock);
                 if (tl.owns_lock() && t->status == ThreadStatus::wait)
@@ -618,6 +642,32 @@ Summary restore(KernelState &kernel, MemState &mem) {
     // ---- put everything back ----
     if (timed_out.load())
         return refuse("загрузка зависла и была прервана сторожевым таймером", true);
+    // threads made since the snapshot do not exist in it: remove them (their stacks and TLS go with them) before memory is put back
+    size_t threads_deleted = 0;
+    if (!to_delete.empty()) {
+        for (const auto &t : to_delete)
+            t->exit_delete(false);
+        const auto del_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+        std::string left;
+        for (;;) {
+            left.clear();
+            {
+                const std::lock_guard<std::mutex> lock(kernel.mutex);
+                for (const auto &t : to_delete) {
+                    if (kernel.threads.count(t->id))
+                        left += fmt::format(" {}({})", t->name, t->id);
+                }
+            }
+            if (left.empty() || std::chrono::steady_clock::now() > del_deadline || timed_out.load())
+                break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        if (!left.empty())
+            return refuse("новые потоки не удалились:" + left, true);
+        threads_deleted = to_delete.size();
+        for (const auto &t : to_delete)
+            LOG_INFO("[STATE] загрузка: удалён поток, созданный после снимка: '{}' ({})", t->name, t->id);
+    }
     enter(3);
     // the blocks of the snapshot must all exist again: allocate what was freed since
     size_t blocks_freed = 0, blocks_made = 0;
@@ -753,10 +803,23 @@ Summary restore(KernelState &kernel, MemState &mem) {
         }
     }
 
+    // threads that finished since the snapshot are made again on their restored stacks
+    std::vector<ThreadStatePtr> revived;
+    for (const ThreadRecord *rec : to_recreate) {
+        const ThreadStatePtr t = kernel.recreate_thread(mem, rec->id, rec->name.c_str(), Ptr<const void>(rec->entry), rec->priority, rec->affinity, rec->stack_size, rec->stack_addr, rec->tls_addr);
+        if (!t) {
+            LOG_ERROR("[STATE] загрузка: не удалось воссоздать поток '{}' ({})", rec->name, rec->id);
+            continue;
+        }
+        now[rec->id] = t;
+        LOG_INFO("[STATE] загрузка: воссоздан поток '{}' ({})", rec->name, rec->id);
+        if (rec->status != static_cast<int>(ThreadStatus::dormant))
+            revived.push_back(t);
+    }
     enter(5);
     size_t contexts = 0, rewound = 0;
     for (const auto &rec : held.threads) {
-        if (rec.status == static_cast<int>(ThreadStatus::dormant) || !rec.has_ctx)
+        if (rec.status == static_cast<int>(ThreadStatus::dormant) || !rec.has_ctx || !now.count(rec.id))
             continue;
         const auto &t = now[rec.id];
         CPUContext ctx = rec.ctx;
@@ -774,6 +837,8 @@ Summary restore(KernelState &kernel, MemState &mem) {
 
     enter(6);
     kernel.resume_world();
+    for (const auto &t : revived)
+        t->resume(); // made again above: it starts from the context that was put into it
     const auto done = std::chrono::steady_clock::now();
 
     out.ok = true;
@@ -782,9 +847,10 @@ Summary restore(KernelState &kernel, MemState &mem) {
         "Остановка {} мс (попыток {}), прерывание ожиданий {} мс, память {} МБ за {} мс, всего {} мс\n"
         "Потоков возвращено: {}, из них ожидавших (вызов повторён): {}\n"
         "Объектов ядра с возвращённым состоянием: {}\n"
-        "Блоков памяти: освобождено {}, выделено заново {}",
+        "Блоков памяти: освобождено {}, выделено заново {}\n"
+        "Потоков: удалено новых {}, воссоздано {}",
         ms(start, stopped), attempts, ms(stopped, woken), restored_bytes >> 20, ms(woken, memory_done), ms(start, done),
-        contexts, rewound, objects_restored, blocks_freed, blocks_made);
+        contexts, rewound, objects_restored, blocks_freed, blocks_made, threads_deleted, to_recreate.size());
     LOG_INFO("[STATE] {}", out.report);
     return out;
 }

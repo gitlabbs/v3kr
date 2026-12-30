@@ -112,7 +112,7 @@ bool ThreadState::wait_for_run_precise(std::unique_lock<std::mutex> &lock, int64
 static constexpr bool LOG_EVERY_THREAD_CREATION = false;
 static constexpr uint32_t INITIAL_FPSCR_FLUSH_TO_ZERO_DEFAULT_NAN = 0x03000000;
 
-int ThreadState::init(const char *name, Ptr<const void> entry_point, int init_priority, SceInt32 affinity_mask, int stack_size, const SceKernelThreadOptParam *option = nullptr) {
+int ThreadState::init(const char *name, Ptr<const void> entry_point, int init_priority, SceInt32 affinity_mask, int stack_size, const SceKernelThreadOptParam *option, Address adopt_stack, Address adopt_tls) {
     constexpr size_t KERNEL_TLS_SIZE = 0x800;
 
     // the stack size should be page-aligned
@@ -151,8 +151,13 @@ int ThreadState::init(const char *name, Ptr<const void> entry_point, int init_pr
     }
 
     std::string alloc_name = fmt::format("Stack for thread {} (#{})", name, id);
-    stack = alloc_block(mem, stack_size, alloc_name.c_str());
-    memset(stack.get_ptr<void>().get(mem), 0xff, stack_size);
+    if (adopt_stack) {
+        // snapshot restore: the block already exists and holds the saved content
+        stack = Block(adopt_stack, [&mem = this->mem](Address a) { free(mem, a); });
+    } else {
+        stack = alloc_block(mem, stack_size, alloc_name.c_str());
+        memset(stack.get_ptr<void>().get(mem), 0xff, stack_size);
+    }
 
     const std::string thread_line = fmt::format("[THREAD] created \"{}\" (#{}) entry=0x{:X} prio={} affinity=0x{:X} stack=0x{:X}..0x{:X}", name, id, entry_point.address(), priority, affinity_mask, stack.get(), stack.get() + stack_size);
     bool first_of_shape;
@@ -169,23 +174,29 @@ int ThreadState::init(const char *name, Ptr<const void> entry_point, int init_pr
 
     alloc_name = fmt::format("TLS for thread {} (#{})", name, id);
     const size_t tls_size = KERNEL_TLS_SIZE + kernel.tls_msize;
-    tls = alloc_block(mem, tls_size, alloc_name.c_str());
+    if (adopt_tls)
+        tls = Block(adopt_tls, [&mem = this->mem](Address a) { free(mem, a); });
+    else
+        tls = alloc_block(mem, tls_size, alloc_name.c_str());
     const Ptr<uint8_t> base_tls_ptr = tls.get_ptr<uint8_t>();
-    memset(base_tls_ptr.get(mem), 0, tls_size);
+    if (!adopt_tls)
+        memset(base_tls_ptr.get(mem), 0, tls_size);
 
     int *tls_array = tls.get_ptr<int>().get(mem);
 
-    tls_array[TLS_PROCESS_ID] = 1; // stubbed. unused
-    tls_array[TLS_THREAD_ID] = id;
-    tls_array[TLS_SP_TOP] = stack.get();
-    tls_array[TLS_SP_BOTTOM] = stack.get() + stack_size;
-    tls_array[TLS_CURRENT_PRIORITY] = priority;
-    tls_array[TLS_CPU_AFFINITY_MASK] = affinity_mask;
+    if (!adopt_tls) {
+        tls_array[TLS_PROCESS_ID] = 1; // stubbed. unused
+        tls_array[TLS_THREAD_ID] = id;
+        tls_array[TLS_SP_TOP] = stack.get();
+        tls_array[TLS_SP_BOTTOM] = stack.get() + stack_size;
+        tls_array[TLS_CURRENT_PRIORITY] = priority;
+        tls_array[TLS_CPU_AFFINITY_MASK] = affinity_mask;
+    }
 
     const Ptr<uint8_t> user_tls_ptr = base_tls_ptr + KERNEL_TLS_SIZE;
     write_tpidruro(*cpu, user_tls_ptr.address());
     write_tpidrurw(*cpu, 0); // a thread starts with TPIDRURW at 0, also when it starts again
-    if (kernel.tls_address) {
+    if (kernel.tls_address && !adopt_tls) {
         assert(kernel.tls_psize <= kernel.tls_msize);
         memcpy(user_tls_ptr.get(mem), kernel.tls_address.get(mem), kernel.tls_psize);
     }

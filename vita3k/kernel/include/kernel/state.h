@@ -192,6 +192,9 @@ struct KernelState {
     void load_process_param(MemState &mem, Ptr<uint32_t> ptr);
     ThreadStatePtr create_thread(MemState &mem, const char *name, Ptr<const void> entry_point = Ptr<const void>(0));
     ThreadStatePtr create_thread(MemState &mem, const char *name, Ptr<const void> entry_point, int init_priority, SceInt32 affinity_mask, int stack_size, const SceKernelThreadOptParam *option);
+    // snapshot restore: a thread that has finished since is made again with its old id on its old (already restored) stack and TLS blocks
+    ThreadStatePtr create_thread_with_id(MemState &mem, SceUID id, const char *name, Ptr<const void> entry_point, int init_priority, SceInt32 affinity_mask, int stack_size, const SceKernelThreadOptParam *option, Address adopt_stack, Address adopt_tls);
+    ThreadStatePtr recreate_thread(MemState &mem, SceUID id, const char *name, Ptr<const void> entry_point, int priority, SceInt32 affinity_mask, int stack_size, Address stack, Address tls);
 
     ThreadStatePtr get_thread(SceUID thread_id);
     Ptr<Ptr<void>> get_thread_tls_addr(MemState &mem, SceUID thread_id, int key);

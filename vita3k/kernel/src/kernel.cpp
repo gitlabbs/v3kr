@@ -179,8 +179,16 @@ ThreadStatePtr KernelState::create_thread(MemState &mem, const char *name, Ptr<c
 }
 
 ThreadStatePtr KernelState::create_thread(MemState &mem, const char *name, Ptr<const void> entry_point, int init_priority, SceInt32 affinity_mask, int stack_size, const SceKernelThreadOptParam *option) {
-    ThreadStatePtr thread = std::make_shared<ThreadState>(get_next_uid(), *this, mem);
-    if (thread->init(name, entry_point, init_priority, affinity_mask, stack_size, option) < 0)
+    return create_thread_with_id(mem, get_next_uid(), name, entry_point, init_priority, affinity_mask, stack_size, option, 0, 0);
+}
+
+ThreadStatePtr KernelState::recreate_thread(MemState &mem, SceUID id, const char *name, Ptr<const void> entry_point, int priority, SceInt32 affinity_mask, int stack_size, Address stack, Address tls) {
+    return create_thread_with_id(mem, id, name, entry_point, priority, affinity_mask, stack_size, nullptr, stack, tls);
+}
+
+ThreadStatePtr KernelState::create_thread_with_id(MemState &mem, SceUID id, const char *name, Ptr<const void> entry_point, int init_priority, SceInt32 affinity_mask, int stack_size, const SceKernelThreadOptParam *option, Address adopt_stack, Address adopt_tls) {
+    ThreadStatePtr thread = std::make_shared<ThreadState>(id, *this, mem);
+    if (thread->init(name, entry_point, init_priority, affinity_mask, stack_size, option, adopt_stack, adopt_tls) < 0)
         return nullptr;
 
     {

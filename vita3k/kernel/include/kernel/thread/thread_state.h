@@ -160,7 +160,8 @@ struct ThreadState {
     explicit ThreadState(SceUID id, KernelState &kernel, MemState &mem);
     ~ThreadState();
 
-    int init(const char *name, Ptr<const void> entry_point, int init_priority, SceInt32 affinity_mask, int stack_size, const SceKernelThreadOptParam *option);
+    int init(const char *name, Ptr<const void> entry_point, int init_priority, SceInt32 affinity_mask, int stack_size, const SceKernelThreadOptParam *option,
+        Address adopt_stack = 0, Address adopt_tls = 0);
     int start(SceSize arglen, const Ptr<void> argp, bool run_entry_callback = false);
     void exit(SceInt32 status);
     void exit_delete(bool exit = true);
