@@ -76,8 +76,23 @@ struct RwState {
     std::map<SceUID, int32_t> read_holds;
 };
 
+struct SemaDesc {
+    std::string name;
+    uint32_t attr = 0;
+    int init_val = 0, max = 0;
+};
+
+struct MutexDesc {
+    std::string name;
+    uint32_t attr = 0;
+    int init_count = 0;
+    uint32_t workarea = 0;
+};
+
 struct Objects {
     bool valid = false;
+    std::map<SceUID, SemaDesc> sema_desc;
+    std::map<SceUID, MutexDesc> mutex_desc, lwmutex_desc;
     std::map<SceUID, int> sema, evf;
     std::map<SceUID, std::pair<int, SceUID>> mutex, lwmutex; //!< lock count, owner
     std::map<SceUID, RwState> rw;
@@ -218,6 +233,7 @@ void capture_objects(KernelState &kernel, Objects &o) {
     for (const auto &x : list_objects(kernel, kernel.semaphores)) {
         const std::lock_guard<std::mutex> lock(x->mutex);
         o.sema[x->uid] = x->val;
+        o.sema_desc[x->uid] = { x->name, x->attr, x->init_val, x->max };
     }
     for (const auto &x : list_objects(kernel, kernel.eventflags)) {
         const std::lock_guard<std::mutex> lock(x->mutex);
@@ -226,10 +242,12 @@ void capture_objects(KernelState &kernel, Objects &o) {
     for (const auto &x : list_objects(kernel, kernel.mutexes)) {
         const std::lock_guard<std::mutex> lock(x->mutex);
         o.mutex[x->uid] = { x->lock_count, x->owner_id };
+        o.mutex_desc[x->uid] = { x->name, x->attr, x->init_count, x->workarea.address() };
     }
     for (const auto &x : list_objects(kernel, kernel.lwmutexes)) {
         const std::lock_guard<std::mutex> lock(x->mutex);
         o.lwmutex[x->uid] = { x->lock_count, x->owner_id };
+        o.lwmutex_desc[x->uid] = { x->name, x->attr, x->init_count, x->workarea.address() };
     }
     for (const auto &x : list_objects(kernel, kernel.rwlocks)) {
         const std::lock_guard<std::mutex> lock(x->mutex);
@@ -595,10 +613,9 @@ Summary restore(KernelState &kernel, MemState &mem) {
     {
         const Objects &o = held.objects;
         std::string gone;
-        gone += missing_ids(uids_of(kernel, kernel.semaphores), keys_of(o.sema), "семафор");
+        // semaphores, mutexes and lw mutexes deleted since the snapshot are made again later
+        gone += "";
         gone += missing_ids(uids_of(kernel, kernel.eventflags), keys_of(o.evf), "флаг");
-        gone += missing_ids(uids_of(kernel, kernel.mutexes), keys_of(o.mutex), "мьютекс");
-        gone += missing_ids(uids_of(kernel, kernel.lwmutexes), keys_of(o.lwmutex), "lw-мьютекс");
         gone += missing_ids(uids_of(kernel, kernel.rwlocks), keys_of(o.rw), "rwlock");
         gone += missing_ids(uids_of(kernel, kernel.simple_events), keys_of(o.event_pattern), "событие");
         gone += missing_ids(uids_of(kernel, kernel.condvars), o.condvars, "условная");
@@ -783,6 +800,48 @@ Summary restore(KernelState &kernel, MemState &mem) {
         LOG_INFO("[STATE] загрузка: байт памяти оставлено без возврата (объекты хоста внутри): {} в {} областях", bytes_kept, excluded.size());
     const auto memory_done = std::chrono::steady_clock::now();
 
+    // kernel objects deleted since the snapshot come back with their old uids (their state is restored in the next stage)
+    size_t objects_made = 0;
+    {
+        const Objects &o = held.objects;
+        const std::set<SceUID> have_sema = uids_of(kernel, kernel.semaphores);
+        for (const auto &[uid, d] : o.sema_desc) {
+            if (!have_sema.count(uid)) {
+                semaphore_recreate(kernel, uid, d.name.c_str(), d.attr, d.init_val, d.max);
+                ++objects_made;
+            }
+        }
+        const std::set<SceUID> have_mutex = uids_of(kernel, kernel.mutexes);
+        for (const auto &[uid, d] : o.mutex_desc) {
+            if (!have_mutex.count(uid)) {
+                mutex_recreate(kernel, uid, d.name.c_str(), d.attr, d.init_count, Ptr<SceKernelLwMutexWork>(d.workarea), SyncWeight::Heavy);
+                ++objects_made;
+            }
+        }
+        const std::set<SceUID> have_lw = uids_of(kernel, kernel.lwmutexes);
+        for (const auto &[uid, d] : o.lwmutex_desc) {
+            if (!have_lw.count(uid)) {
+                mutex_recreate(kernel, uid, d.name.c_str(), d.attr, d.init_count, Ptr<SceKernelLwMutexWork>(d.workarea), SyncWeight::Light);
+                ++objects_made;
+            }
+        }
+        if (objects_made)
+            LOG_INFO("[STATE] загрузка: воссоздано объектов ядра (семафоры/мьютексы): {}", objects_made);
+    }
+
+    // threads that finished since the snapshot are made again on their restored stacks
+    std::vector<ThreadStatePtr> revived;
+    for (const ThreadRecord *rec : to_recreate) {
+        const ThreadStatePtr t = kernel.recreate_thread(mem, rec->id, rec->name.c_str(), Ptr<const void>(rec->entry), rec->priority, rec->affinity, rec->stack_size, rec->stack_addr, rec->tls_addr);
+        if (!t) {
+            LOG_ERROR("[STATE] загрузка: не удалось воссоздать поток '{}' ({})", rec->name, rec->id);
+            continue;
+        }
+        now[rec->id] = t;
+        LOG_INFO("[STATE] загрузка: воссоздан поток '{}' ({})", rec->name, rec->id);
+        if (rec->status != static_cast<int>(ThreadStatus::dormant))
+            revived.push_back(t);
+    }
     enter(4);
     size_t objects_restored = 0;
     {
@@ -839,19 +898,6 @@ Summary restore(KernelState &kernel, MemState &mem) {
         }
     }
 
-    // threads that finished since the snapshot are made again on their restored stacks
-    std::vector<ThreadStatePtr> revived;
-    for (const ThreadRecord *rec : to_recreate) {
-        const ThreadStatePtr t = kernel.recreate_thread(mem, rec->id, rec->name.c_str(), Ptr<const void>(rec->entry), rec->priority, rec->affinity, rec->stack_size, rec->stack_addr, rec->tls_addr);
-        if (!t) {
-            LOG_ERROR("[STATE] загрузка: не удалось воссоздать поток '{}' ({})", rec->name, rec->id);
-            continue;
-        }
-        now[rec->id] = t;
-        LOG_INFO("[STATE] загрузка: воссоздан поток '{}' ({})", rec->name, rec->id);
-        if (rec->status != static_cast<int>(ThreadStatus::dormant))
-            revived.push_back(t);
-    }
     enter(5);
     size_t contexts = 0, rewound = 0;
     for (const auto &rec : held.threads) {
@@ -884,9 +930,9 @@ Summary restore(KernelState &kernel, MemState &mem) {
         "Потоков возвращено: {}, из них ожидавших (вызов повторён): {}\n"
         "Объектов ядра с возвращённым состоянием: {}\n"
         "Блоков памяти: освобождено {}, выделено заново {}\n"
-        "Потоков: удалено новых {}, воссоздано {}",
+        "Потоков: удалено новых {}, воссоздано {}; объектов ядра воссоздано {}",
         ms(start, stopped), attempts, ms(stopped, woken), restored_bytes >> 20, ms(woken, memory_done), ms(start, done),
-        contexts, rewound, objects_restored, blocks_freed, blocks_made, threads_deleted, to_recreate.size());
+        contexts, rewound, objects_restored, blocks_freed, blocks_made, threads_deleted, to_recreate.size(), objects_made);
     LOG_INFO("[STATE] {}", out.report);
     return out;
 }

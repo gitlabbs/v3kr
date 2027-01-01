@@ -255,6 +255,9 @@ SceInt32 rwlock_delete(KernelState &kernel, MemState &mem, const char *export_na
 
 // Semaphore
 SceUID semaphore_create(KernelState &kernel, const char *export_name, const char *name, SceUID thread_id, SceUInt attr, int init_val, int max_val);
+// snapshot restore: makes an object that was deleted since the snapshot again, with its old uid (its state is put back separately)
+void semaphore_recreate(KernelState &kernel, SceUID uid, const char *name, SceUInt attr, int init_val, int max_val);
+void mutex_recreate(KernelState &kernel, SceUID uid, const char *name, SceUInt attr, int init_count, Ptr<SceKernelLwMutexWork> workarea, SyncWeight weight);
 SceUID semaphore_find(KernelState &kernel, const char *export_name, const char *pName);
 SceInt32 semaphore_wait(KernelState &kernel, const char *export_name, SceUID thread_id, SceUID semaId, SceInt32 needCount, SceUInt32 *pTimeout);
 int semaphore_signal(KernelState &kernel, const char *export_name, SceUID thread_id, SceUID semaid, int signal);

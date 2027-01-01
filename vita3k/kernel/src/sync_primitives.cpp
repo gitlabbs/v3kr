@@ -1774,6 +1774,40 @@ SceUID semaphore_create(KernelState &kernel, const char *export_name, const char
     return uid;
 }
 
+void semaphore_recreate(KernelState &kernel, SceUID uid, const char *name, SceUInt attr, int init_val, int max_val) {
+    const SemaphorePtr semaphore = std::make_shared<Semaphore>();
+    semaphore->uid = uid;
+    semaphore->init_val = init_val;
+    semaphore->val = init_val;
+    semaphore->max = max_val;
+    semaphore->attr = attr;
+    strncpy(semaphore->name, name, KERNELOBJECT_MAX_NAME_LENGTH);
+    if (semaphore->attr & SCE_KERNEL_ATTR_TH_PRIO)
+        semaphore->waiting_threads = std::make_unique<PriorityThreadDataQueue<WaitingThreadData>>();
+    else
+        semaphore->waiting_threads = std::make_unique<FIFOThreadDataQueue<WaitingThreadData>>();
+    const std::lock_guard<std::mutex> kernel_lock(kernel.mutex);
+    kernel.semaphores.emplace(uid, semaphore);
+}
+
+void mutex_recreate(KernelState &kernel, SceUID uid, const char *name, SceUInt attr, int init_count, Ptr<SceKernelLwMutexWork> workarea, SyncWeight weight) {
+    const MutexPtr mutex = std::make_shared<Mutex>();
+    mutex->uid = uid;
+    mutex->init_count = init_count;
+    mutex->lock_count = 0;
+    mutex->workarea = workarea;
+    strncpy(mutex->name, name, KERNELOBJECT_MAX_NAME_LENGTH);
+    mutex->attr = attr;
+    mutex->owner = nullptr;
+    mutex->owner_id = 0;
+    if (mutex->attr & SCE_KERNEL_ATTR_TH_PRIO)
+        mutex->waiting_threads = std::make_unique<PriorityThreadDataQueue<WaitingThreadData>>();
+    else
+        mutex->waiting_threads = std::make_unique<FIFOThreadDataQueue<WaitingThreadData>>();
+    const std::lock_guard<std::mutex> kernel_lock(kernel.mutex);
+    get_mutexes(kernel, weight).emplace(uid, mutex);
+}
+
 SceUID semaphore_find(KernelState &kernel, const char *export_name, const char *pName) {
     if (strlen(pName) > KERNELOBJECT_MAX_NAME_LENGTH)
         return RET_ERROR(SCE_KERNEL_ERROR_UID_NAME_TOO_LONG);
