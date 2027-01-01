@@ -43,6 +43,7 @@
 #include <gxm/functions.h>
 #include <gxm/state.h>
 #include <gxm/types.h>
+#include <kernel/snapshot.h>
 #include <kernel/state.h>
 #include <mem/functions.h>
 #include <mem/state.h>
@@ -1503,6 +1504,9 @@ static const char *gxm_program_kind_name(GxmProgramKind kind) {
 static std::mutex g_live_programs_mutex;
 // The guest allocator recycles a freed program's address, so a stale handle of the other kind would pass the gate
 static std::unordered_map<Address, GxmProgramKind> g_live_programs;
+
+static std::mutex g_live_patchers_mutex;
+static std::set<Address> g_live_patchers;
 
 static void gxm_program_register(Address program, GxmProgramKind kind) {
     const std::lock_guard<std::mutex> lock(g_live_programs_mutex);
@@ -4861,6 +4865,10 @@ EXPORT(int, sceGxmShaderPatcherCreate, const SceGxmShaderPatcherParams *params, 
         return RET_ERROR(SCE_GXM_ERROR_OUT_OF_MEMORY);
     }
     shaderPatcher->get(emuenv.mem)->params = *params;
+    {
+        const std::lock_guard<std::mutex> lock(g_live_patchers_mutex);
+        g_live_patchers.insert(shaderPatcher->address());
+    }
     return 0;
 }
 
@@ -5038,6 +5046,10 @@ EXPORT(int, sceGxmShaderPatcherDestroy, Ptr<SceGxmShaderPatcher> shaderPatcher) 
     if (!shaderPatcher)
         return RET_ERROR(SCE_GXM_ERROR_INVALID_POINTER);
 
+    {
+        const std::lock_guard<std::mutex> lock(g_live_patchers_mutex);
+        g_live_patchers.erase(shaderPatcher.address());
+    }
     free_callbacked(emuenv, thread_id, shaderPatcher.get(emuenv.mem), shaderPatcher);
 
     return 0;
@@ -6169,4 +6181,155 @@ EXPORT(int, sceGxmWaitEvent) {
     guest_sched_release_for_block();
     seen = renderer::wait_gpu_event(seen, 5);
     return 0;
+}
+
+
+// ---- save states: the programs and patchers are C++ objects (shared_ptr, vector, map) placed in guest memory ----
+namespace {
+
+struct ProgramSnap {
+    Address address = 0;
+    GxmProgramKind kind = GxmProgramKind::Vertex;
+    Ptr<const SceGxmProgram> program;
+    uint32_t reference_count = 1;
+    bool is_maskupdate = false;
+    std::vector<SceGxmVertexStream> streams;
+    std::vector<SceGxmVertexAttribute> attributes;
+    uint64_t key_hash = 0;
+    std::shared_ptr<renderer::FragmentProgram> fragment_data;
+    std::shared_ptr<renderer::VertexProgram> vertex_data;
+    std::shared_ptr<renderer::ProgramBinding> binding;
+};
+
+struct PatcherSnap {
+    Address address = 0;
+    VertexProgramCache vertex_cache;
+    FragmentProgramCache fragment_cache;
+};
+
+struct GxmSnap {
+    std::vector<ProgramSnap> programs;
+    std::vector<PatcherSnap> patchers;
+};
+
+} // namespace
+
+void gxm_install_snapshot_hooks(EmuEnvState &emuenv) {
+    kernel_snapshot::HostHooks hooks;
+    hooks.capture = [&emuenv]() -> std::shared_ptr<void> {
+        auto snap = std::make_shared<GxmSnap>();
+        MemState &mem = emuenv.mem;
+        {
+            const std::lock_guard<std::mutex> lock(g_live_programs_mutex);
+            for (const auto &[address, kind] : g_live_programs) {
+                ProgramSnap p;
+                p.address = address;
+                p.kind = kind;
+                if (kind == GxmProgramKind::Fragment) {
+                    const SceGxmFragmentProgram *fp = Ptr<SceGxmFragmentProgram>(address).get(mem);
+                    p.program = fp->program;
+                    p.reference_count = fp->reference_count.load();
+                    p.is_maskupdate = fp->is_maskupdate;
+                    p.fragment_data = fp->renderer_data;
+                    p.binding = fp->renderer_binding;
+                } else {
+                    const SceGxmVertexProgram *vp = Ptr<SceGxmVertexProgram>(address).get(mem);
+                    p.program = vp->program;
+                    p.reference_count = vp->reference_count.load();
+                    p.streams = vp->streams;
+                    p.attributes = vp->attributes;
+                    p.key_hash = vp->key_hash;
+                    p.vertex_data = vp->renderer_data;
+                    p.binding = vp->renderer_binding;
+                }
+                snap->programs.push_back(std::move(p));
+            }
+        }
+        {
+            const std::lock_guard<std::mutex> lock(g_live_patchers_mutex);
+            for (const Address address : g_live_patchers) {
+                const SceGxmShaderPatcher *sp = Ptr<SceGxmShaderPatcher>(address).get(mem);
+                PatcherSnap ps;
+                ps.address = address;
+                ps.vertex_cache = sp->vertex_program_cache;
+                ps.fragment_cache = sp->fragment_program_cache;
+                snap->patchers.push_back(std::move(ps));
+            }
+        }
+        LOG_INFO("[STATE] GXM: сохранено программ {}, патчеров {}", snap->programs.size(), snap->patchers.size());
+        return snap;
+    };
+    hooks.validate = [](const std::shared_ptr<void> &state) -> std::string {
+        const auto *snap = static_cast<const GxmSnap *>(state.get());
+        const std::lock_guard<std::mutex> lock(g_live_patchers_mutex);
+        for (const auto &ps : snap->patchers) {
+            if (!g_live_patchers.count(ps.address))
+                return fmt::format("шейдерный патчер 0x{:X} из снимка уже уничтожен", ps.address);
+        }
+        return {};
+    };
+    hooks.before = [&emuenv](const std::shared_ptr<void> &) {
+        MemState &mem = emuenv.mem;
+        guest_sched_release_for_block();
+        renderer::finish(*emuenv.renderer, nullptr);
+        std::unordered_map<Address, GxmProgramKind> live;
+        {
+            const std::lock_guard<std::mutex> lock(g_live_programs_mutex);
+            live.swap(g_live_programs);
+        }
+        for (const auto &[address, kind] : live) {
+            if (kind == GxmProgramKind::Fragment)
+                Ptr<SceGxmFragmentProgram>(address).get(mem)->~SceGxmFragmentProgram();
+            else
+                Ptr<SceGxmVertexProgram>(address).get(mem)->~SceGxmVertexProgram();
+        }
+        const std::lock_guard<std::mutex> lock(g_live_patchers_mutex);
+        for (const Address address : g_live_patchers) {
+            SceGxmShaderPatcher *sp = Ptr<SceGxmShaderPatcher>(address).get(mem);
+            sp->vertex_program_cache.clear();
+            sp->fragment_program_cache.clear();
+            sp->pending_warm.clear();
+        }
+        LOG_INFO("[STATE] GXM: разобрано текущих программ {}", live.size());
+    };
+    hooks.after = [&emuenv](const std::shared_ptr<void> &state) {
+        const auto *snap = static_cast<const GxmSnap *>(state.get());
+        MemState &mem = emuenv.mem;
+        for (const auto &p : snap->programs) {
+            if (p.kind == GxmProgramKind::Fragment) {
+                SceGxmFragmentProgram *fp = new (Ptr<SceGxmFragmentProgram>(p.address).get(mem)) SceGxmFragmentProgram;
+                fp->reference_count = p.reference_count;
+                fp->program = p.program;
+                fp->is_maskupdate = p.is_maskupdate;
+                fp->renderer_data = p.fragment_data;
+                fp->renderer_binding = p.binding;
+            } else {
+                SceGxmVertexProgram *vp = new (Ptr<SceGxmVertexProgram>(p.address).get(mem)) SceGxmVertexProgram;
+                vp->reference_count = p.reference_count;
+                vp->program = p.program;
+                vp->streams = p.streams;
+                vp->attributes = p.attributes;
+                vp->key_hash = p.key_hash;
+                vp->renderer_data = p.vertex_data;
+                vp->renderer_binding = p.binding;
+            }
+            gxm_program_register(p.address, p.kind);
+        }
+        for (const auto &ps : snap->patchers) {
+            SceGxmShaderPatcher *sp = Ptr<SceGxmShaderPatcher>(ps.address).get(mem);
+            sp->vertex_program_cache = ps.vertex_cache;
+            sp->fragment_program_cache = ps.fragment_cache;
+        }
+        LOG_INFO("[STATE] GXM: возвращено программ {}, патчеров {}", snap->programs.size(), snap->patchers.size());
+    };
+    kernel_snapshot::set_host_hooks(std::move(hooks));
+}
+
+// byte ranges of the live shader patchers: their maps must keep the current nodes while memory is put back
+std::vector<std::pair<uint32_t, uint32_t>> gxm_snapshot_exclusions() {
+    std::vector<std::pair<uint32_t, uint32_t>> out;
+    const std::lock_guard<std::mutex> lock(g_live_patchers_mutex);
+    for (const Address address : g_live_patchers)
+        out.emplace_back(address, static_cast<uint32_t>(sizeof(SceGxmShaderPatcher)));
+    return out;
 }

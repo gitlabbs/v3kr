@@ -30,6 +30,13 @@ EmuEnvState *running_emu() {
 }
 
 // waits (at most 1.5 s) until the display queue is empty and its callback thread is idle
+} // namespace
+
+void gxm_install_snapshot_hooks(EmuEnvState &emuenv);
+std::vector<std::pair<uint32_t, uint32_t>> gxm_snapshot_exclusions();
+
+namespace {
+
 uint32_t memspace_bytes(const MempoolObject &o) {
     uint32_t total = 0;
     for (const auto &b : o.allocator.blocks)
@@ -38,8 +45,9 @@ uint32_t memspace_bytes(const MempoolObject &o) {
 }
 
 void install_quiesce_hook(EmuEnvState *emuenv) {
+    gxm_install_snapshot_hooks(*emuenv);
     kernel_snapshot::set_exclude_hook([emuenv]() {
-        std::vector<std::pair<uint32_t, uint32_t>> out;
+        std::vector<std::pair<uint32_t, uint32_t>> out = gxm_snapshot_exclusions();
         for (const ngs::System *sys : emuenv->ngs.systems) {
             if (!sys)
                 continue;
